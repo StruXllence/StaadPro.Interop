@@ -2287,5 +2287,79 @@ namespace StaadPro.Interop.Adapters.Models
                 return Task.FromException<OutputQueryResult<PlateCornerMemberForces>>(error);
             }
         }
+
+        /// <summary>Projects an existing global plate-corner packet into a conceptual zero-beta member basis.</summary>
+        /// <param name="plateCornerForces">An existing successful global force and moment packet for a single identified plate corner.</param>
+        /// <param name="otherMemberNode">A different positive node ID with finite coordinates that define the direction from the original corner.</param>
+        /// <returns>A completed task containing a successful managed observation, or a faulted task. The payload retains the original global packet, stable corner identity, local axes and six projected components.</returns>
+        /// <remarks>
+        /// <para>Local X follows the direction from the global packet's corner to the supplied node. The direction must exceed 1e-9 native length units. The result has zero beta with no member ID or end.</para>
+        /// <para>Builds the managed basis using projected global Y, with projected global Z near vertical. Rotates forces and moments at the original corner. Native units and action signs are preserved. No moment transfer or additional result read occurs.</para>
+        /// <para>Uses the current Output adapter and checks its captured binding. Validation and projection complete on the calling thread before returning the task, without dispatching work to another COM apartment. The result records a managed operation with no native acknowledgement.</para>
+        /// </remarks>
+        /// <exception cref="System.ArgumentNullException">The source packet or a required target entity is null. The task faults.</exception>
+        /// <exception cref="System.ArgumentOutOfRangeException">A target identifier is nonpositive. The task faults.</exception>
+        /// <exception cref="System.ArgumentException">The direction, target geometry or corner association is invalid, or projection produces a nonfinite value. The task faults.</exception>
+        /// <exception cref="System.InvalidOperationException">The captured Output binding is disposed or replaced. The task faults.</exception>
+        /// <example><code>
+        /// ILoadCase loadCase = new LoadCase(1, "Dead");
+        /// var cornerNode = new Node(1, 0, 0, 0);
+        /// var plate = new Plate(17, cornerNode, new Node(2, 2, 0, 0), new Node(3, 2, 2, 0));
+        /// var otherMemberNode = plate.B;
+        /// var source = wrapper.Output.GetPlateCornerForces(loadCase, plate, cornerNode);
+        /// if (source.IsSuccessful)
+        /// {
+        ///     var result = wrapper.Output.TransformPlateCornerForcesToMemberLocalAsync(source.Data, otherMemberNode).GetAwaiter().GetResult();
+        ///     System.Console.WriteLine(result.Data.Components.Fx);
+        /// }
+        /// </code></example>
+        public Task<OutputQueryResult<PlateCornerMemberForces>> TransformPlateCornerForcesToMemberLocalAsync(PlateCornerForces plateCornerForces, Node otherMemberNode)
+        {
+            try
+            {
+                return Task.FromResult(TransformPlateCornerForcesToMemberLocal(plateCornerForces, otherMemberNode));
+            }
+            catch (Exception error)
+            {
+                return Task.FromException<OutputQueryResult<PlateCornerMemberForces>>(error);
+            }
+        }
+
+        /// <summary>Projects an existing global plate-corner packet into the managed local basis of a supplied beam.</summary>
+        /// <param name="plateCornerForces">An existing successful global force and moment packet for a single identified plate corner.</param>
+        /// <param name="member">A beam with a positive ID, distinct positive end-node IDs, finite endpoints and a finite beta angle in degrees.</param>
+        /// <returns>A completed task containing a successful managed observation, or a faulted task. The payload retains the original global packet, stable corner identity, local axes and six projected components.</returns>
+        /// <remarks>
+        /// <para>The corner must match a supplied beam end by ID and point within 1e-9 native length units. Local X follows the supplied start-to-end direction at either end. The result records the beam's ID, matched end and supplied beta.</para>
+        /// <para>Builds the managed basis using projected global Y, with projected global Z near vertical. Rotates forces and moments at the original corner. Native units and action signs are preserved. No moment transfer or additional result read occurs.</para>
+        /// <para>Uses the current Output adapter and checks its captured binding. Validation and projection complete on the calling thread before returning the task, without dispatching work to another COM apartment. The result records a managed operation with no native acknowledgement.</para>
+        /// </remarks>
+        /// <exception cref="System.ArgumentNullException">The source packet or a required target entity is null. The task faults.</exception>
+        /// <exception cref="System.ArgumentOutOfRangeException">A target identifier is nonpositive. The task faults.</exception>
+        /// <exception cref="System.ArgumentException">The direction, target geometry or corner association is invalid, or projection produces a nonfinite value. The task faults.</exception>
+        /// <exception cref="System.InvalidOperationException">The captured Output binding is disposed or replaced. The task faults.</exception>
+        /// <example><code>
+        /// ILoadCase loadCase = new LoadCase(1, "Dead");
+        /// var cornerNode = new Node(1, 0, 0, 0);
+        /// var plate = new Plate(17, cornerNode, new Node(2, 2, 0, 0), new Node(3, 2, 2, 0));
+        /// var member = new Beam(18, cornerNode, plate.B) { BetaAngle = 30 };
+        /// var source = wrapper.Output.GetPlateCornerForces(loadCase, plate, cornerNode);
+        /// if (source.IsSuccessful)
+        /// {
+        ///     var result = wrapper.Output.TransformPlateCornerForcesToMemberLocalAsync(source.Data, member).GetAwaiter().GetResult();
+        ///     System.Console.WriteLine(result.Data.Components.Fx);
+        /// }
+        /// </code></example>
+        public Task<OutputQueryResult<PlateCornerMemberForces>> TransformPlateCornerForcesToMemberLocalAsync(PlateCornerForces plateCornerForces, Beam member)
+        {
+            try
+            {
+                return Task.FromResult(TransformPlateCornerForcesToMemberLocal(plateCornerForces, member));
+            }
+            catch (Exception error)
+            {
+                return Task.FromException<OutputQueryResult<PlateCornerMemberForces>>(error);
+            }
+        }
     }
 }

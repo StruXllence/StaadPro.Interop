@@ -1,6 +1,6 @@
 {
-  "date": "2026-11-28",
-  "managedOverloads": 39,
+  "date": "2026-11-29",
+  "managedOverloads": 41,
   "typedEnablingOverloads": 7,
   "nativeNamesAdded": 1,
   "contracts": [
@@ -1005,6 +1005,48 @@
       "signature": "Task<OutputQueryResult<PlateCornerMemberForces>> GetPlateCornerForcesAsync(ILoadCase loadCase, Plate plate, Node cornerNode, Beam member)",
       "example": "ILoadCase loadCase = new LoadCase(1, \"Dead\");\nvar cornerNode = new Node(1, 0, 0, 0);\nvar plate = new Plate(17, cornerNode, new Node(2, 2, 0, 0), new Node(3, 2, 2, 0));\nvar member = new Beam(18, cornerNode, plate.B) { BetaAngle = 30 };\nvar result = wrapper.Output.GetPlateCornerForcesAsync(loadCase, plate, cornerNode, member).GetAwaiter().GetResult();\nif (result.IsSuccessful) System.Console.WriteLine(result.Data.Components.Fx);\nelse System.Console.WriteLine(result.Status);",
       "xmlSignature": "GetPlateCornerForcesAsync(StaadPro.Interop.Entities.ILoadCase,StaadPro.Interop.Entities.Plate,StaadPro.Interop.Entities.Node,StaadPro.Interop.Entities.Beam)"
+    },
+    {
+      "returnType": "Task<OutputQueryResult<PlateCornerMemberForces>>",
+      "name": "TransformPlateCornerForcesToMemberLocalAsync",
+      "parameters": [
+        {
+          "type": "PlateCornerForces",
+          "name": "plateCornerForces"
+        },
+        {
+          "type": "Node",
+          "name": "otherMemberNode"
+        }
+      ],
+      "summary": "Projects an existing global plate-corner packet into a conceptual zero-beta member basis.",
+      "args": "plateCornerForces, otherMemberNode",
+      "setup": "",
+      "sourceSignature": "Task<MemberForces> TransformPlateCornerForcesToMemberLocalAsync(PlateCornerForces plateCornerForces, Node otherMemberNode)",
+      "signature": "Task<OutputQueryResult<PlateCornerMemberForces>> TransformPlateCornerForcesToMemberLocalAsync(PlateCornerForces plateCornerForces, Node otherMemberNode)",
+      "example": "ILoadCase loadCase = new LoadCase(1, \"Dead\");\nvar cornerNode = new Node(1, 0, 0, 0);\nvar plate = new Plate(17, cornerNode, new Node(2, 2, 0, 0), new Node(3, 2, 2, 0));\nvar otherMemberNode = plate.B;\nvar source = wrapper.Output.GetPlateCornerForces(loadCase, plate, cornerNode);\nif (source.IsSuccessful)\n{\n    var result = wrapper.Output.TransformPlateCornerForcesToMemberLocalAsync(source.Data, otherMemberNode).GetAwaiter().GetResult();\n    System.Console.WriteLine(result.Data.Components.Fx);\n}",
+      "xmlSignature": "TransformPlateCornerForcesToMemberLocalAsync(StaadPro.Interop.Models.Output.PlateCornerForces,StaadPro.Interop.Entities.Node)"
+    },
+    {
+      "returnType": "Task<OutputQueryResult<PlateCornerMemberForces>>",
+      "name": "TransformPlateCornerForcesToMemberLocalAsync",
+      "parameters": [
+        {
+          "type": "PlateCornerForces",
+          "name": "plateCornerForces"
+        },
+        {
+          "type": "Beam",
+          "name": "member"
+        }
+      ],
+      "summary": "Projects an existing global plate-corner packet into the managed local basis of a supplied beam.",
+      "args": "plateCornerForces, member",
+      "setup": "",
+      "sourceSignature": "Task<MemberForces> TransformPlateCornerForcesToMemberLocalAsync(PlateCornerForces plateCornerForces, Beam member)",
+      "signature": "Task<OutputQueryResult<PlateCornerMemberForces>> TransformPlateCornerForcesToMemberLocalAsync(PlateCornerForces plateCornerForces, Beam member)",
+      "example": "ILoadCase loadCase = new LoadCase(1, \"Dead\");\nvar cornerNode = new Node(1, 0, 0, 0);\nvar plate = new Plate(17, cornerNode, new Node(2, 2, 0, 0), new Node(3, 2, 2, 0));\nvar member = new Beam(18, cornerNode, plate.B) { BetaAngle = 30 };\nvar source = wrapper.Output.GetPlateCornerForces(loadCase, plate, cornerNode);\nif (source.IsSuccessful)\n{\n    var result = wrapper.Output.TransformPlateCornerForcesToMemberLocalAsync(source.Data, member).GetAwaiter().GetResult();\n    System.Console.WriteLine(result.Data.Components.Fx);\n}",
+      "xmlSignature": "TransformPlateCornerForcesToMemberLocalAsync(StaadPro.Interop.Models.Output.PlateCornerForces,StaadPro.Interop.Entities.Beam)"
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Output plate-corner extraction and transformations
 
-**Updated:** 28 November 2026
+**Updated:** 29 November 2026
 
 ## Contract evidence and coordinate decision
 
@@ -210,6 +210,43 @@ var member = new Beam(18, cornerNode, plate.B) { BetaAngle = 30 };
 var result = wrapper.Output.GetPlateCornerForcesAsync(loadCase, plate, cornerNode, member).GetAwaiter().GetResult();
 if (result.IsSuccessful) System.Console.WriteLine(result.Data.Components.Fx);
 else System.Console.WriteLine(result.Status);
+~~~
+
+## Task-shaped member-local transformations
+
+Use `TransformPlateCornerForcesToMemberLocalAsync(plateCornerForces, otherMemberNode)` or `TransformPlateCornerForcesToMemberLocalAsync(plateCornerForces, member)` when you already have a successful global plate-corner packet. Pass the original `PlateCornerForces` from a successful query. Both overloads perform a managed projection at the captured corner, preserving the original packet, its case/plate/corner key and reference point. Neither reads native results or transfers moments.
+
+For the direction-node overload, supply a positive node ID distinct from the packet's corner ID and a finite position more than 1e-9 native length units from the corner. Local X points from the corner to that node. Beta is zero, and the returned `MemberId` and `MemberEnd` are null.
+
+For the beam overload, supply a positive member ID, distinct endpoints with finite coordinates separated by more than 1e-9 native length units, and a finite beta angle in degrees. The packet's corner must match an endpoint by ID and position within 1e-9 native length units. Local X follows start-to-end at either end. The result records the matched end, supplied member ID and beta.
+
+Both overloads honor the current Output binding and finish the projection before returning a completed or faulted `Task<OutputQueryResult<PlateCornerMemberForces>>`. Invalid inputs and binding errors fault the task. Check the source query's `IsSuccessful` before using `Data`. See [Transformations and signs](#transformations-and-signs) for the basis convention.
+
+~~~csharp
+ILoadCase loadCase = new LoadCase(1, "Dead");
+var cornerNode = new Node(1, 0, 0, 0);
+var plate = new Plate(17, cornerNode, new Node(2, 2, 0, 0), new Node(3, 2, 2, 0));
+var source = wrapper.Output.GetPlateCornerForces(loadCase, plate, cornerNode);
+if (source.IsSuccessful)
+{
+    var transformed = wrapper.Output.TransformPlateCornerForcesToMemberLocalAsync(source.Data, plate.B)
+        .GetAwaiter().GetResult();
+    System.Console.WriteLine(transformed.Data.Components.Fx);
+}
+~~~
+
+~~~csharp
+ILoadCase loadCase = new LoadCase(1, "Dead");
+var cornerNode = new Node(1, 0, 0, 0);
+var plate = new Plate(17, cornerNode, new Node(2, 2, 0, 0), new Node(3, 2, 2, 0));
+var member = new Beam(18, cornerNode, plate.B) { BetaAngle = 30 };
+var source = wrapper.Output.GetPlateCornerForces(loadCase, plate, cornerNode);
+if (source.IsSuccessful)
+{
+    var transformed = wrapper.Output.TransformPlateCornerForcesToMemberLocalAsync(source.Data, member)
+        .GetAwaiter().GetResult();
+    System.Console.WriteLine(transformed.Data.MemberEnd);
+}
 ~~~
 
 ## Status and metadata identity

@@ -1,5 +1,13 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261129 - 29 November 2026
+
+Added `TransformPlateCornerForcesToMemberLocalAsync(PlateCornerForces plateCornerForces, Node otherMemberNode)`. The transform uses the direction from the captured corner to the supplied node and zero beta.
+
+Added `TransformPlateCornerForcesToMemberLocalAsync(PlateCornerForces plateCornerForces, Beam member)`. The transform uses the beam's supplied start-to-end basis and beta angle and records the end that matches the captured corner.
+
+Both return `Task<OutputQueryResult<PlateCornerMemberForces>>`. They project an existing global packet at its original reference point and complete the calculation before returning. The result retains the original packet and the projected components. Output provides 118 managed overloads with XML IntelliSense across 48 documented native names. [Member-local transformation guide](Output-Plate-Corners.md#task-shaped-member-local-transformations).
+
 ## 1.0.0-preview.20261128.3 - 28 November 2026
 
 Added `GetPlateCornerForcesAsync(ILoadCase loadCase, Plate plate, Node cornerNode, Node otherMemberNode)`. The projection uses the direction from the canonical plate corner to the supplied node and zero beta.
