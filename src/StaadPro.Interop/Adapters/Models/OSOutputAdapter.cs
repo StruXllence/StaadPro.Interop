@@ -2361,5 +2361,74 @@ namespace StaadPro.Interop.Adapters.Models
                 return Task.FromException<OutputQueryResult<PlateCornerMemberForces>>(error);
             }
         }
+
+        /// <summary>Reads one plate-corner force packet and projects it into zero-beta member-local coordinates.</summary>
+        /// <param name="loadCase">Analyzed case with a positive ID and a primary, combination or reference family. Its identity is retained as managed metadata.</param>
+        /// <param name="plate">Plate with a positive ID. Complete supplied incidence supplies the coordinates; otherwise the current Geometry binding resolves them.</param>
+        /// <param name="cornerNode">Positive node ID identifying the plate corner. The query uses the canonical coordinates from the plate incidence.</param>
+        /// <param name="otherMemberNode">A distinct positive node ID with finite coordinates defining the positive local X direction from the canonical corner.</param>
+        /// <returns>A completed task containing a status-bearing observation, or a faulted task. Check IsSuccessful before reading Data. A successful observation retains the global source packet and separate local force and moment components. Native rejection or missing resolved incidence preserves status without projected data.</returns>
+        /// <remarks>
+        /// <para>Reads at most one OpenSTAAD plate-corner force packet for the numeric case ID. The call preserves the captured case family, plate and corner and does not change the model or activate a load case.</para>
+        /// <para>The zero-beta basis uses projected global Y, with projected global Z near vertical. The direction must have finite length greater than 1e-9 native length units. Forces and moments keep their original units, action signs and reference point. MemberId and MemberEnd are null.</para>
+        /// <para>Validation, any Geometry queries, result retrieval and projection run on the calling COM apartment before the task is returned. Invoke from the STAAD automation thread. Use the successful payload's Source for any later projection from global axes.</para>
+        /// </remarks>
+        /// <exception cref="System.ArgumentNullException">A required entity is null. The task faults.</exception>
+        /// <exception cref="System.ArgumentOutOfRangeException">An ID is nonpositive or the case family is unsupported. The task faults.</exception>
+        /// <exception cref="System.ArgumentException">The case metadata, incidence, corner or target direction is invalid, or projection produces a nonfinite value. The task faults.</exception>
+        /// <exception cref="System.InvalidOperationException">A binding is stale, unavailable or disposed, or native status or values are malformed. The task faults.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport fails. The task preserves the original exception and HRESULT.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native signature is unavailable. The task faults.</exception>
+        /// <example><code>
+        /// ILoadCase loadCase = new LoadCase(1, "Dead");
+        /// var cornerNode = new Node(1, 0, 0, 0);
+        /// var plate = new Plate(17, cornerNode, new Node(2, 2, 0, 0), new Node(3, 2, 2, 0));
+        /// var otherMemberNode = plate.B;
+        /// var result = wrapper.Output.GetPlateCornerForcesInMemberLocalCoordinatesAsync(loadCase, plate, cornerNode, otherMemberNode).GetAwaiter().GetResult();
+        /// if (result.IsSuccessful) System.Console.WriteLine(result.Data.Components.Fx);
+        /// else System.Console.WriteLine(result.Status);
+        /// </code></example>
+        public Task<OutputQueryResult<PlateCornerMemberForces>> GetPlateCornerForcesInMemberLocalCoordinatesAsync(ILoadCase loadCase, Plate plate, Node cornerNode, Node otherMemberNode)
+        {
+            try
+            {
+                return Task.FromResult(GetPlateCornerForcesInMemberLocalCoordinates(loadCase, plate, cornerNode, otherMemberNode));
+            }
+            catch (Exception error)
+            {
+                return Task.FromException<OutputQueryResult<PlateCornerMemberForces>>(error);
+            }
+        }
+
+        /// <summary>Projects a detached global plate-corner packet through the legacy plate-result method name.</summary>
+        /// <param name="plateCornerForces">The original global corner result from a successful query. For an existing member-local result, supply its Source packet.</param>
+        /// <param name="otherMemberNode">A different positive node ID with finite coordinates defining the positive local X direction from the captured corner.</param>
+        /// <returns>A completed task containing the managed projected observation, or a faulted task. Its payload retains the unmodified global packet, corner key, axes and projected components.</returns>
+        /// <remarks>
+        /// <para>Preserves the compatibility entry point. New code can use <see cref="IOSOutput.TransformPlateCornerForcesToMemberLocalAsync(PlateCornerForces, Node)"/>.</para>
+        /// <para>The direction from the captured corner must have finite length greater than 1e-9 native length units. Uses zero beta and projected global Y, with projected global Z near vertical. Preserves original units, action signs and the corner reference point. The result has no real member ID or end.</para>
+        /// <para>Checks the current Output binding. Validation and projection finish on the calling thread before the task returns, without dispatching work to another COM apartment or making a native result, incidence or load read.</para>
+        /// </remarks>
+        /// <exception cref="System.ArgumentNullException">The source packet or direction node is null. The task faults.</exception>
+        /// <exception cref="System.ArgumentOutOfRangeException">The direction-node ID is nonpositive. The task faults.</exception>
+        /// <exception cref="System.ArgumentException">The direction is invalid or projection produces a nonfinite value. The task faults.</exception>
+        /// <exception cref="System.InvalidOperationException">The captured Output binding is stale or disposed. The task faults.</exception>
+        /// <example><code>
+        /// ILoadCase loadCase = new LoadCase(1, "Dead");
+        /// var cornerNode = new Node(1, 0, 0, 0);
+        /// var plate = new Plate(17, cornerNode, new Node(2, 2, 0, 0), new Node(3, 2, 2, 0));
+        /// var otherMemberNode = plate.B;
+        /// var source = wrapper.Output.GetPlateCornerForces(loadCase, plate, cornerNode);
+        /// if (source.IsSuccessful)
+        /// {
+        /// #pragma warning disable CS0618 // Demonstrate the compatibility name.
+        ///     var result = wrapper.Output.TransformPlateCornerForcesToMemberLocalPlateResultAsync(source.Data, otherMemberNode).GetAwaiter().GetResult();
+        /// #pragma warning restore CS0618
+        ///     System.Console.WriteLine(result.Data.Components.Fx);
+        /// }
+        /// </code></example>
+        [Obsolete("Use TransformPlateCornerForcesToMemberLocalAsync(PlateCornerForces, Node).")]
+        public Task<OutputQueryResult<PlateCornerMemberForces>> TransformPlateCornerForcesToMemberLocalPlateResultAsync(PlateCornerForces plateCornerForces, Node otherMemberNode) =>
+            TransformPlateCornerForcesToMemberLocalAsync(plateCornerForces, otherMemberNode);
     }
 }

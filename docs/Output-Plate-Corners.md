@@ -21,7 +21,7 @@ The installed 2024/2025/2026 VBA examples allocate **six Double values** for Get
 | Conceptual local direction | Other-node overloads | Uses corner-to-node X and zero beta, with no fabricated member ID. |
 | Transform existing observations | TransformPlateCornerForcesToMemberLocal | Pure managed math; no result re-read or implicit moment transfer. |
 
-These are **nodal forces and moments**, not the plate-center stress families or moment-per-unit-width quantities. Obsolete compatibility helpers, point/cut queries and unresolved native routes remain separate work.
+These APIs return **nodal forces and moments**. Use the plate-center APIs for stresses and moments per unit width.
 
 ## Task-shaped corner observations
 
@@ -247,6 +247,31 @@ if (source.IsSuccessful)
         .GetAwaiter().GetResult();
     System.Console.WriteLine(transformed.Data.MemberEnd);
 }
+~~~
+
+## Member-local coordinate queries and compatibility
+
+Use `GetPlateCornerForcesInMemberLocalCoordinatesAsync(loadCase, plate, cornerNode, otherMemberNode)` for the explicitly named form of the member-local corner query. The selected node ID identifies the canonical plate corner. For an ID-only plate, the query qualifies incidence and coordinates through Geometry before reading one global force and moment packet. Local X points from the canonical corner to the supplied direction node with zero beta. Supply a distinct positive node ID and a finite point more than 1e-9 native length units from the corner.
+
+Both the query and the transform below return `Task<OutputQueryResult<PlateCornerMemberForces>>`. They complete on the calling COM apartment before returning. Check `IsSuccessful` before using `Data`. The query preserves ordinary native failure in `Status`. Invalid inputs, malformed results, invalid bindings and native transport errors fault the task.
+
+The compatibility name `TransformPlateCornerForcesToMemberLocalPlateResultAsync(plateCornerForces, otherMemberNode)` carries an obsolete warning. For new calls use `TransformPlateCornerForcesToMemberLocalAsync(plateCornerForces, otherMemberNode)`. Both names use the same zero-beta projection on a previously captured global packet and perform no native result read.
+
+A successful `PlateCornerMemberForces` holds local components and the original global packet in `Source`. When choosing another local direction, pass `Data.Source` to project the original global components once. Each projection preserves the reference point, units and action signs.
+
+~~~csharp
+ILoadCase loadCase = new LoadCase(1, "Dead");
+var cornerNode = new Node(1, 0, 0, 0);
+var plate = new Plate(17, cornerNode, new Node(2, 2, 0, 0), new Node(3, 2, 2, 0));
+var result = wrapper.Output.GetPlateCornerForcesInMemberLocalCoordinatesAsync(
+    loadCase, plate, cornerNode, plate.B).GetAwaiter().GetResult();
+if (result.IsSuccessful)
+{
+    var newDirection = wrapper.Output.TransformPlateCornerForcesToMemberLocalAsync(
+        result.Data.Source, plate.C).GetAwaiter().GetResult();
+    System.Console.WriteLine(newDirection.Data.Components.Fx);
+}
+else System.Console.WriteLine(result.Status);
 ~~~
 
 ## Status and metadata identity

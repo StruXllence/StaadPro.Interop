@@ -42,11 +42,11 @@ Use `GetBeamsWithinRadius(...)`, `GetBoundingBox(...)` and `IsConnectedToBeam(..
 
 Runtime requires **Windows, .NET Framework 4.8.1 (net481), and a licensed STAAD.Pro installation** exposing the APIs used by your application. The .NET SDK used to build the project is separate from the application's target framework.
 
-The latest locally prepared preview is **1.0.0-preview.20261129**. Check [NuGet](https://www.nuget.org/packages/StaadPro.Interop) for versions already published; the current prepared archive is available for manual upload. Follow [installation instructions](docs/Installation.md) for local-feed and exact public-version commands. No Bentley binaries are bundled.
+The latest locally prepared preview is **1.0.0-preview.20261129.1**. Check [NuGet](https://www.nuget.org/packages/StaadPro.Interop) for versions already published; the current prepared archive is available for manual upload. Follow [installation instructions](docs/Installation.md) for local-feed and exact public-version commands. No Bentley binaries are bundled.
 
-## Latest preview — 1.0.0-preview.20261129
+## Latest preview — 1.0.0-preview.20261129.1
 
-Two new `TransformPlateCornerForcesToMemberLocalAsync` overloads project a previously captured global plate-corner packet into a conceptual corner-to-node basis or a supplied beam basis. Both return `Task<OutputQueryResult<PlateCornerMemberForces>>` and complete the managed projection before returning without a native result read. Output provides 118 managed overloads across 48 documented native names. [Member-local transformation guide](docs/Output-Plate-Corners.md#task-shaped-member-local-transformations).
+Use `GetPlateCornerForcesInMemberLocalCoordinatesAsync` to read a plate corner and project its forces and moments into a zero-beta member basis. The legacy `TransformPlateCornerForcesToMemberLocalPlateResultAsync` name projects an existing global packet without a native result read and is marked obsolete. Both return `Task<OutputQueryResult<PlateCornerMemberForces>>` with the original global packet on a successful result. Output provides 120 managed overloads across 48 documented native names. [Member-local corner query and compatibility guide](docs/Output-Plate-Corners.md#member-local-coordinate-queries-and-compatibility).
 
 ## Quick start: read an open model
 

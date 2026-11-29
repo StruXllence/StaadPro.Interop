@@ -1,5 +1,13 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261129.1 - 29 November 2026
+
+Added `GetPlateCornerForcesInMemberLocalCoordinatesAsync(ILoadCase loadCase, Plate plate, Node cornerNode, Node otherMemberNode)`. It reads one qualified global plate-corner packet and projects forces and moments from the canonical corner toward the supplied node with zero beta. Native failure remains available through `Status`.
+
+Added the source compatibility name `TransformPlateCornerForcesToMemberLocalPlateResultAsync(PlateCornerForces plateCornerForces, Node otherMemberNode)`. It projects an existing global packet without reading native results. The obsolete warning directs callers to `TransformPlateCornerForcesToMemberLocalAsync(plateCornerForces, otherMemberNode)`.
+
+Both return `Task<OutputQueryResult<PlateCornerMemberForces>>` and finish on the calling COM apartment. Successful results preserve the original global packet, reference point, units and signs. Output provides 120 managed overloads with XML IntelliSense across 48 documented native names. [Member-local corner query and compatibility guide](Output-Plate-Corners.md#member-local-coordinate-queries-and-compatibility).
+
 ## 1.0.0-preview.20261129 - 29 November 2026
 
 Added `TransformPlateCornerForcesToMemberLocalAsync(PlateCornerForces plateCornerForces, Node otherMemberNode)`. The transform uses the direction from the captured corner to the supplied node and zero beta.

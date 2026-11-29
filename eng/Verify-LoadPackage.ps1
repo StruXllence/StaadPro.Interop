@@ -264,10 +264,10 @@ try {
     $outputAdvancedGuide = Read-PackageEntry 'docs/Output-Extended-Queries.md'
     $cornerOutputGuide = Read-PackageEntry 'docs/Output-Plate-Corners.md'
     $cornerContracts = (Read-PackageEntry 'docs/contracts/OutputPlateCornerContractIndex.json' | ConvertFrom-Json).contracts
-    if ($cornerContracts.Count -ne 41) { throw 'Expected 41 corner contracts.' }
+    if ($cornerContracts.Count -ne 43) { throw 'Expected 43 corner contracts.' }
     $cornerOutputSignatures = @($cornerContracts | ForEach-Object { $_.xmlSignature })
     $cornerTasks = @($cornerContracts | Where-Object { $_.name.EndsWith('Async', [StringComparison]::Ordinal) })
-    if ($cornerTasks.Count -ne 16) { throw 'Expected sixteen corner task contracts.' }
+    if ($cornerTasks.Count -ne 18) { throw 'Expected eighteen corner task contracts.' }
     foreach ($task in $cornerTasks) {
         $suffix = $task.xmlSignature
         $contract = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Interfaces.IOSOutput.$suffix']")
@@ -287,7 +287,7 @@ try {
     $newLine = [Environment]::NewLine
     foreach ($owner in @('Adapters.Interfaces.IOSOutput', 'Adapters.Models.OSOutputAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 118) { throw "Expected 118 documented Output queries for $owner." }
+        if ($entries.Count -ne 120) { throw "Expected 120 documented Output queries for $owner." }
         foreach ($entry in $entries) {
             foreach ($tag in @('summary', 'returns', 'remarks', 'example/code')) {
                 $node = $entry.SelectSingleNode($tag)
@@ -314,7 +314,7 @@ try {
             $outputSnippets += 'using (var wrapper = new OpenStaadWrapper(' + $rootExpression + ')) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($outputSnippets.Count -ne 236) { throw 'Expected 236 Output XML examples.' }
+    if ($outputSnippets.Count -ne 240) { throw 'Expected 240 Output XML examples.' }
     $supportSnippets = @()
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
@@ -806,7 +806,7 @@ public static class Program
         using (var wrapper = new OpenStaadWrapper(new FakeOutputRoot()))
         {
             var output = wrapper.Output;
-            Check(typeof(IOSOutput).GetMethods().Count(m => !m.IsSpecialName) == 118, "installed Output query count");
+            Check(typeof(IOSOutput).GetMethods().Count(m => !m.IsSpecialName) == 120, "installed Output query count");
             Check(output.GetMemberEndForces(17, MemberEnd.Start, 1).Data.Fx == 1.25, "installed local end actions");
             Check(output.GetPlateCenterPrincipalStressesAndAnglesEx(17, 1).Data.AngleBottom == 2.25, "installed split principal buffers");
             var native = (FakeOutput)(object)wrapper.RawOutput;

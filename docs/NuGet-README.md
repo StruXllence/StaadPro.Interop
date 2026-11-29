@@ -26,7 +26,11 @@ code-insiders --install-extension StruXllence.struxllence-themes
 
 After installation, run **Preferences: Color Theme** and select **StruXllence Dark** or **StruXllence Light**. See the [theme previews and icon setup](https://github.com/StruXllence/struxllence-themes). The editor theme is optional and is installed separately from the NuGet library.
 
-## Version 1.0.0-preview.20261129
+## Version 1.0.0-preview.20261129.1
+
+Use `GetPlateCornerForcesInMemberLocalCoordinatesAsync` to read a plate corner and project its forces and moments into a zero-beta member basis. The legacy `TransformPlateCornerForcesToMemberLocalPlateResultAsync` name projects an existing global packet without a native result read and is marked obsolete. Both return `Task<OutputQueryResult<PlateCornerMemberForces>>` with the original global packet on a successful result. Output provides 120 managed overloads across 48 documented native names. [Member-local corner query and compatibility guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Output-Plate-Corners.md#member-local-coordinate-queries-and-compatibility).
+
+## 1.0.0-preview.20261129
 
 Two new `TransformPlateCornerForcesToMemberLocalAsync` overloads project a previously captured global plate-corner packet into a conceptual corner-to-node basis or a supplied beam basis. Both return `Task<OutputQueryResult<PlateCornerMemberForces>>` and complete the managed projection before returning without a native result read. Output provides 118 managed overloads across 48 documented native names. [Member-local transformation guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Output-Plate-Corners.md#task-shaped-member-local-transformations).
 
@@ -191,7 +195,7 @@ The package does not include Bentley executables, COM binaries or a STAAD.Pro li
 After this version is available on NuGet.org:
 
 ```powershell
-dotnet add package StaadPro.Interop --version 1.0.0-preview.20261129
+dotnet add package StaadPro.Interop --version 1.0.0-preview.20261129.1
 ```
 For a .NET Framework project, the package reference is:
 
@@ -200,7 +204,7 @@ For a .NET Framework project, the package reference is:
   <TargetFramework>net481</TargetFramework>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261129" />
+  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261129.1" />
 </ItemGroup>
 ```
 Enable prerelease packages when searching in Visual Studio. The [installation guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md) covers runtime requirements, public and local feeds, and consumer setup.
