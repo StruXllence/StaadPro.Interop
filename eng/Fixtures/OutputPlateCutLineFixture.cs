@@ -72,12 +72,23 @@ namespace PackageVerification
                     native.CallingThread != Thread.CurrentThread.ManagedThreadId)
                     throw new InvalidOperationException("Installed required cut-line result changed.");
 
+                var task = wrapper.Output.GetResultantForceAlongLineForPlateListAsync(plates, 3, start, end, true);
+                if (task.Status != System.Threading.Tasks.TaskStatus.RanToCompletion ||
+                    task.GetAwaiter().GetResult().Mz != -6 || native.GlobalFlag != 1 || native.Calls != 3 ||
+                    native.CallingThread != Thread.CurrentThread.ManagedThreadId)
+                    throw new InvalidOperationException("Installed cut-line task changed.");
+
                 native.Status = 0;
                 native.ReplaceBuffer = true;
                 native.Replacement = "ignored after rejection";
                 var rejected = wrapper.Output.QueryPlateCutLineResultant(plates, 3, start, end, true);
                 if (rejected.Status != OutputQueryStatus.NativeFailure || rejected.Components != null || rejected.NativeReturnCode != 0)
                     throw new InvalidOperationException("Installed cut-line rejection changed.");
+
+                var rejectedTask = wrapper.Output.GetResultantForceAlongLineForPlateListAsync(plates, 3, start, end, false);
+                if (!rejectedTask.IsFaulted || !(rejectedTask.Exception?.InnerException is InvalidOperationException) ||
+                    native.Calls != 5)
+                    throw new InvalidOperationException("Installed cut-line rejection must fault the required-result task.");
             }
         }
 

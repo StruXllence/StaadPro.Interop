@@ -2168,5 +2168,59 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// </code></example>
         Forces GetResultantForceAlongLineForPlateList(IEnumerable<Plate> plateList, int loadCaseId,
             Point3D startPoint, Point3D endPoint, bool transformForceToGlobal);
+
+        /// <summary>Retrieves the integrated six-component plate cut-line resultant as a task for an already analyzed case.</summary>
+        /// <param name="plateList">Non-null sequence of up to 100,000 plate occurrences. Null entries are skipped. At least one plate with a positive ID is required, and every supplied plate ID must be positive.</param>
+        /// <param name="loadCaseId">Positive native ID of one analyzed load case or combination.</param>
+        /// <param name="startPoint">Finite cut start point in global XYZ in the active OpenSTAAD base length units.</param>
+        /// <param name="endPoint">Finite cut end point in the same coordinates, more than 1e-9 base length units from <paramref name="startPoint"/>.</param>
+        /// <param name="transformForceToGlobal"><see langword="true"/> requests global STAAD XYZ. <see langword="false"/> requests the native cut-line local axes.</param>
+        /// <returns>A completed task containing a fresh, editable <see cref="Forces"/> with Fx, Fy, Fz, Mx, My and Mz. Native rejection, invalid inputs and failed result reads fault the task.</returns>
+        /// <remarks>
+        /// <para>Validation and the native read finish on the caller's COM apartment before the method returns. Invocation can block. Awaiting the task observes the result or rethrows the original error. Call from the apartment that owns the binding and coordinate access to the same model.</para>
+        /// <para>The plate sequence is enumerated once and duplicate IDs keep their first-occurrence order. The native call uses the IDs and global endpoints and applies the default surface axes. Valid data contains six finite Double components in a single row or a flat array. Nonzero array lower bounds are supported.</para>
+        /// <para>The result uses native units, signs and component order. Editing it changes the managed copy only. The read performs no unit conversion, extra rotation, moment transfer, model mutation, case activation or analysis. Reacquire Output after refreshing bindings.</para>
+        /// <para>Native false or integral zero faults the task. To read that rejection as data, use <see cref="IOSOutput.QueryPlateCutLineResultant"/>.</para>
+        /// </remarks>
+        /// <exception cref="System.ArgumentNullException"><paramref name="plateList"/> is null. The task faults.</exception>
+        /// <exception cref="System.ArgumentOutOfRangeException"><paramref name="loadCaseId"/> is nonpositive. The task faults.</exception>
+        /// <exception cref="System.ArgumentException">The plate sequence is empty, has a nonpositive ID or exceeds its limit, or an endpoint is invalid. The task faults.</exception>
+        /// <exception cref="System.InvalidOperationException">The task faults if OpenSTAAD rejects the cut, the Output binding is stale or disposed, the status is undocumented, or a successful response is incomplete, malformed or nonfinite.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native transport failure faults the task with the original exception and HRESULT.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The required signature is unavailable on the native binding. The task faults.</exception>
+        /// <example><code>
+        /// var plates = new[] { new Plate { Id = 17 }, new Plate { Id = 18 } };
+        /// var start = new Point3D(0, 0, 0);
+        /// var end = new Point3D(2, 0, 1);
+        /// var forces = wrapper.Output.GetResultantForceAlongLineForPlateListAsync(plates, 1, start, end, transformForceToGlobal: false)
+        ///     .GetAwaiter().GetResult();
+        /// System.Console.WriteLine(forces.Fx);
+        /// </code></example>
+        Task<Forces> GetResultantForceAlongLineForPlateListAsync(IEnumerable<Plate> plateList, int loadCaseId,
+            Point3D startPoint, Point3D endPoint, bool transformForceToGlobal);
+
+        /// <summary>Retrieves the five native plate-center stress components for one supplied load case and plate as a task.</summary>
+        /// <param name="loadCase">Non-null case metadata with a positive native result case ID, defined case and load type values, and no embedded NUL in its title. The ID selects the analyzed case or combination.</param>
+        /// <param name="plate">Non-null plate with a positive ID. Only the ID selects the plate. Incidence and coordinates are optional.</param>
+        /// <returns>A completed task with a typed observation and the captured plate and case IDs. Check <see cref="OutputQueryResult{T}.IsSuccessful"/> before reading <see cref="OutputQueryResult{T}.Data"/>. Native false or integral zero completes the task with <see cref="OutputQueryStatus.NativeFailure"/> and no data. Validation, binding, malformed response and transport errors fault the task.</returns>
+        /// <remarks>
+        /// <para>Validation and the native read finish on the caller's COM apartment before the method returns. Invocation can block. Awaiting observes the result or rethrows the original error. Call from the apartment that owns the binding and coordinate access to the same model.</para>
+        /// <para>Uses the same single <c>GetAllPlateCenterForces</c> read as <see cref="IOSOutput.GetPlateCenterForces(ILoadCase, Plate)"/>. Copies five finite components in order: Sqx and Sqy are transverse shear, Sx and Sy are axial stresses, and Sxy is in-plane shear. The stresses use native plate-local axes, face signs and units.</para>
+        /// <para>This read uses established analysis results without running analysis, activating cases, resolving case titles, hydrating geometry, interpolating other locations or changing the native model. Reacquire Output after refreshing bindings.</para>
+        /// </remarks>
+        /// <exception cref="System.ArgumentNullException"><paramref name="loadCase"/> or <paramref name="plate"/> is null. The task faults.</exception>
+        /// <exception cref="System.ArgumentOutOfRangeException">The plate or case ID is nonpositive. The task faults.</exception>
+        /// <exception cref="System.ArgumentException">The supplied case metadata is invalid. The task faults.</exception>
+        /// <exception cref="System.InvalidOperationException">The task faults if the Output binding is stale or disposed, the status is undocumented, or a successful response is incomplete, malformed or nonfinite.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native transport failure faults the task with the original exception and HRESULT.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The required signature is unavailable on the native binding. The task faults.</exception>
+        /// <example><code>
+        /// ILoadCase loadCase = new LoadCase(1, "Dead");
+        /// var plate = new Plate { Id = 17 };
+        /// var result = wrapper.Output.GetPlateCenterForcesAsync(loadCase, plate).GetAwaiter().GetResult();
+        /// if (result.IsSuccessful) System.Console.WriteLine(result.Data.Sqx);
+        /// else System.Console.WriteLine(result.Status);
+        /// </code></example>
+        Task<OutputQueryResult<PlateCenterForces>> GetPlateCenterForcesAsync(ILoadCase loadCase, Plate plate);
     }
 }

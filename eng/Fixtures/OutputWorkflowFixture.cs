@@ -1,10 +1,41 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using StaadPro.Interop.Entities;
+using StaadPro.Interop.Enums.Output;
+using StaadPro.Interop.Models;
 namespace PackageVerification
 {
     // Managed automation fixture only. It qualifies dispatch and owned-data behavior, not live COM.
     public static class OutputWorkflowFixture
     {
+        internal static void VerifyPlateCenterForcesTask()
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { Output = native }))
+            {
+                var loadCase = new LoadCase(3, "Dead");
+                var plate = new Plate { Id = 17 };
+                var task = wrapper.Output.GetPlateCenterForcesAsync(loadCase, plate);
+                if (task.Status != TaskStatus.RanToCompletion)
+                    throw new InvalidOperationException("Installed plate-center task is not complete.");
+                var result = task.GetAwaiter().GetResult();
+                if (!result.IsSuccessful || result.EntityId != 17 || result.LoadCaseId != 3 ||
+                    result.Data.Sqx != 1.25 || result.Data.Sxy != 5.25 ||
+                    native.Calls.Count != 1 || native.Threads[0] != Thread.CurrentThread.ManagedThreadId)
+                    throw new InvalidOperationException("Installed plate-center task returned a different observation.");
+
+                native.Responses["GetAllPlateCenterForces"] = new Queue<object>(new object[] { false });
+                native.WriteOutputs = false;
+                var rejected = wrapper.Output.GetPlateCenterForcesAsync(loadCase, plate);
+                if (rejected.Status != TaskStatus.RanToCompletion ||
+                    rejected.GetAwaiter().GetResult().Status != OutputQueryStatus.NativeFailure)
+                    throw new InvalidOperationException("Installed plate-center rejection must complete with NativeFailure.");
+            }
+        }
+
         public sealed class Root
         {
             public object Output { get; set; } = new Native();

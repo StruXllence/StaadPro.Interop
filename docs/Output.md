@@ -2,7 +2,7 @@
 
 **Updated:** 30 November 2026
 
-IOSOutput and the single non-partial OSOutputAdapter expose **122 managed overloads**, covering **49 of 60 documented native Output names**. Eleven native routes and thirteen supplemental unit candidates remain separate work. The latest preview adds a status-bearing cut-line query and an editable force and moment result. [Plate cut-line contracts and examples](Output-Extended-Queries.md#plate-cut-line-resultants). Earlier scope counts below are historical.
+IOSOutput and the single non-partial OSOutputAdapter expose **124 managed overloads**, covering **49 of 60 documented native Output names**. Eleven native routes and thirteen supplemental unit candidates remain separate work. The latest preview adds task-returning queries for cut-line resultants and plate-center stresses. [Plate cut-line examples](Output-Extended-Queries.md#plate-cut-line-resultants) and [plate-center examples](Output-Managed-Workflows.md#task-shaped-plate-center-observation). Earlier scope counts below are historical.
 
 The existing Root member-force service continues to call AreResultsAvailable and GetMemberEndForces independently. Its public behavior and the wrapper are unchanged.
 

@@ -1,5 +1,13 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261130.1 - 30 November 2026
+
+Added `GetResultantForceAlongLineForPlateListAsync` for an editable six-component resultant along a cut through selected plates. A rejected cut faults the task. [Plate cut-line contracts and examples](Output-Extended-Queries.md#plate-cut-line-resultants).
+
+Added `GetPlateCenterForcesAsync` for five native plate-center stresses selected by case and plate ID. Inspect the observation's status before accessing data. Native rejection completes the task with `NativeFailure`. [Plate-center contracts and examples](Output-Managed-Workflows.md#task-shaped-plate-center-observation).
+
+Both methods finish validation and the native read on the calling COM apartment before returning a settled task. Awaiting a faulted task rethrows the original error. Output provides 124 managed overloads across 49 documented native names.
+
 ## 1.0.0-preview.20261130 - 30 November 2026
 
 Added `QueryPlateCutLineResultant` and `GetResultantForceAlongLineForPlateList` to read force and moment resultants along a cut through supplied plates for one analyzed case. The query keeps the request and native acknowledgement. The required-result method returns an editable six-component `Forces` and throws on a rejected cut.

@@ -262,7 +262,7 @@ try {
     $steelBlockOutputNames = @('GetSteelDesignParameterBlockName', 'GetMaximumMemberSteelUtilizationRatio', 'GetMinimumSteelDesignFailureRatio', 'GetMaximumSteelDesignFailureRatio')
     $steelBlockOutputGuide = Read-PackageEntry 'docs/Output-Steel-Design-Blocks.md'
     $outputAdvancedGuide = Read-PackageEntry 'docs/Output-Extended-Queries.md'
-    $cutLineOutputNames = @('QueryPlateCutLineResultant', 'GetResultantForceAlongLineForPlateList')
+    $cutLineOutputNames = @('QueryPlateCutLineResultant', 'GetResultantForceAlongLineForPlateList', 'GetResultantForceAlongLineForPlateListAsync')
     $cutLineParams = 'System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate},System.Int32,System.Windows.Media.Media3D.Point3D,System.Windows.Media.Media3D.Point3D,System.Boolean'
     foreach ($name in $cutLineOutputNames) {
         $suffix = "${name}($cutLineParams)"
@@ -300,7 +300,7 @@ try {
     $newLine = [Environment]::NewLine
     foreach ($owner in @('Adapters.Interfaces.IOSOutput', 'Adapters.Models.OSOutputAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 122) { throw "Expected 122 documented Output queries for $owner." }
+        if ($entries.Count -ne 124) { throw "Expected 124 documented Output queries for $owner." }
         foreach ($entry in $entries) {
             foreach ($tag in @('summary', 'returns', 'remarks', 'example/code')) {
                 $node = $entry.SelectSingleNode($tag)
@@ -317,7 +317,7 @@ try {
             } elseif ($methodName -in $cutLineOutputNames) {
                 if ($outputAdvancedGuide -notmatch $methodName) { throw "Missing cut-line guidance for $methodName" }
                 'new PackageVerification.OutputPlateCornerFixture.Root { Output = new PackageVerification.OutputPlateCutLineFixture.Native() }'
-            } elseif ($signature -in $workflowOutputSignatures -or $methodName -in @('GetMemberEndForcesAsync', 'GetMemberSteelUtilizationRatioAsync', 'GetMemberSteelUtilizationRatiosAsync')) {
+            } elseif ($signature -in $workflowOutputSignatures -or $methodName -in @('GetMemberEndForcesAsync', 'GetMemberSteelUtilizationRatioAsync', 'GetMemberSteelUtilizationRatiosAsync', 'GetPlateCenterForcesAsync')) {
                 if ($workflowOutputGuide -notmatch $methodName) { throw "Missing Output workflow guidance for $methodName" }
                 'new PackageVerification.OutputWorkflowFixture.Root()'
             } elseif ($methodName -in $steelBlockOutputNames -or $isBlockOverload) {
@@ -330,7 +330,7 @@ try {
             $outputSnippets += 'using (var wrapper = new OpenStaadWrapper(' + $rootExpression + ')) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($outputSnippets.Count -ne 244) { throw 'Expected 244 Output XML examples.' }
+    if ($outputSnippets.Count -ne 248) { throw 'Expected 248 Output XML examples.' }
     $supportSnippets = @()
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
@@ -596,6 +596,7 @@ public static class Program
     public static void Main(string[] arguments)
     {
         PackageVerification.OutputPlateCutLineFixture.Verify();
+        PackageVerification.OutputWorkflowFixture.VerifyPlateCenterForcesTask();
         PackageVerification.GeometryDiagnosticsFixture.Verify(arguments[0]);
         PackageVerification.AngleMembershipFixture.Verify(System.Xml.Linq.XDocument.Load(arguments[0]));
         PackageVerification.NodeExtractionFixture.Verify(System.Xml.Linq.XDocument.Load(arguments[0]));
@@ -824,7 +825,7 @@ public static class Program
         using (var wrapper = new OpenStaadWrapper(new FakeOutputRoot()))
         {
             var output = wrapper.Output;
-            Check(typeof(IOSOutput).GetMethods().Count(m => !m.IsSpecialName) == 122, "installed Output query count");
+            Check(typeof(IOSOutput).GetMethods().Count(m => !m.IsSpecialName) == 124, "installed Output query count");
             Check(output.GetMemberEndForces(17, MemberEnd.Start, 1).Data.Fx == 1.25, "installed local end actions");
             Check(output.GetPlateCenterPrincipalStressesAndAnglesEx(17, 1).Data.AngleBottom == 2.25, "installed split principal buffers");
             var native = (FakeOutput)(object)wrapper.RawOutput;

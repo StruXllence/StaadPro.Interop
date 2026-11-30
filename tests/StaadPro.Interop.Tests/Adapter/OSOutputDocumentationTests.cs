@@ -40,7 +40,8 @@ namespace StaadPro.Interop.Tests.Adapter
                     string exampleResult = method.Name switch
                     {
                         nameof(IOSOutput.GetMemberLocalCoordinateSystem) => "XAxis",
-                        nameof(IOSOutput.GetResultantForceAlongLineForPlateList) => "forces.Fx",
+                        nameof(IOSOutput.GetResultantForceAlongLineForPlateList) or
+                        nameof(IOSOutput.GetResultantForceAlongLineForPlateListAsync) => "forces.Fx",
                         _ => "IsSuccessful"
                     };
                     Assert.That(entry.Element("example").Element("code").Value, Does.Contain(exampleResult));

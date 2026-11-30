@@ -6,13 +6,13 @@ Added 25 documented Output routes to IOSOutput and the single non-partial OSOutp
 
 Import `StaadPro.Interop.Enums.Output` for the new coordinate, response and design enums, and `StaadPro.Interop.Models.Output` for named results. Examples assume an already acquired `wrapper` and `output = wrapper.Output`, running on the established COM apartment.
 
-**Current source checkpoint, 30 November 2026:** Output exposes **122 managed overloads covering 49/60 documented native names**, with eleven native routes remaining separately gated. The buckling-factor query and Node-based mode-shape overload below are available in 1.0.0-preview.20261125.1. Preview 1.0.0-preview.20261126.1 adds task-returning ratio queries by member ID and beam selection. See [managed workflows](Output-Managed-Workflows.md#task-shaped-member-observations). Earlier 40/60 and 46/60 figures describe preceding increments. See [the steel-block guide](Output-Steel-Design-Blocks.md) and [overall Output status](Output.md).
+**Current source checkpoint, 30 November 2026:** Output exposes **124 managed overloads covering 49/60 documented native names**, with eleven native routes remaining separately gated. The buckling-factor query and Node-based mode-shape overload below are available in 1.0.0-preview.20261125.1. Preview 1.0.0-preview.20261126.1 adds task-returning ratio queries by member ID and beam selection. See [managed workflows](Output-Managed-Workflows.md#task-shaped-member-observations). Earlier 40/60 and 46/60 figures describe preceding increments. See [the steel-block guide](Output-Steel-Design-Blocks.md) and [overall Output status](Output.md).
 
 ## Plate cut-line resultants
 
 Use `QueryPlateCutLineResultant` when a rejected cut is an expected outcome. The immutable `PlateCutLineResult` keeps the distinct plate IDs in first-occurrence order, the analyzed case ID, global endpoints, requested axes and native acknowledgement. Read `Components` when `IsSuccessful` is true. Native false or integral zero returns `NativeFailure` with null components.
 
-Use `GetResultantForceAlongLineForPlateList` when the caller requires a resultant. It returns a fresh editable `Forces` and throws `InvalidOperationException` on an ordinary native rejection. Both forms preserve original transport exceptions and reject unknown acknowledgement types or malformed success buffers.
+Use `GetResultantForceAlongLineForPlateList` when the caller requires a resultant. It returns a fresh editable `Forces` and throws `InvalidOperationException` on an ordinary native rejection. Both synchronous forms preserve original transport exceptions and reject unknown acknowledgement types or malformed success buffers.
 
 ~~~csharp
 var plates = new[] { new Plate { Id = 17 }, new Plate { Id = 18 } };
@@ -30,6 +30,17 @@ var plates = new[] { new Plate { Id = 17 }, new Plate { Id = 18 } };
 var start = new System.Windows.Media.Media3D.Point3D(0, 0, 0);
 var end = new System.Windows.Media.Media3D.Point3D(2, 0, 1);
 var forces = wrapper.Output.GetResultantForceAlongLineForPlateList(plates, 1, start, end, transformForceToGlobal: false);
+System.Console.WriteLine(forces.Mz);
+~~~
+
+Use `GetResultantForceAlongLineForPlateListAsync` for task composition. It reuses the required-result read and returns a settled task. Validation and native dispatch finish on the calling COM apartment before it returns. Invocation can block. A native rejection, malformed response or transport error faults the task. Awaiting it preserves the original exception.
+
+~~~csharp
+var plates = new[] { new Plate { Id = 17 }, new Plate { Id = 18 } };
+var start = new System.Windows.Media.Media3D.Point3D(0, 0, 0);
+var end = new System.Windows.Media.Media3D.Point3D(2, 0, 1);
+var forces = wrapper.Output.GetResultantForceAlongLineForPlateListAsync(
+    plates, 1, start, end, transformForceToGlobal: false).GetAwaiter().GetResult();
 System.Console.WriteLine(forces.Mz);
 ~~~
 

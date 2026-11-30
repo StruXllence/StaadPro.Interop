@@ -1,0 +1,201 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Media.Media3D;
+using NUnit.Framework;
+using PackageVerification;
+using StaadPro.Interop.Adapters.Interfaces;
+using StaadPro.Interop.Entities;
+using StaadPro.Interop.Enums.Output;
+using StaadPro.Interop.Models;
+
+namespace StaadPro.Interop.Tests.Adapter
+{
+    [TestFixture, Apartment(ApartmentState.STA)]
+    public sealed class OSOutputPlateResultTaskTests
+    {
+        private static readonly Point3D Start = new Point3D(0, 2, 0);
+        private static readonly Point3D End = new Point3D(3, 2, 4);
+        private static Plate[] Plates() => new[] { new Plate { Id = 17 }, null, new Plate { Id = 18 }, new Plate { Id = 17 } };
+        private static ILoadCase LoadCase() => new LoadCase(23, "Dead");
+        private static OpenStaadWrapper Wrap(object output) =>
+            new OpenStaadWrapper(new OutputWorkflowFixture.Root { Output = output });
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void CutTaskReadsOnceOnCallerThreadAndReturnsTheSixComponents(bool global)
+        {
+            var native = new OutputPlateCutLineFixture.Native();
+            using (var wrapper = Wrap(native))
+            {
+                var task = wrapper.Output.GetResultantForceAlongLineForPlateListAsync(Plates(), 23, Start, End, global);
+                Assert.That(task.Status, Is.EqualTo(TaskStatus.RanToCompletion));
+                var forces = task.GetAwaiter().GetResult();
+                Assert.That(new[] { forces.Fx, forces.Fy, forces.Fz, forces.Mx, forces.My, forces.Mz },
+                    Is.EqualTo(new double[] { 1, -2, 3, -4, 5, -6 }));
+                Assert.That(native.Calls, Is.EqualTo(1));
+                Assert.That(native.CallingThread, Is.EqualTo(Thread.CurrentThread.ManagedThreadId));
+                Assert.That(native.GlobalFlag, Is.EqualTo(global ? 1 : 0));
+                Assert.That(native.Plates, Is.EqualTo(new[] { 17, 18 }));
+                Assert.That(native.Cases, Is.EqualTo(new[] { 23 }));
+                Assert.That(native.Start, Is.EqualTo(new double[] { 0, 2, 0 }));
+                Assert.That(native.End, Is.EqualTo(new double[] { 3, 2, 4 }));
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(0)]
+        public void CutTaskFaultsOnNativeRejection(object status)
+        {
+            var native = new OutputPlateCutLineFixture.Native { Status = status, WriteCount = 0 };
+            using (var wrapper = Wrap(native))
+            {
+                var task = wrapper.Output.GetResultantForceAlongLineForPlateListAsync(Plates(), 23, Start, End, false);
+                Assert.That(task.IsFaulted, Is.True);
+                Assert.That(Assert.Throws<InvalidOperationException>(() => task.GetAwaiter().GetResult()).Message,
+                    Does.Contain("failed to calculate"));
+                Assert.That(native.Calls, Is.EqualTo(1));
+            }
+        }
+
+        [Test]
+        public void CutTaskFaultsBeforeDispatchWhenEndpointsCoincide()
+        {
+            var native = new OutputPlateCutLineFixture.Native();
+            using (var wrapper = Wrap(native))
+            {
+                var task = wrapper.Output.GetResultantForceAlongLineForPlateListAsync(Plates(), 23, Start, Start, false);
+                Assert.That(task.IsFaulted, Is.True);
+                Assert.Throws<ArgumentException>(() => task.GetAwaiter().GetResult());
+                Assert.That(native.Calls, Is.Zero);
+            }
+        }
+
+        [Test]
+        public void CutTaskFaultsOnIncompleteNativeSuccess()
+        {
+            var native = new OutputPlateCutLineFixture.Native { WriteCount = 5 };
+            using (var wrapper = Wrap(native))
+            {
+                var task = wrapper.Output.GetResultantForceAlongLineForPlateListAsync(Plates(), 23, Start, End, false);
+                Assert.That(task.IsFaulted, Is.True);
+                Assert.Throws<InvalidOperationException>(() => task.GetAwaiter().GetResult());
+                Assert.That(native.Calls, Is.EqualTo(1));
+            }
+        }
+
+        [Test]
+        public void CenterTaskReadsOnceOnCallerThreadAndKeepsTheFiveStressesAndIdentities()
+        {
+            var native = new OutputWorkflowFixture.Native();
+            using (var wrapper = Wrap(native))
+            {
+                var plate = new Plate { Id = 17 };
+                var task = wrapper.Output.GetPlateCenterForcesAsync(LoadCase(), plate);
+                Assert.That(task.Status, Is.EqualTo(TaskStatus.RanToCompletion));
+                var result = task.GetAwaiter().GetResult();
+                plate.Id = 19;
+                native.Arrays["plateForces"].SetValue(99d, 0);
+                Assert.That(result.IsSuccessful, Is.True);
+                Assert.That(result.EntityId, Is.EqualTo(17));
+                Assert.That(result.LoadCaseId, Is.EqualTo(23));
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetAllPlateCenterForces" }));
+                Assert.That(native.Arguments[0], Is.EqualTo(new[] { 17, 23 }));
+                Assert.That(native.Threads, Is.EqualTo(new[] { Thread.CurrentThread.ManagedThreadId }));
+                var data = result.Data;
+                Assert.That(new[] { data.Sqx, data.Sqy, data.Sx, data.Sy, data.Sxy },
+                    Is.EqualTo(new[] { 1.25, 2.25, 3.25, 4.25, 5.25 }));
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(0)]
+        public void CenterTaskCompletesWithFailureStatusAndNoDataOnNativeRejection(object status)
+        {
+            var native = new OutputWorkflowFixture.Native { WriteOutputs = false };
+            native.Responses["GetAllPlateCenterForces"] = new Queue<object>(new[] { status });
+            using (var wrapper = Wrap(native))
+            {
+                var task = wrapper.Output.GetPlateCenterForcesAsync(LoadCase(), new Plate { Id = 17 });
+                Assert.That(task.Status, Is.EqualTo(TaskStatus.RanToCompletion));
+                var result = task.GetAwaiter().GetResult();
+                Assert.That(result.Status, Is.EqualTo(OutputQueryStatus.NativeFailure));
+                Assert.That(result.EntityId, Is.EqualTo(17));
+                Assert.That(result.LoadCaseId, Is.EqualTo(23));
+                Assert.Throws<InvalidOperationException>(() => _ = result.Data);
+                Assert.That(native.Calls, Has.Count.EqualTo(1));
+            }
+        }
+
+        [TestCase(true, "loadCase")]
+        [TestCase(false, "plate")]
+        public void CenterTaskFaultsBeforeDispatchWhenAnInputIsNull(bool missingCase, string parameter)
+        {
+            var native = new OutputWorkflowFixture.Native();
+            using (var wrapper = Wrap(native))
+            {
+                var task = wrapper.Output.GetPlateCenterForcesAsync(missingCase ? null : LoadCase(),
+                    missingCase ? new Plate { Id = 17 } : null);
+                Assert.That(task.IsFaulted, Is.True);
+                Assert.That(Assert.Throws<ArgumentNullException>(() => task.GetAwaiter().GetResult()).ParamName,
+                    Is.EqualTo(parameter));
+                Assert.That(native.Calls, Is.Empty);
+            }
+        }
+
+        [Test]
+        public void CenterTaskFaultsOnUnwrittenNativeSuccess()
+        {
+            var native = new OutputWorkflowFixture.Native { WriteOutputs = false };
+            using (var wrapper = Wrap(native))
+            {
+                var task = wrapper.Output.GetPlateCenterForcesAsync(LoadCase(), new Plate { Id = 17 });
+                Assert.That(task.IsFaulted, Is.True);
+                Assert.Throws<InvalidOperationException>(() => task.GetAwaiter().GetResult());
+                Assert.That(native.Calls, Has.Count.EqualTo(1));
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AwaitingEitherTaskRethrowsTheOriginalTransportException(bool cutLine)
+        {
+            var error = new COMException("Native transport failed.", unchecked((int)0x80010108));
+            var cut = new OutputPlateCutLineFixture.Native { Callback = () => throw error };
+            var center = new OutputWorkflowFixture.Native { OnCall = _ => throw error };
+            using (var wrapper = Wrap(cutLine ? (object)cut : center))
+            {
+                Task task = Invoke(wrapper.Output, cutLine);
+                Assert.That(task.IsFaulted, Is.True);
+                Assert.That(Assert.Throws<COMException>(() => task.GetAwaiter().GetResult()), Is.SameAs(error));
+                Assert.That(cut.Calls + center.Calls.Count, Is.EqualTo(1));
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void EitherTaskFaultsBeforeDispatchWhenOutputBindingWasReplaced(bool cutLine)
+        {
+            var cut = new OutputPlateCutLineFixture.Native();
+            var center = new OutputWorkflowFixture.Native();
+            var root = new OutputWorkflowFixture.Root { Output = cutLine ? (object)cut : center };
+            using (var wrapper = new OpenStaadWrapper(root))
+            {
+                IOSOutput previous = wrapper.Output;
+                root.Output = new OutputWorkflowFixture.Native();
+                wrapper.RefreshComObjects();
+                Task task = Invoke(previous, cutLine);
+                Assert.That(task.IsFaulted, Is.True);
+                Assert.Throws<InvalidOperationException>(() => task.GetAwaiter().GetResult());
+                Assert.That(cut.Calls + center.Calls.Count, Is.Zero);
+            }
+        }
+
+        private static Task Invoke(IOSOutput output, bool cutLine) =>
+            cutLine
+                ? (Task)output.GetResultantForceAlongLineForPlateListAsync(Plates(), 23, Start, End, true)
+                : output.GetPlateCenterForcesAsync(LoadCase(), new Plate { Id = 17 });
+    }
+}

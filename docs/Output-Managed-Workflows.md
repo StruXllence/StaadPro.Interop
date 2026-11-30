@@ -1,6 +1,6 @@
 # Output managed workflows
 
-**Updated:** 26 November 2026
+**Updated:** 30 November 2026
 
 ## Choosing a workflow
 
@@ -61,6 +61,22 @@ The analytical ID overload takes a positive member ID and makes one `GetMemberSt
 The batch accepts up to 100,000 beams and validates a populated reference and a positive, distinct member ID for each selection before native reads. It captures the set's enumeration order and reads one member at a time. A valid empty set returns a successful empty batch. The batch contains a read-only list with an `EntityId` and a status for each captured member. Ordinary unsuccessful observations allow subsequent reads. An exception faults the whole task without a partial returned batch.
 
 All ratio overloads read the native result directly and leave `Beam.UtilizationRatio` intact. Use `PopulateMemberSteelUtilizationRatios` for a staged cache update. The task counterparts retain the source function names and parameters, and use `OutputQueryResult<double>` and `OutputBatchResult<double>` so callers can distinguish unavailable data from a written zero. Analysis and design run separately.
+
+## Task-shaped plate-center observation
+
+`GetPlateCenterForcesAsync(ILoadCase loadCase, Plate plate)` reuses the single plate-center force query and returns `Task<OutputQueryResult<PlateCenterForces>>`. Supply a positive analyzed case ID, valid case metadata and a positive plate ID. The plate needs no hydrated geometry. The result records the native plate and case IDs. Its five values are Sqx and Sqy (transverse shear), Sx and Sy (axial stress), and Sxy (in-plane shear) in native plate-local axes and stress units.
+
+~~~csharp
+ILoadCase loadCase = new LoadCase(1, "Dead");
+var plate = new Plate { Id = 17 };
+var result = wrapper.Output.GetPlateCenterForcesAsync(loadCase, plate).GetAwaiter().GetResult();
+if (result.IsSuccessful)
+    System.Console.WriteLine(result.Data.Sqx);
+else
+    System.Console.WriteLine(result.Status);
+~~~
+
+Call on the STAAD COM apartment. Validation and the native read finish before the task is returned. Native false or integral zero completes the task with `NativeFailure`. Check `IsSuccessful` before accessing `Data`. Invalid inputs, stale or disposed bindings, malformed results and transport errors fault the task. The query reads existing analysis results and performs no case activation or geometry update.
 
 ## Status, ownership and consistency
 
