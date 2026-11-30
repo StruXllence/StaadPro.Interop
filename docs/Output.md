@@ -1,8 +1,8 @@
 # Output review and implementation status
 
-**Updated:** 26 November 2026
+**Updated:** 30 November 2026
 
-IOSOutput and the single non-partial OSOutputAdapter expose **102 managed overloads**, covering **48 of 60 documented native Output names**. Twelve native routes and thirteen supplemental unit candidates remain separate work. Preview 1.0.0-preview.20261126.1 adds task-returning ratio queries by analytical member ID and beam selection. See [member task contracts and examples](Output-Managed-Workflows.md#task-shaped-member-observations). These execute native work on the calling COM apartment and preserve query statuses separately from task faults. Earlier scope counts below are historical.
+IOSOutput and the single non-partial OSOutputAdapter expose **122 managed overloads**, covering **49 of 60 documented native Output names**. Eleven native routes and thirteen supplemental unit candidates remain separate work. The latest preview adds a status-bearing cut-line query and an editable force and moment result. [Plate cut-line contracts and examples](Output-Extended-Queries.md#plate-cut-line-resultants). Earlier scope counts below are historical.
 
 The existing Root member-force service continues to call AreResultsAvailable and GetMemberEndForces independently. Its public behavior and the wrapper are unchanged.
 

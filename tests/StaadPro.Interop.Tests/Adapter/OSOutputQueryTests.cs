@@ -320,11 +320,11 @@ namespace StaadPro.Interop.Tests.Adapter
             }
         }
         [Test]
-        public void PublicContractHas120TypedOperationsWithoutReferenceOutputs()
+        public void PublicContractHas122TypedOperationsWithoutReferenceOutputs()
         {
             Assert.That(Queries, Has.Length.EqualTo(15));
             var all = typeof(IOSOutput).GetMethods().Where(m => !m.IsSpecialName).ToArray();
-            Assert.That(all, Has.Length.EqualTo(120));
+            Assert.That(all, Has.Length.EqualTo(122));
             foreach (var method in all)
             {
                 Assert.That(method.GetParameters().Any(p => p.ParameterType.IsByRef), Is.False);
@@ -332,6 +332,8 @@ namespace StaadPro.Interop.Tests.Adapter
                 if (resultType.IsGenericType && resultType.GetGenericTypeDefinition() == typeof(System.Threading.Tasks.Task<>))
                     resultType = resultType.GetGenericArguments()[0];
                 Assert.That(resultType == typeof(PlateCornerForcesResultSet) || resultType == typeof(MemberCoordinateSystem) || resultType == typeof(OutputPopulationResult) ||
+                    resultType == typeof(PlateCutLineResult) ||
+                    (method.Name == nameof(IOSOutput.GetResultantForceAlongLineForPlateList) && resultType == typeof(Forces)) ||
                     resultType.IsGenericType && new[] { typeof(OutputQueryResult<>), typeof(OutputBatchResult<>) }.Contains(resultType.GetGenericTypeDefinition()), Is.True);
                 Assert.That(typeof(OSOutputAdapter).GetMethod(method.Name, method.GetParameters().Select(p => p.ParameterType).ToArray()), Is.Not.Null);
             }

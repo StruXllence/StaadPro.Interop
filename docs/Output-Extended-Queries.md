@@ -1,12 +1,43 @@
 # Extended Output queries
 
-**Updated:** 26 October 2026
+**Updated:** 30 November 2026
 
 Added 25 documented Output routes to IOSOutput and the single non-partial OSOutputAdapter, bringing typed native coverage to **40 of 60**. The twenty remaining documented routes and thirteen supplemental unit candidates retain separate contract and qualification work. The wrapper and providers are unchanged.
 
 Import `StaadPro.Interop.Enums.Output` for the new coordinate, response and design enums, and `StaadPro.Interop.Models.Output` for named results. Examples assume an already acquired `wrapper` and `output = wrapper.Output`, running on the established COM apartment.
 
-**Current source checkpoint, 26 November 2026:** Output exposes **102 managed overloads covering 48/60 documented native names**, with twelve native routes remaining separately gated. The buckling-factor query and Node-based mode-shape overload below are available in 1.0.0-preview.20261125.1. Preview 1.0.0-preview.20261126.1 adds task-returning ratio queries by member ID and beam selection. See [managed workflows](Output-Managed-Workflows.md#task-shaped-member-observations). Earlier 40/60 and 46/60 figures describe preceding increments. See [the steel-block guide](Output-Steel-Design-Blocks.md) and [overall Output status](Output.md).
+**Current source checkpoint, 30 November 2026:** Output exposes **122 managed overloads covering 49/60 documented native names**, with eleven native routes remaining separately gated. The buckling-factor query and Node-based mode-shape overload below are available in 1.0.0-preview.20261125.1. Preview 1.0.0-preview.20261126.1 adds task-returning ratio queries by member ID and beam selection. See [managed workflows](Output-Managed-Workflows.md#task-shaped-member-observations). Earlier 40/60 and 46/60 figures describe preceding increments. See [the steel-block guide](Output-Steel-Design-Blocks.md) and [overall Output status](Output.md).
+
+## Plate cut-line resultants
+
+Use `QueryPlateCutLineResultant` when a rejected cut is an expected outcome. The immutable `PlateCutLineResult` keeps the distinct plate IDs in first-occurrence order, the analyzed case ID, global endpoints, requested axes and native acknowledgement. Read `Components` when `IsSuccessful` is true. Native false or integral zero returns `NativeFailure` with null components.
+
+Use `GetResultantForceAlongLineForPlateList` when the caller requires a resultant. It returns a fresh editable `Forces` and throws `InvalidOperationException` on an ordinary native rejection. Both forms preserve original transport exceptions and reject unknown acknowledgement types or malformed success buffers.
+
+~~~csharp
+var plates = new[] { new Plate { Id = 17 }, new Plate { Id = 18 } };
+var start = new System.Windows.Media.Media3D.Point3D(0, 0, 0);
+var end = new System.Windows.Media.Media3D.Point3D(2, 0, 1);
+var result = wrapper.Output.QueryPlateCutLineResultant(plates, 1, start, end, transformForceToGlobal: true);
+if (result.IsSuccessful)
+    System.Console.WriteLine(result.Components.ForceVector);
+else
+    System.Console.WriteLine(result.Status);
+~~~
+
+~~~csharp
+var plates = new[] { new Plate { Id = 17 }, new Plate { Id = 18 } };
+var start = new System.Windows.Media.Media3D.Point3D(0, 0, 0);
+var end = new System.Windows.Media.Media3D.Point3D(2, 0, 1);
+var forces = wrapper.Output.GetResultantForceAlongLineForPlateList(plates, 1, start, end, transformForceToGlobal: false);
+System.Console.WriteLine(forces.Mz);
+~~~
+
+Pass a positive ID for an already analyzed case or combination. Supply the plates intersected by the cut and global endpoints in OpenSTAAD base length units. The reader enumerates up to 100,000 entries once, ignores null entries, validates positive plate IDs and removes duplicates. The endpoints must be finite and more than 1e-9 base length units apart. Plate objects need only IDs. This operation leaves case activation, analysis state and geometry unchanged.
+
+The `transformForceToGlobal` flag selects global STAAD XYZ when true and native cut-line local axes when false. The native call builds the default surface basis from the participating plates using axis-node defaults of -1. It returns Fx, Fy, Fz, Mx, My and Mz. The reader copies the original units and signs from a 1 by 6 Double matrix or a flat six-Double equivalent, including arrays with nonzero lower bounds. Successful results require six written finite values. [Bentley OpenSTAAD reference installation](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.0/Help/en/topics/OpenSTAAD/General/t-stpst_OpenSTAAD_API_Documentation.html).
+
+Call these methods on the COM apartment that acquired the wrapper. Reacquire Output after a binding refresh. Installed examples use COM-shaped fixtures. Live axis conventions, signs and numerical integration are build-specific.
 
 ## Buckling factor and Node overload
 

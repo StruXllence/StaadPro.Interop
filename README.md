@@ -42,11 +42,11 @@ Use `GetBeamsWithinRadius(...)`, `GetBoundingBox(...)` and `IsConnectedToBeam(..
 
 Runtime requires **Windows, .NET Framework 4.8.1 (net481), and a licensed STAAD.Pro installation** exposing the APIs used by your application. The .NET SDK used to build the project is separate from the application's target framework.
 
-The latest locally prepared preview is **1.0.0-preview.20261129.1**. Check [NuGet](https://www.nuget.org/packages/StaadPro.Interop) for versions already published; the current prepared archive is available for manual upload. Follow [installation instructions](docs/Installation.md) for local-feed and exact public-version commands. No Bentley binaries are bundled.
+The latest locally prepared preview is **1.0.0-preview.20261130**. Check [NuGet](https://www.nuget.org/packages/StaadPro.Interop) for versions already published; the current prepared archive is available for manual upload. Follow [installation instructions](docs/Installation.md) for local-feed and exact public-version commands. No Bentley binaries are bundled.
 
-## Latest preview — 1.0.0-preview.20261129.1
+## Latest preview — 1.0.0-preview.20261130
 
-Use `GetPlateCornerForcesInMemberLocalCoordinatesAsync` to read a plate corner and project its forces and moments into a zero-beta member basis. The legacy `TransformPlateCornerForcesToMemberLocalPlateResultAsync` name projects an existing global packet without a native result read and is marked obsolete. Both return `Task<OutputQueryResult<PlateCornerMemberForces>>` with the original global packet on a successful result. Output provides 120 managed overloads across 48 documented native names. [Member-local corner query and compatibility guide](docs/Output-Plate-Corners.md#member-local-coordinate-queries-and-compatibility).
+`QueryPlateCutLineResultant` preserves a plate cut-line request, native status and any force and moment components. `GetResultantForceAlongLineForPlateList` returns an editable `Forces` result and throws on native rejection. Output provides 122 managed overloads across 49 documented native names. [Plate cut-line contracts and examples](docs/Output-Extended-Queries.md#plate-cut-line-resultants).
 
 ## Quick start: read an open model
 
@@ -93,7 +93,7 @@ This attaches to an existing instance and reads primary load-case metadata. It d
 
 ## Compatibility and preview status
 
-The current source passed **7,292 offline tests**; the installed-package verifier checks **1,328 XML examples**, including **48 View examples**. These checks validate managed behavior and distribution, not every native STAAD build, COM response or engineering-unit convention. Consult method-specific version, result-state, unit and side-effect contracts before using results in an engineering workflow.
+The current source passed **7,904 offline tests**. The installed-package verifier runs **1,407 XML examples**, including **244 Output examples**. These checks validate managed behavior and distribution, not every native STAAD build, COM response or engineering-unit convention. Consult method-specific version, result-state, unit and side-effect contracts before using results in an engineering workflow.
 
 The package remains a preview. [Release notes](docs/Release-Notes.md) identify the API scope, and NuGet readiness records validation limits. Earlier public packages retain the license terms shipped with them.
 

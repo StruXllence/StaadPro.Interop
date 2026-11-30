@@ -262,6 +262,19 @@ try {
     $steelBlockOutputNames = @('GetSteelDesignParameterBlockName', 'GetMaximumMemberSteelUtilizationRatio', 'GetMinimumSteelDesignFailureRatio', 'GetMaximumSteelDesignFailureRatio')
     $steelBlockOutputGuide = Read-PackageEntry 'docs/Output-Steel-Design-Blocks.md'
     $outputAdvancedGuide = Read-PackageEntry 'docs/Output-Extended-Queries.md'
+    $cutLineOutputNames = @('QueryPlateCutLineResultant', 'GetResultantForceAlongLineForPlateList')
+    $cutLineParams = 'System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate},System.Int32,System.Windows.Media.Media3D.Point3D,System.Windows.Media.Media3D.Point3D,System.Boolean'
+    foreach ($name in $cutLineOutputNames) {
+        $suffix = "${name}($cutLineParams)"
+        $contract = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Interfaces.IOSOutput.$suffix']")
+        $adapter = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Models.OSOutputAdapter.$suffix']")
+        if ($null -eq $contract -or $null -eq $adapter -or $contract.InnerXml -cne $adapter.InnerXml) {
+            throw "Missing or mismatched cut-line IntelliSense for $name."
+        }
+        if ((@($contract.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'plateList,loadCaseId,startPoint,endPoint,transformForceToGlobal') {
+            throw "Mismatched cut-line XML parameters for $name."
+        }
+    }
     $cornerOutputGuide = Read-PackageEntry 'docs/Output-Plate-Corners.md'
     $cornerContracts = (Read-PackageEntry 'docs/contracts/OutputPlateCornerContractIndex.json' | ConvertFrom-Json).contracts
     if ($cornerContracts.Count -ne 43) { throw 'Expected 43 corner contracts.' }
@@ -287,7 +300,7 @@ try {
     $newLine = [Environment]::NewLine
     foreach ($owner in @('Adapters.Interfaces.IOSOutput', 'Adapters.Models.OSOutputAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 120) { throw "Expected 120 documented Output queries for $owner." }
+        if ($entries.Count -ne 122) { throw "Expected 122 documented Output queries for $owner." }
         foreach ($entry in $entries) {
             foreach ($tag in @('summary', 'returns', 'remarks', 'example/code')) {
                 $node = $entry.SelectSingleNode($tag)
@@ -301,6 +314,9 @@ try {
             $rootExpression = if ($signature -in $cornerOutputSignatures) {
                 if ($cornerOutputGuide -notmatch $methodName) { throw "Missing Output corner guidance for $methodName" }
                 'new PackageVerification.OutputPlateCornerFixture.Root()'
+            } elseif ($methodName -in $cutLineOutputNames) {
+                if ($outputAdvancedGuide -notmatch $methodName) { throw "Missing cut-line guidance for $methodName" }
+                'new PackageVerification.OutputPlateCornerFixture.Root { Output = new PackageVerification.OutputPlateCutLineFixture.Native() }'
             } elseif ($signature -in $workflowOutputSignatures -or $methodName -in @('GetMemberEndForcesAsync', 'GetMemberSteelUtilizationRatioAsync', 'GetMemberSteelUtilizationRatiosAsync')) {
                 if ($workflowOutputGuide -notmatch $methodName) { throw "Missing Output workflow guidance for $methodName" }
                 'new PackageVerification.OutputWorkflowFixture.Root()'
@@ -314,7 +330,7 @@ try {
             $outputSnippets += 'using (var wrapper = new OpenStaadWrapper(' + $rootExpression + ')) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($outputSnippets.Count -ne 240) { throw 'Expected 240 Output XML examples.' }
+    if ($outputSnippets.Count -ne 244) { throw 'Expected 244 Output XML examples.' }
     $supportSnippets = @()
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
@@ -554,7 +570,7 @@ $config = @"
 $project = @"
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net481</TargetFramework><OutputType>Exe</OutputType><StartupObject>Program</StartupObject><LangVersion>latest</LangVersion><TreatWarningsAsErrors>true</TreatWarningsAsErrors><RestorePackagesPath>packages</RestorePackagesPath></PropertyGroup>
-  <ItemGroup><Reference Include="Microsoft.CSharp"/><PackageReference Include="StaadPro.Interop" Version="$version"/></ItemGroup>
+  <ItemGroup><Reference Include="Microsoft.CSharp"/><Reference Include="WindowsBase"/><PackageReference Include="StaadPro.Interop" Version="$version"/></ItemGroup>
 </Project>
 "@
 $program = @'
@@ -573,11 +589,13 @@ using StaadPro.Interop.Enums.View;
 using StaadPro.Interop.Models.Support;
 using StaadPro.Interop.Models.Output;
 using StaadPro.Interop.Models;
+using System.Windows.Media.Media3D;
 
 public static class Program
 {
     public static void Main(string[] arguments)
     {
+        PackageVerification.OutputPlateCutLineFixture.Verify();
         PackageVerification.GeometryDiagnosticsFixture.Verify(arguments[0]);
         PackageVerification.AngleMembershipFixture.Verify(System.Xml.Linq.XDocument.Load(arguments[0]));
         PackageVerification.NodeExtractionFixture.Verify(System.Xml.Linq.XDocument.Load(arguments[0]));
@@ -806,7 +824,7 @@ public static class Program
         using (var wrapper = new OpenStaadWrapper(new FakeOutputRoot()))
         {
             var output = wrapper.Output;
-            Check(typeof(IOSOutput).GetMethods().Count(m => !m.IsSpecialName) == 120, "installed Output query count");
+            Check(typeof(IOSOutput).GetMethods().Count(m => !m.IsSpecialName) == 122, "installed Output query count");
             Check(output.GetMemberEndForces(17, MemberEnd.Start, 1).Data.Fx == 1.25, "installed local end actions");
             Check(output.GetPlateCenterPrincipalStressesAndAnglesEx(17, 1).Data.AngleBottom == 2.25, "installed split principal buffers");
             var native = (FakeOutput)(object)wrapper.RawOutput;
@@ -1274,6 +1292,7 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/SupportFoundationFixtu
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/OutputAdvancedFixture.cs') -Destination (Join-Path $consumerRoot 'OutputAdvancedFixture.cs')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/OutputWorkflowFixture.cs') -Destination (Join-Path $consumerRoot 'OutputWorkflowFixture.cs')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/OutputPlateCornerFixture.cs') -Destination (Join-Path $consumerRoot 'OutputPlateCornerFixture.cs')
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/OutputPlateCutLineFixture.cs') -Destination (Join-Path $consumerRoot 'OutputPlateCutLineFixture.cs')
 if ($hasPropertyFoundation) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/PropertyCompletionFixture.cs') -Destination (Join-Path $consumerRoot 'PropertyCompletionFixture.cs') }
 if ($hasPropertyFoundation) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/PropertyCleanupFixture.cs') -Destination (Join-Path $consumerRoot 'PropertyCleanupFixture.cs') }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/LoadInspectionFixture.cs') -Destination (Join-Path $consumerRoot 'LoadInspectionFixture.cs')

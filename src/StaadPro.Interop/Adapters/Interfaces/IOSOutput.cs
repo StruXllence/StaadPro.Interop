@@ -4,6 +4,7 @@ using StaadPro.Interop.Entities;
 using System.Windows.Media.Media3D;
 using StaadPro.Interop.Enums.Output;
 using StaadPro.Interop.Enums;
+using StaadPro.Interop.Models;
 using StaadPro.Interop.Models.Output;
 
 namespace StaadPro.Interop.Adapters.Interfaces
@@ -2108,5 +2109,64 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// </code></example>
         [System.Obsolete("Use TransformPlateCornerForcesToMemberLocalAsync(PlateCornerForces, Node).")]
         Task<OutputQueryResult<PlateCornerMemberForces>> TransformPlateCornerForcesToMemberLocalPlateResultAsync(PlateCornerForces plateCornerForces, Node otherMemberNode);
+
+        /// <summary>Queries the integrated force and moment resultant along a cut through the supplied plates.</summary>
+        /// <param name="plateList">Non-null sequence of up to 100,000 plate occurrences. Null entries are ignored. Supply at least one plate and use positive IDs for all non-null entries.</param>
+        /// <param name="loadCaseId">Positive identifier of one analyzed load case or combination.</param>
+        /// <param name="startPoint">Finite start point in global XYZ and active OpenSTAAD base length units.</param>
+        /// <param name="endPoint">Finite end point in the same coordinates, more than 1e-9 base length units from the start.</param>
+        /// <param name="transformForceToGlobal"><see langword="true"/> requests global STAAD XYZ components. <see langword="false"/> requests native cut-line local axes.</param>
+        /// <returns>A <see cref="PlateCutLineResult"/> with the captured IDs, endpoints, requested axes and native acknowledgement. Check <see cref="PlateCutLineResult.IsSuccessful"/> before reading <see cref="PlateCutLineResult.Components"/>. Native false or integral zero returns <see cref="OutputQueryStatus.NativeFailure"/> with null components.</returns>
+        /// <remarks>
+        /// <para>Enumerates the sequence once before dispatch. Distinct IDs retain first-occurrence order. Plate incidence is optional because the native call uses the IDs and the two supplied endpoint arrays.</para>
+        /// <para>Runs on the caller's COM apartment and checks the captured Output binding around the native call. The three surface-axis arguments use the native defaults. A successful response must contain one row of six Double components or an equivalent flat six-Double array, including arrays with nonzero lower bounds.</para>
+        /// <para>Copies components in native units, order and signs. The operation performs no additional rotation, unit conversion, moment transfer, analysis or model mutation.</para>
+        /// <para>Use <see cref="IOSOutput.GetResultantForceAlongLineForPlateList"/> when a successful resultant is required.</para>
+        /// </remarks>
+        /// <exception cref="System.ArgumentNullException"><paramref name="plateList"/> is null.</exception>
+        /// <exception cref="System.ArgumentOutOfRangeException"><paramref name="loadCaseId"/> is nonpositive.</exception>
+        /// <exception cref="System.ArgumentException">The list is empty, contains a nonpositive plate ID or exceeds the limit, or an endpoint is invalid.</exception>
+        /// <exception cref="System.InvalidOperationException">The captured Output binding is stale or disposed, the native acknowledgement is unsupported or a successful response is malformed or nonfinite.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport fails. The original exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks the required signature.</exception>
+        /// <example><code>
+        /// var plates = new[] { new Plate { Id = 17 }, new Plate { Id = 18 } };
+        /// var start = new Point3D(0, 0, 0);
+        /// var end = new Point3D(2, 0, 1);
+        /// var result = wrapper.Output.QueryPlateCutLineResultant(plates, 1, start, end, transformForceToGlobal: true);
+        /// if (result.IsSuccessful) System.Console.WriteLine(result.Components.Fx);
+        /// else System.Console.WriteLine(result.Status);
+        /// </code></example>
+        PlateCutLineResult QueryPlateCutLineResultant(IEnumerable<Plate> plateList, int loadCaseId,
+            Point3D startPoint, Point3D endPoint, bool transformForceToGlobal);
+
+        /// <summary>Returns the six force and moment components integrated along a cut through the supplied plates.</summary>
+        /// <param name="plateList">Non-null sequence of up to 100,000 plate occurrences. Null entries are ignored. Supply at least one plate and use positive IDs for all non-null entries.</param>
+        /// <param name="loadCaseId">Positive identifier of one analyzed load case or combination.</param>
+        /// <param name="startPoint">Finite start point in global XYZ and active OpenSTAAD base length units.</param>
+        /// <param name="endPoint">Finite end point in the same coordinates, more than 1e-9 base length units from the start.</param>
+        /// <param name="transformForceToGlobal"><see langword="true"/> requests global STAAD XYZ components. <see langword="false"/> requests native cut-line local axes.</param>
+        /// <returns>A new editable <see cref="Forces"/> containing Fx, Fy, Fz, Mx, My and Mz in the requested axes. Changes to this record affect managed values only.</returns>
+        /// <remarks>
+        /// <para>Enumerates the sequence once before dispatch. Distinct IDs retain first-occurrence order. Plate incidence is optional because the native call uses the IDs and the two supplied endpoint arrays.</para>
+        /// <para>Runs on the caller's COM apartment and checks the captured Output binding around the native call. The three surface-axis arguments use the native defaults. A successful response must contain one row of six Double components or an equivalent flat six-Double array, including arrays with nonzero lower bounds.</para>
+        /// <para>Copies components in native units, order and signs. The operation performs no additional rotation, unit conversion, moment transfer, analysis or model mutation.</para>
+        /// <para>Native false or integral zero raises <see cref="System.InvalidOperationException"/>. Use <see cref="IOSOutput.QueryPlateCutLineResultant"/> to inspect an ordinary native rejection.</para>
+        /// </remarks>
+        /// <exception cref="System.ArgumentNullException"><paramref name="plateList"/> is null.</exception>
+        /// <exception cref="System.ArgumentOutOfRangeException"><paramref name="loadCaseId"/> is nonpositive.</exception>
+        /// <exception cref="System.ArgumentException">The list is empty, contains a nonpositive plate ID or exceeds the limit, or an endpoint is invalid.</exception>
+        /// <exception cref="System.InvalidOperationException">OpenSTAAD rejects the cut, the captured Output binding is stale or disposed, the native acknowledgement is unsupported or a successful response is malformed or nonfinite.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport fails. The original exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks the required signature.</exception>
+        /// <example><code>
+        /// var plates = new[] { new Plate { Id = 17 }, new Plate { Id = 18 } };
+        /// var start = new Point3D(0, 0, 0);
+        /// var end = new Point3D(2, 0, 1);
+        /// var forces = wrapper.Output.GetResultantForceAlongLineForPlateList(plates, 1, start, end, transformForceToGlobal: false);
+        /// System.Console.WriteLine(forces.Fx);
+        /// </code></example>
+        Forces GetResultantForceAlongLineForPlateList(IEnumerable<Plate> plateList, int loadCaseId,
+            Point3D startPoint, Point3D endPoint, bool transformForceToGlobal);
     }
 }

@@ -1,5 +1,11 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261130 - 30 November 2026
+
+Added `QueryPlateCutLineResultant` and `GetResultantForceAlongLineForPlateList` to read force and moment resultants along a cut through supplied plates for one analyzed case. The query keeps the request and native acknowledgement. The required-result method returns an editable six-component `Forces` and throws on a rejected cut.
+
+Both methods read once on the calling COM apartment. They validate cut endpoints and plate IDs, preserve native axes and units, and qualify the complete result buffer. Output provides 122 managed overloads across 49 documented native names. [Plate cut-line contracts and examples](Output-Extended-Queries.md#plate-cut-line-resultants).
+
 ## 1.0.0-preview.20261129.1 - 29 November 2026
 
 Added `GetPlateCornerForcesInMemberLocalCoordinatesAsync(ILoadCase loadCase, Plate plate, Node cornerNode, Node otherMemberNode)`. It reads one qualified global plate-corner packet and projects forces and moments from the canonical corner toward the supplied node with zero beta. Native failure remains available through `Status`.
