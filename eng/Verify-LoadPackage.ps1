@@ -37,6 +37,14 @@ try {
     if ($null -eq $archive.GetEntry('lib/net481/StaadPro.Interop.dll')) { throw 'Missing net481 library.' }
     [xml] $xml = Read-PackageEntry 'lib/net481/StaadPro.Interop.xml'
     $readme = Read-PackageEntry 'README.md'
+    foreach ($metadataLink in @(
+        '](https://github.com/StruXllence/StaadPro.Interop/actions/workflows/build-and-test.yml/badge.svg?branch=main)](https://github.com/StruXllence/StaadPro.Interop/actions/workflows/build-and-test.yml?query=branch%3Amain)',
+        '](https://img.shields.io/nuget/vpre/StaadPro.Interop?style=flat-square&label=nuget&color=F78C1E)](https://www.nuget.org/packages/StaadPro.Interop)',
+        '](https://img.shields.io/badge/License-Apache%202.0-007EC6?style=flat-square)](https://github.com/StruXllence/StaadPro.Interop/blob/main/LICENSE)',
+        '](https://img.shields.io/badge/.NET%20Framework-4.8.1%20Windows-512BD4?style=flat-square&logo=dotnet&logoColor=white)](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md)'
+    )) {
+        if (!$readme.Contains($metadataLink)) { throw "Missing package README metadata link: $metadataLink" }
+    }
     if (!$readme.Contains('https://img.shields.io/badge/StruXllence%20Themes-Install-007ACC?style=flat-square') -or $readme.Contains('img.shields.io/visual-studio-marketplace/')) { throw 'The packaged Marketplace installation badge is missing or uses a retired endpoint.' }
     if(!$readme.Contains('https://marketplace.visualstudio.com/items?itemName=StruXllence.struxllence-themes') -or !$readme.Contains('code --install-extension StruXllence.struxllence-themes')){throw 'Missing packaged Marketplace installation links.'}
     $license = Read-PackageEntry 'LICENSE'

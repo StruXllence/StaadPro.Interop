@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261201.2 - 1 December 2026
+
+This preview includes the single-plate `GetPlateCenterResultsAsync(ILoadCase, Plate)` and `GetPlateCenterVonMisesAsync` queries for .NET Framework 4.8.1 on Windows. [Plate-center contracts and examples](Output-Managed-Workflows.md#task-shaped-plate-center-observation).
+
 ## 1.0.0-preview.20261201.1 - 1 December 2026
 
 Added `GetPlateCenterResultsAsync(ILoadCase, Plate)` for the four result families at one plate center. The observation retains all four native read outcomes and exposes the composite when all reads succeed.
