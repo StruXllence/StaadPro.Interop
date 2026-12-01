@@ -26,9 +26,9 @@ code-insiders --install-extension StruXllence.struxllence-themes
 
 After installation, run **Preferences: Color Theme** and select **StruXllence Dark** or **StruXllence Light**. See the [theme previews and icon setup](https://github.com/StruXllence/struxllence-themes). The editor theme is optional and is installed separately from the NuGet library.
 
-## Version 1.0.0-preview.20261130.1
+## Version 1.0.0-preview.20261201
 
-`GetResultantForceAlongLineForPlateListAsync` returns the editable six-component cut-line resultant for one analyzed case. `GetPlateCenterForcesAsync` returns a status-bearing observation of the five plate-center stresses. Both read on the calling COM apartment before returning a completed or faulted task. Output provides 124 managed overloads across 49 documented native names. [Plate cut-line examples](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Output-Extended-Queries.md#plate-cut-line-resultants) and [plate-center examples](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Output-Managed-Workflows.md#task-shaped-plate-center-observation).
+`GetPlateCenterMomentsAsync` reads native plate-local moments per unit width. `GetPlateCenterResultsAsync` reads complete plate-center results with one status-bearing observation per case and plate pair. Both finish on the calling COM apartment before returning a task. Output provides 126 managed overloads across 49 documented native names. [Plate-center examples](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Output-Managed-Workflows.md#task-shaped-plate-center-observation).
 
 ## 1.0.0-preview.20261129.1
 
@@ -199,7 +199,7 @@ The package does not include Bentley executables, COM binaries or a STAAD.Pro li
 After this version is available on NuGet.org:
 
 ```powershell
-dotnet add package StaadPro.Interop --version 1.0.0-preview.20261130.1
+dotnet add package StaadPro.Interop --version 1.0.0-preview.20261201
 ```
 For a .NET Framework project, the package reference is:
 
@@ -208,7 +208,7 @@ For a .NET Framework project, the package reference is:
   <TargetFramework>net481</TargetFramework>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261130.1" />
+  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261201" />
 </ItemGroup>
 ```
 Enable prerelease packages when searching in Visual Studio. The [installation guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md) covers runtime requirements, public and local feeds, and consumer setup.

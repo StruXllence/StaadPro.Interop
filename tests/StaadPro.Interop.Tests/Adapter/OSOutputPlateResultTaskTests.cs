@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -197,5 +198,88 @@ namespace StaadPro.Interop.Tests.Adapter
             cutLine
                 ? (Task)output.GetResultantForceAlongLineForPlateListAsync(Plates(), 23, Start, End, true)
                 : output.GetPlateCenterForcesAsync(LoadCase(), new Plate { Id = 17 });
+
+        [Test]
+        public void MomentTaskReturnsCopiedLocalMomentComponentsOnTheCallingApartment()
+        {
+            var native = new OutputWorkflowFixture.Native();
+            using (var wrapper = Wrap(native))
+            {
+                var task = wrapper.Output.GetPlateCenterMomentsAsync(LoadCase(), new Plate { Id = 17 });
+                Assert.That(task.Status, Is.EqualTo(TaskStatus.RanToCompletion));
+                var result = task.Result;
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetAllPlateCenterMoments" }));
+                Assert.That(native.Arguments[0], Is.EqualTo(new[] { 17, 23 }));
+                Assert.That(native.Threads, Is.EqualTo(new[] { Thread.CurrentThread.ManagedThreadId }));
+                Assert.That(result.IsSuccessful, Is.True);
+                Assert.That(new[] { result.Data.Mx, result.Data.My, result.Data.Mxy }, Is.EqualTo(new[] { 1.25, 2.25, 3.25 }));
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(0)]
+        public void MomentTaskReportsNativeRejectionWithoutPublishingUnwrittenValues(object status)
+        {
+            var native = new OutputWorkflowFixture.Native { WriteOutputs = false };
+            native.Responses["GetAllPlateCenterMoments"] = new Queue<object>(new[] { status });
+            using (var wrapper = Wrap(native))
+            {
+                var task = wrapper.Output.GetPlateCenterMomentsAsync(LoadCase(), new Plate { Id = 17 });
+                Assert.That(task.Status, Is.EqualTo(TaskStatus.RanToCompletion));
+                Assert.That(task.Result.Status, Is.EqualTo(OutputQueryStatus.NativeFailure));
+                Assert.Throws<InvalidOperationException>(() => _ = task.Result.Data);
+                Assert.That(native.Calls, Has.Count.EqualTo(1));
+            }
+        }
+
+        [Test]
+        public void CompositeTaskPreservesCaseMajorOrderAndContinuesAfterOneRejectedComponent()
+        {
+            var native = new OutputWorkflowFixture.Native();
+            native.Responses["GetAllPlateCenterMoments"] = new Queue<object>(new object[] { false, true, true, true });
+            using (var wrapper = Wrap(native))
+            {
+                var task = wrapper.Output.GetPlateCenterResultsAsync(
+                    new[] { LoadCase(), new LoadCase(24, "Live") }, new[] { new Plate { Id = 17 }, new Plate { Id = 17 } });
+                Assert.That(task.Status, Is.EqualTo(TaskStatus.RanToCompletion));
+                var batch = task.Result;
+                Assert.That(batch.Items.Select(item => item.LoadCaseId), Is.EqualTo(new[] { 23, 23, 24, 24 }));
+                Assert.That(batch.Items.Select(item => item.EntityId), Is.All.EqualTo(17));
+                Assert.That(batch.Items[0].Status, Is.EqualTo(OutputQueryStatus.NativeFailure));
+                Assert.That(batch.Items[0].Observations, Has.Count.EqualTo(4));
+                Assert.That(batch.SucceededCount, Is.EqualTo(3));
+                Assert.That(batch.Items[1].Data.Moments.Mxy, Is.EqualTo(3.25));
+                Assert.That(native.Calls, Has.Count.EqualTo(16));
+                Assert.That(native.Threads, Is.All.EqualTo(Thread.CurrentThread.ManagedThreadId));
+            }
+        }
+
+        [Test]
+        public void CompositeTaskFaultsOnValidationAndDoesNotExposeAnIncompleteBatch()
+        {
+            var native = new OutputWorkflowFixture.Native();
+            using (var wrapper = Wrap(native))
+            {
+                var cases = new[] { LoadCase() };
+                var plates = new[] { new Plate { Id = 17 }, new Plate { Id = 18 } };
+                var empty = wrapper.Output.GetPlateCenterResultsAsync(Array.Empty<ILoadCase>(), plates);
+                Assert.That(empty.Result.Items, Is.Empty);
+                var invalid = wrapper.Output.GetPlateCenterResultsAsync(cases, new[] { plates[0], new Plate { Id = 0 } });
+                Assert.That(invalid.IsFaulted, Is.True);
+                Assert.Throws<ArgumentOutOfRangeException>(() => invalid.GetAwaiter().GetResult());
+                Assert.That(native.Calls, Is.Empty);
+
+                var failure = new COMException("Native read failed.", unchecked((int)0x80010108));
+                int momentCalls = 0;
+                native.OnCall = operation =>
+                {
+                    if (operation == "GetAllPlateCenterMoments" && ++momentCalls == 2)
+                        throw failure;
+                };
+                var failed = wrapper.Output.GetPlateCenterResultsAsync(cases, plates);
+                Assert.That(failed.IsFaulted, Is.True);
+                Assert.That(Assert.Throws<COMException>(() => failed.GetAwaiter().GetResult()), Is.SameAs(failure));
+            }
+        }
     }
 }

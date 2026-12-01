@@ -2222,5 +2222,51 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// else System.Console.WriteLine(result.Status);
         /// </code></example>
         Task<OutputQueryResult<PlateCenterForces>> GetPlateCenterForcesAsync(ILoadCase loadCase, Plate plate);
+
+        /// <summary>Reads the plate-local center moments per unit width for one plate and analyzed case as a task.</summary>
+        /// <param name="loadCase">Non-null case metadata with a positive result case ID and valid family, type and title values.</param>
+        /// <param name="plate">Non-null plate with a positive ID. Only the ID is used. Incidence and coordinates are optional.</param>
+        /// <returns>A settled task with an identified <see cref="PlateCenterMoments"/> observation. Check <see cref="OutputQueryResult{T}.IsSuccessful"/> before reading <see cref="OutputQueryResult{T}.Data"/>. Native rejection completes the task with <see cref="OutputQueryStatus.NativeFailure"/>.</returns>
+        /// <remarks>
+        /// <para>Uses the same <c>GetAllPlateCenterMoments</c> read as <see cref="IOSOutput.GetPlateCenterMoments(ILoadCase, Plate)"/>. Copies finite Mx, My and Mxy in the reported plate-local axes and units. Each component is a moment per unit width. Use the plate-center composite query when you also need the stress families.</para>
+        /// <para>Validation and the native read finish on the calling COM apartment before the task is returned. Invoke on the STAAD automation thread. The read uses existing results and does not activate a load case or run analysis. Reacquire Output after a binding refresh.</para>
+        /// </remarks>
+        /// <exception cref="System.ArgumentNullException">The case or plate is null. The task faults.</exception>
+        /// <exception cref="System.ArgumentException">An ID or case metadata value is invalid. The task faults.</exception>
+        /// <exception cref="System.InvalidOperationException">The binding is stale or disposed, or the native status or successful payload is malformed. The task faults.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Dispatch failed. The task preserves the original exception and HRESULT.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native method is unavailable. The task faults.</exception>
+        /// <example><code>
+        /// ILoadCase loadCase = new LoadCase(1, "Dead");
+        /// var plate = new Plate { Id = 17 };
+        /// var result = wrapper.Output.GetPlateCenterMomentsAsync(loadCase, plate).GetAwaiter().GetResult();
+        /// if (result.IsSuccessful) System.Console.WriteLine(result.Data.Mxy);
+        /// else System.Console.WriteLine(result.Status);
+        /// </code></example>
+        Task<OutputQueryResult<PlateCenterMoments>> GetPlateCenterMomentsAsync(ILoadCase loadCase, Plate plate);
+
+        /// <summary>Reads the complete plate-center result families for the requested case and plate pairs as a task.</summary>
+        /// <param name="loadCases">Non-null sequence of cases or combinations with positive IDs and valid metadata. Duplicate requests are preserved. Conflicting metadata for one case ID fails validation.</param>
+        /// <param name="plates">Non-null sequence of plates with positive IDs. Incidence is optional and duplicate plate occurrences are preserved.</param>
+        /// <returns>A settled task with an owned batch containing one identified observation per requested pair, including ordinary native failures. An empty validated selection gives an empty batch.</returns>
+        /// <remarks>
+        /// <para>Captures both sequences before dispatch and limits each selection and the number of Cartesian pairs to 100,000. The order is case first, then plate. The composite reads five stresses, three moments per unit width, top and bottom von Mises stress and top and bottom normal principal stresses. Values retain their native axes, signs and units.</para>
+        /// <para>A native rejection yields an unsuccessful row whose observations retain the contributing native query evidence. Other pairs continue. A successful row contains all four result families. Validation, native transport, binding and malformed-success errors fault the task without exposing a partial batch.</para>
+        /// <para>Work finishes sequentially on the calling COM apartment before the task is returned. Invoke on the STAAD automation thread. The method reads existing model results without activating cases or running analysis and does not establish snapshot freshness.</para>
+        /// </remarks>
+        /// <exception cref="System.ArgumentNullException">A required sequence or entry is null. The task faults.</exception>
+        /// <exception cref="System.ArgumentException">An ID, case metadata, selection limit or conflicting case identity is invalid. The task faults.</exception>
+        /// <exception cref="System.InvalidOperationException">The binding is stale or disposed, or the native status or successful payload is malformed. The task faults.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Dispatch failed. The task preserves the original exception and HRESULT.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable. The task faults.</exception>
+        /// <example><code>
+        /// ILoadCase loadCase = new LoadCase(1, "Dead");
+        /// var plates = new[] { new Plate { Id = 17 }, new Plate { Id = 18 } };
+        /// var batch = wrapper.Output.GetPlateCenterResultsAsync(new[] { loadCase }, plates).GetAwaiter().GetResult();
+        /// foreach (var result in batch.Items)
+        ///     if (result.IsSuccessful) System.Console.WriteLine(result.Data.Moments.Mxy);
+        ///     else System.Console.WriteLine(result.Status);
+        /// </code></example>
+        Task<OutputBatchResult<PlateCenterResults>> GetPlateCenterResultsAsync(IEnumerable<ILoadCase> loadCases, IEnumerable<Plate> plates);
     }
 }

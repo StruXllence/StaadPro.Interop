@@ -78,6 +78,21 @@ else
 
 Call on the STAAD COM apartment. Validation and the native read finish before the task is returned. Native false or integral zero completes the task with `NativeFailure`. Check `IsSuccessful` before accessing `Data`. Invalid inputs, stale or disposed bindings, malformed results and transport errors fault the task. The query reads existing analysis results and performs no case activation or geometry update.
 
+Use `GetPlateCenterMomentsAsync` when you need only the three plate-local moments per unit width. Use `GetPlateCenterResultsAsync` to read all four result families for a case-by-plate selection. The batch captures both selections before dispatch and returns observations in case-first, plate-second order. Duplicate selections remain in the result. Ordinary native rejection marks the affected row and subsequent pairs continue. Validation, binding, malformed-output and transport errors fault the task without exposing an incomplete batch.
+
+~~~csharp
+ILoadCase loadCase = new LoadCase(1, "Dead");
+var plate = new Plate { Id = 17 };
+var moments = wrapper.Output.GetPlateCenterMomentsAsync(loadCase, plate).GetAwaiter().GetResult();
+if (moments.IsSuccessful) System.Console.WriteLine(moments.Data.Mxy);
+
+var batch = wrapper.Output.GetPlateCenterResultsAsync(new[] { loadCase }, new[] { plate })
+    .GetAwaiter().GetResult();
+foreach (var item in batch.Items)
+    if (item.IsSuccessful) System.Console.WriteLine(item.Data.Moments.Mx);
+    else System.Console.WriteLine(item.Status);
+~~~
+
 ## Status, ownership and consistency
 
 The complete beam design workflow reuses MemberSteelDesignResults without fabricating FY/FZ/MX or coercing every unknown design decision to FAIL. BeamSteelDesignResults retains the original mutable caller Beam alongside a captured MemberId and an owned OutputLoadCaseIdentity. A successful native packet with an unresolved governing case returns **MetadataUnavailable**; its successful native observation remains visible in Observations. Conflicting metadata for a case number is rejected before dispatch. Load-based overloads accept only this wrapper's current Load adapter and discover primary/combination metadata once per nonempty selection.
