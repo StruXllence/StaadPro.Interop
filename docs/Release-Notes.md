@@ -1,5 +1,11 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261201.1 - 1 December 2026
+
+Added `GetPlateCenterResultsAsync(ILoadCase, Plate)` for the four result families at one plate center. The observation retains all four native read outcomes and exposes the composite when all reads succeed.
+
+Added `GetPlateCenterVonMisesAsync` for top and bottom von Mises stresses in native units. Both additions read analyzed results on the calling COM apartment before returning a settled task. Output provides 128 managed overloads across 49 documented native names. [Plate-center task guide](Output-Managed-Workflows.md#task-shaped-plate-center-observation).
+
 ## 1.0.0-preview.20261201 - 1 December 2026
 
 Added `GetPlateCenterMomentsAsync` for one case and plate, and `GetPlateCenterResultsAsync` for a case-by-plate selection. The moment query returns three plate-local moments per unit width. The composite returns one observation per pair with stresses, moments, von Mises stress and normal principal stresses. It preserves request order and ordinary native failures. Both task variants finish native work on the calling COM apartment. Output now provides 126 overloads across 49 documented native names. [Plate-center task guide](Output-Managed-Workflows.md#task-shaped-plate-center-observation)

@@ -36,6 +36,34 @@ namespace PackageVerification
             }
         }
 
+        internal static void VerifySinglePlateCenterTasks()
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { Output = native }))
+            {
+                var loadCase = new LoadCase(3, "Dead");
+                var plate = new Plate { Id = 17 };
+                var composite = wrapper.Output.GetPlateCenterResultsAsync(loadCase, plate);
+                if (composite.Status != TaskStatus.RanToCompletion || !composite.Result.IsSuccessful ||
+                    composite.Result.Observations.Count != 4 || composite.Result.Data.VonMises.Bottom != 2.25 ||
+                    composite.Result.EntityId != 17 || composite.Result.LoadCaseId != 3 ||
+                    native.Threads.Any(thread => thread != Thread.CurrentThread.ManagedThreadId))
+                    throw new InvalidOperationException("Installed single-plate composite task changed data or apartment.");
+
+                native.Calls.Clear();
+                var surface = wrapper.Output.GetPlateCenterVonMisesAsync(loadCase, plate);
+                if (surface.Status != TaskStatus.RanToCompletion || !surface.Result.IsSuccessful ||
+                    surface.Result.Data.Top != 1.25 || surface.Result.Data.Bottom != 2.25 ||
+                    !native.Calls.SequenceEqual(new[] { "GetPlateCenterVonMisesStresses" }))
+                    throw new InvalidOperationException("Installed von Mises stress task changed surface order or dispatch.");
+
+                native.Responses["GetPlateCenterVonMisesStresses"] = new Queue<object>(new object[] { 0 });
+                var failed = wrapper.Output.GetPlateCenterVonMisesAsync(loadCase, plate);
+                if (failed.Status != TaskStatus.RanToCompletion || failed.Result.Status != OutputQueryStatus.NativeFailure)
+                    throw new InvalidOperationException("Installed von Mises stress rejection must complete with NativeFailure.");
+            }
+        }
+
         public sealed class Root
         {
             public object Output { get; set; } = new Native();

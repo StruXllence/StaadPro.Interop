@@ -281,5 +281,164 @@ namespace StaadPro.Interop.Tests.Adapter
                 Assert.That(Assert.Throws<COMException>(() => failed.GetAwaiter().GetResult()), Is.SameAs(failure));
             }
         }
+
+        private static readonly string[] PlateCenterNativeCalls =
+        {
+            "GetAllPlateCenterForces", "GetAllPlateCenterMoments",
+            "GetPlateCenterVonMisesStresses", "GetPlateCenterNormalPrincipalStresses"
+        };
+
+        [Test]
+        public void SinglePlateTaskCapturesIdentitiesAndReadsEachFamilyOnTheCallingApartment()
+        {
+            var loadCase = new LoadCase(23, "Dead");
+            var plate = new Plate { Id = 17 };
+            var native = new OutputWorkflowFixture.Native
+            {
+                OnCall = operation =>
+                {
+                    if (operation == PlateCenterNativeCalls[0])
+                    {
+                        loadCase.Id = 24;
+                        loadCase.Title = "Changed";
+                        plate.Id = 19;
+                    }
+                }
+            };
+            using (var wrapper = Wrap(native))
+            {
+                var task = wrapper.Output.GetPlateCenterResultsAsync(loadCase, plate);
+                Assert.That(task.Status, Is.EqualTo(TaskStatus.RanToCompletion));
+                var result = task.GetAwaiter().GetResult();
+                Assert.That(result.IsSuccessful, Is.True);
+                Assert.That(result.EntityId, Is.EqualTo(17));
+                Assert.That(result.LoadCaseId, Is.EqualTo(23));
+                Assert.That(result.Data.LoadCase.Title, Is.EqualTo("Dead"));
+                Assert.That(result.Data.PlateId, Is.EqualTo(17));
+                Assert.That(result.Data.Forces.Sqx, Is.EqualTo(1.25));
+                Assert.That(result.Data.Moments.Mxy, Is.EqualTo(3.25));
+                Assert.That(result.Data.VonMises.Bottom, Is.EqualTo(2.25));
+                Assert.That(result.Data.PrincipalStresses, Is.Not.Null);
+                Assert.That(result.Observations.Select(item => item.NativeFunction), Is.EqualTo(PlateCenterNativeCalls));
+                Assert.That(result.Observations.All(item => item.IsSuccessful), Is.True);
+                Assert.That(native.Calls, Is.EqualTo(PlateCenterNativeCalls));
+                Assert.That(native.Threads, Is.All.EqualTo(Thread.CurrentThread.ManagedThreadId));
+                foreach (var args in native.Arguments)
+                    Assert.That(args, Is.EqualTo(new[] { 17, 23 }));
+            }
+        }
+
+        [Test]
+        public void SinglePlateTaskKeepsAllObservationsAndUsesTheFirstOrdinaryFailure()
+        {
+            var native = new OutputWorkflowFixture.Native();
+            native.Responses[PlateCenterNativeCalls[1]] = new Queue<object>(new object[] { false });
+            native.Responses[PlateCenterNativeCalls[2]] = new Queue<object>(new object[] { 0 });
+            using (var wrapper = Wrap(native))
+            {
+                var task = wrapper.Output.GetPlateCenterResultsAsync(LoadCase(), new Plate { Id = 17 });
+                Assert.That(task.Status, Is.EqualTo(TaskStatus.RanToCompletion));
+                var result = task.GetAwaiter().GetResult();
+                Assert.That(result.Status, Is.EqualTo(OutputQueryStatus.NativeFailure));
+                Assert.That(result.NativeFunction, Is.EqualTo(PlateCenterNativeCalls[1]));
+                Assert.That(result.Observations.Select(item => item.IsSuccessful), Is.EqualTo(new[] { true, false, false, true }));
+                Assert.That(native.Calls, Is.EqualTo(PlateCenterNativeCalls));
+                Assert.Throws<InvalidOperationException>(() => _ = result.Data);
+            }
+        }
+
+        [TestCase(true)]
+        [TestCase(-1)]
+        public void VonMisesTaskPreservesSurfaceOrderAndWrittenZero(object status)
+        {
+            var native = new OutputWorkflowFixture.Native();
+            native.Responses[PlateCenterNativeCalls[2]] = new Queue<object>(new[] { status });
+            native.Scalars["top"] = 0d;
+            native.Scalars["bottom"] = 19.25d;
+            using (var wrapper = Wrap(native))
+            {
+                var task = wrapper.Output.GetPlateCenterVonMisesAsync(LoadCase(), new Plate { Id = 17 });
+                Assert.That(task.Status, Is.EqualTo(TaskStatus.RanToCompletion));
+                var result = task.GetAwaiter().GetResult();
+                Assert.That(result.IsSuccessful, Is.True);
+                Assert.That(result.EntityId, Is.EqualTo(17));
+                Assert.That(result.LoadCaseId, Is.EqualTo(23));
+                Assert.That(new[] { result.Data.Top, result.Data.Bottom }, Is.EqualTo(new[] { 0d, 19.25d }));
+                Assert.That(native.Calls, Is.EqualTo(new[] { PlateCenterNativeCalls[2] }));
+                Assert.That(native.Threads, Is.EqualTo(new[] { Thread.CurrentThread.ManagedThreadId }));
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(0)]
+        public void VonMisesTaskCompletesWithFailureAndNoDataForNativeRejection(object status)
+        {
+            var native = new OutputWorkflowFixture.Native { WriteOutputs = false };
+            native.Responses[PlateCenterNativeCalls[2]] = new Queue<object>(new[] { status });
+            using (var wrapper = Wrap(native))
+            {
+                var task = wrapper.Output.GetPlateCenterVonMisesAsync(LoadCase(), new Plate { Id = 17 });
+                Assert.That(task.Status, Is.EqualTo(TaskStatus.RanToCompletion));
+                var result = task.GetAwaiter().GetResult();
+                Assert.That(result.Status, Is.EqualTo(OutputQueryStatus.NativeFailure));
+                Assert.That(result.EntityId, Is.EqualTo(17));
+                Assert.That(result.LoadCaseId, Is.EqualTo(23));
+                Assert.That(native.Calls, Is.EqualTo(new[] { PlateCenterNativeCalls[2] }));
+                Assert.Throws<InvalidOperationException>(() => _ = result.Data);
+            }
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void SinglePlateTasksFaultBeforeNativeCallsForInvalidPlateId(bool composite)
+        {
+            var native = new OutputWorkflowFixture.Native();
+            using (var wrapper = Wrap(native))
+            {
+                var invalidPlate = new Plate { Id = 0 };
+                Task task = composite
+                    ? (Task)wrapper.Output.GetPlateCenterResultsAsync(LoadCase(), invalidPlate)
+                    : wrapper.Output.GetPlateCenterVonMisesAsync(LoadCase(), invalidPlate);
+                Assert.That(task.IsFaulted, Is.True);
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => task.GetAwaiter().GetResult()).ParamName,
+                    Is.EqualTo("plate"));
+                Assert.That(native.Calls, Is.Empty);
+            }
+        }
+
+        [Test]
+        public void SinglePlateTaskStopsBeforeLaterFamiliesAndRethrowsTheOriginalTransportError()
+        {
+            var error = new COMException("Native output unavailable.", unchecked((int)0x80010108));
+            var native = new OutputWorkflowFixture.Native
+            {
+                OnCall = operation =>
+                {
+                    if (operation == PlateCenterNativeCalls[2])
+                        throw error;
+                }
+            };
+            using (var wrapper = Wrap(native))
+            {
+                var task = wrapper.Output.GetPlateCenterResultsAsync(LoadCase(), new Plate { Id = 17 });
+                Assert.That(task.IsFaulted, Is.True);
+                Assert.That(Assert.Throws<COMException>(() => task.GetAwaiter().GetResult()), Is.SameAs(error));
+                Assert.That(native.Calls, Is.EqualTo(PlateCenterNativeCalls.Take(3)));
+            }
+        }
+
+        [Test]
+        public void VonMisesTaskFaultsWhenNativeSuccessLeavesAValueUnwritten()
+        {
+            var native = new OutputWorkflowFixture.Native();
+            native.Scalars["bottom"] = double.NaN;
+            using (var wrapper = Wrap(native))
+            {
+                var task = wrapper.Output.GetPlateCenterVonMisesAsync(LoadCase(), new Plate { Id = 17 });
+                Assert.That(task.IsFaulted, Is.True);
+                Assert.Throws<InvalidOperationException>(() => task.GetAwaiter().GetResult());
+                Assert.That(native.Calls, Is.EqualTo(new[] { PlateCenterNativeCalls[2] }));
+            }
+        }
     }
 }

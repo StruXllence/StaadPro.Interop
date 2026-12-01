@@ -2635,5 +2635,73 @@ namespace StaadPro.Interop.Adapters.Models
                 return Task.FromException<OutputBatchResult<PlateCenterResults>>(error);
             }
         }
+
+        /// <summary>Retrieves four result families for one plate center as a task.</summary>
+        /// <param name="loadCase">Non-null case metadata with a positive ID for an analyzed case or combination, defined case and load types, and no embedded NUL in its title.</param>
+        /// <param name="plate">Non-null plate with a positive ID. Only the ID selects the plate.</param>
+        /// <returns>A completed task containing the captured plate and case IDs and the four contributing <see cref="OutputObservation"/> records. Check <see cref="OutputQueryResult{T}.IsSuccessful"/> before reading <see cref="OutputQueryResult{T}.Data"/>. If a native read reports ordinary failure, the first failure determines the status and no composite data is available. Invalid inputs, stale bindings, malformed native output and transport failures fault the task.</returns>
+        /// <remarks>
+        /// <para>Validation and native reads finish on the caller's COM apartment before the method returns. Invocation can block. Awaiting the task returns the observation or rethrows the original error. Reacquire Output after refreshing bindings.</para>
+        /// <para>Reads forces, moments, von Mises stresses and normal principal stresses in that order through the existing single-plate query. Ordinary native failure still permits the remaining reads and all four statuses are retained in <see cref="OutputQueryResult{T}.Observations"/>. The four calls are sequential observations. Successful data holds copied values and captured case metadata. It preserves native plate-local axes, top/bottom face conventions and each family's units.</para>
+        /// <para>The query reads existing analysis results. It performs no geometry hydration, case activation, model change or unit conversion.</para>
+        /// </remarks>
+        /// <exception cref="System.ArgumentNullException"><paramref name="loadCase"/> or <paramref name="plate"/> is null. The task faults.</exception>
+        /// <exception cref="System.ArgumentOutOfRangeException">The case or plate ID is nonpositive. The task faults.</exception>
+        /// <exception cref="System.ArgumentException">The case metadata is invalid. The task faults.</exception>
+        /// <exception cref="System.InvalidOperationException">The binding is stale or disposed, the native status is undocumented or successful data is unwritten, malformed or nonfinite. The task faults.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failure faults the task with the original exception and HRESULT.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable. The task faults.</exception>
+        /// <example><code>
+        /// ILoadCase loadCase = new LoadCase(1, "Dead");
+        /// var plate = new Plate { Id = 17 };
+        /// var result = wrapper.Output.GetPlateCenterResultsAsync(loadCase, plate).GetAwaiter().GetResult();
+        /// if (result.IsSuccessful) System.Console.WriteLine(result.Data.VonMises.Top);
+        /// else System.Console.WriteLine(result.Status);
+        /// </code></example>
+        public Task<OutputQueryResult<PlateCenterResults>> GetPlateCenterResultsAsync(ILoadCase loadCase, Plate plate)
+        {
+            try
+            {
+                return Task.FromResult(GetPlateCenterResults(loadCase, plate));
+            }
+            catch (Exception error)
+            {
+                return Task.FromException<OutputQueryResult<PlateCenterResults>>(error);
+            }
+        }
+
+        /// <summary>Retrieves top and bottom von Mises stresses at one plate center as a task.</summary>
+        /// <param name="loadCase">Non-null case metadata with a positive ID for an analyzed case or combination, defined case and load types, and no embedded NUL in its title.</param>
+        /// <param name="plate">Non-null plate with a positive ID. Only the ID selects the plate.</param>
+        /// <returns>A completed task containing the requested plate and case IDs and a typed observation. Read <see cref="PlateCenterVonMises.Top"/> and <see cref="PlateCenterVonMises.Bottom"/> from <see cref="OutputQueryResult{T}.Data"/> after checking <see cref="OutputQueryResult{T}.IsSuccessful"/>. Native false or integral zero completes the task with <see cref="OutputQueryStatus.NativeFailure"/> and no data. Invalid inputs, stale bindings, malformed native output and transport failures fault the task.</returns>
+        /// <remarks>
+        /// <para>Validation and native reads finish on the caller's COM apartment before the method returns. Invocation can block. Awaiting the task returns the observation or rethrows the original error. Reacquire Output after refreshing bindings.</para>
+        /// <para>Calls <c>GetPlateCenterVonMisesStresses</c> once and requires two written finite stresses on success. Values use the native top/bottom face conventions and stress units. A written zero is a valid stress value. Plate incidence and coordinates are unused.</para>
+        /// <para>The query reads existing analysis results. It performs no geometry hydration, case activation, model change or unit conversion.</para>
+        /// </remarks>
+        /// <exception cref="System.ArgumentNullException"><paramref name="loadCase"/> or <paramref name="plate"/> is null. The task faults.</exception>
+        /// <exception cref="System.ArgumentOutOfRangeException">The case or plate ID is nonpositive. The task faults.</exception>
+        /// <exception cref="System.ArgumentException">The case metadata is invalid. The task faults.</exception>
+        /// <exception cref="System.InvalidOperationException">The binding is stale or disposed, the native status is undocumented or successful data is unwritten, malformed or nonfinite. The task faults.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failure faults the task with the original exception and HRESULT.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable. The task faults.</exception>
+        /// <example><code>
+        /// ILoadCase loadCase = new LoadCase(1, "Dead");
+        /// var plate = new Plate { Id = 17 };
+        /// var result = wrapper.Output.GetPlateCenterVonMisesAsync(loadCase, plate).GetAwaiter().GetResult();
+        /// if (result.IsSuccessful) System.Console.WriteLine(result.Data.Top);
+        /// else System.Console.WriteLine(result.Status);
+        /// </code></example>
+        public Task<OutputQueryResult<PlateCenterVonMises>> GetPlateCenterVonMisesAsync(ILoadCase loadCase, Plate plate)
+        {
+            try
+            {
+                return Task.FromResult(GetPlateCenterVonMises(loadCase, plate));
+            }
+            catch (Exception error)
+            {
+                return Task.FromException<OutputQueryResult<PlateCenterVonMises>>(error);
+            }
+        }
     }
 }

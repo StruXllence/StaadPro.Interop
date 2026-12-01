@@ -93,6 +93,24 @@ foreach (var item in batch.Items)
     else System.Console.WriteLine(item.Status);
 ~~~
 
+Use `GetPlateCenterResultsAsync(ILoadCase loadCase, Plate plate)` for one case and plate. It reads forces, moments, von Mises stresses and normal principal stresses in that order and retains all four outcomes in `Observations`. If a native call reports ordinary failure, the remaining reads continue and the first failure determines the result status. The composite exposes `Data` only after four successful reads.
+
+Use `GetPlateCenterVonMisesAsync` for the two surface stresses alone. It returns `Top` and `Bottom` in native stress units. Native false or integral zero returns `NativeFailure`. A written zero stress remains valid.
+
+~~~csharp
+ILoadCase loadCase = new LoadCase(1, "Dead");
+var plate = new Plate { Id = 17 };
+var composite = wrapper.Output.GetPlateCenterResultsAsync(loadCase, plate).GetAwaiter().GetResult();
+if (composite.IsSuccessful) System.Console.WriteLine(composite.Data.Moments.Mxy);
+else
+    foreach (var observation in composite.Observations)
+        System.Console.WriteLine($"{observation.NativeFunction} {observation.Status}");
+
+var surface = wrapper.Output.GetPlateCenterVonMisesAsync(loadCase, plate).GetAwaiter().GetResult();
+if (surface.IsSuccessful) System.Console.WriteLine($"{surface.Data.Top}, {surface.Data.Bottom}");
+else System.Console.WriteLine(surface.Status);
+~~~
+
 ## Status, ownership and consistency
 
 The complete beam design workflow reuses MemberSteelDesignResults without fabricating FY/FZ/MX or coercing every unknown design decision to FAIL. BeamSteelDesignResults retains the original mutable caller Beam alongside a captured MemberId and an owned OutputLoadCaseIdentity. A successful native packet with an unresolved governing case returns **MetadataUnavailable**; its successful native observation remains visible in Observations. Conflicting metadata for a case number is rejected before dispatch. Load-based overloads accept only this wrapper's current Load adapter and discover primary/combination metadata once per nonempty selection.

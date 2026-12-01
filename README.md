@@ -42,11 +42,11 @@ Use `GetBeamsWithinRadius(...)`, `GetBoundingBox(...)` and `IsConnectedToBeam(..
 
 Runtime requires **Windows, .NET Framework 4.8.1 (net481), and a licensed STAAD.Pro installation** exposing the APIs used by your application. The .NET SDK used to build the project is separate from the application's target framework.
 
-The latest locally prepared preview is **1.0.0-preview.20261201**. Check [NuGet](https://www.nuget.org/packages/StaadPro.Interop) for versions already published; the current prepared archive is available for manual upload. Follow [installation instructions](docs/Installation.md) for local-feed and exact public-version commands. No Bentley binaries are bundled.
+The latest locally prepared preview is **1.0.0-preview.20261201.1**. Check [NuGet](https://www.nuget.org/packages/StaadPro.Interop) for versions already published; the current prepared archive is available for manual upload. Follow [installation instructions](docs/Installation.md) for local-feed and exact public-version commands. No Bentley binaries are bundled.
 
-## Latest preview — 1.0.0-preview.20261201
+## Latest preview — 1.0.0-preview.20261201.1
 
-`GetPlateCenterMomentsAsync` reads native plate-local moments per unit width. `GetPlateCenterResultsAsync` reads complete plate-center results with one status-bearing observation per case and plate pair. Both finish on the calling COM apartment before returning a task. Output provides 126 managed overloads across 49 documented native names. [Plate-center examples](docs/Output-Managed-Workflows.md#task-shaped-plate-center-observation).
+`GetPlateCenterResultsAsync(ILoadCase, Plate)` reads four result families at one plate center and keeps the individual native outcomes. `GetPlateCenterVonMisesAsync` reads the top and bottom von Mises stresses. Both finish on the calling COM apartment before returning a task. Output provides 128 managed overloads across 49 documented native names. [Plate-center examples](docs/Output-Managed-Workflows.md#task-shaped-plate-center-observation).
 
 ## Quick start: read an open model
 
@@ -93,7 +93,7 @@ This attaches to an existing instance and reads primary load-case metadata. It d
 
 ## Compatibility and preview status
 
-The current source passed **7,920 offline tests**. The installed-package verifier runs **1,411 XML examples**, including **248 Output examples**. These checks validate managed behavior and distribution, not every native STAAD build, COM response or engineering-unit convention. Consult method-specific version, result-state, unit and side-effect contracts before using results in an engineering workflow.
+The current source passed **7,935 offline tests**. The installed-package verifier runs **1,419 XML examples**, including **256 Output examples**. These checks validate managed behavior and distribution, not every native STAAD build, COM response or engineering-unit convention. Consult method-specific version, result-state, unit and side-effect contracts before using results in an engineering workflow.
 
 The package remains a preview. [Release notes](docs/Release-Notes.md) identify the API scope, and NuGet readiness records validation limits. Earlier public packages retain the license terms shipped with them.
 
