@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261202 - 2 December 2026
+
+Added `GetPlatePrincipalStressesAsync` for four normal principal stresses at one plate center and `GetStaticCheckResultAsync` for the applied-load and reaction totals of one analyzed case. Both return typed observations on the calling COM apartment and preserve native rejection as a status. Output provides 130 managed overloads across 49 documented native names. [Usage and result contracts](Output-Managed-Workflows.md#principal-stress-and-static-check-tasks).
+
 ## 1.0.0-preview.20261201.2 - 1 December 2026
 
 This preview includes the single-plate `GetPlateCenterResultsAsync(ILoadCase, Plate)` and `GetPlateCenterVonMisesAsync` queries for .NET Framework 4.8.1 on Windows. [Plate-center contracts and examples](Output-Managed-Workflows.md#task-shaped-plate-center-observation).

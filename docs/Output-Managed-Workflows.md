@@ -111,6 +111,26 @@ if (surface.IsSuccessful) System.Console.WriteLine($"{surface.Data.Top}, {surfac
 else System.Console.WriteLine(surface.Status);
 ~~~
 
+## Principal stress and static check tasks
+
+Use `GetPlatePrincipalStressesAsync` for the maximum and minimum normal principal stresses on the top and bottom plate faces. The native output order is maximum top, minimum top, maximum bottom, minimum bottom.
+
+Use `GetStaticCheckResultAsync` for two independently checked sets of global FX, FY, FZ, MX, MY and MZ totals. Applied loads and reactions retain their native signs, units and reference conventions. Use these two sets for your own equilibrium comparison.
+
+~~~csharp
+ILoadCase loadCase = new LoadCase(1, "Dead");
+var plate = new Plate { Id = 17 };
+var stresses = wrapper.Output.GetPlatePrincipalStressesAsync(loadCase, plate).GetAwaiter().GetResult();
+if (stresses.IsSuccessful) System.Console.WriteLine(stresses.Data.MaximumTop);
+else System.Console.WriteLine(stresses.Status);
+
+var totals = wrapper.Output.GetStaticCheckResultAsync(loadCase.Id).GetAwaiter().GetResult();
+if (totals.IsSuccessful) System.Console.WriteLine(totals.Data.Reactions.Fz);
+else System.Console.WriteLine(totals.Status);
+~~~
+
+Both methods finish on the caller's COM apartment before returning. Native false or integral zero completes the task with `NativeFailure`. Invalid inputs, incomplete successful reads and transport failures fault the task.
+
 ## Status, ownership and consistency
 
 The complete beam design workflow reuses MemberSteelDesignResults without fabricating FY/FZ/MX or coercing every unknown design decision to FAIL. BeamSteelDesignResults retains the original mutable caller Beam alongside a captured MemberId and an owned OutputLoadCaseIdentity. A successful native packet with an unresolved governing case returns **MetadataUnavailable**; its successful native observation remains visible in Observations. Conflicting metadata for a case number is rejected before dispatch. Load-based overloads accept only this wrapper's current Load adapter and discover primary/combination metadata once per nonempty selection.

@@ -2703,5 +2703,68 @@ namespace StaadPro.Interop.Adapters.Models
                 return Task.FromException<OutputQueryResult<PlateCenterVonMises>>(error);
             }
         }
+
+        /// <summary>Reads top and bottom normal principal stresses at one plate center as a task.</summary>
+        /// <param name="loadCase">Non-null metadata with a positive analyzed load case or combination ID, defined case and load types, and no embedded NUL in the title.</param>
+        /// <param name="plate">Non-null plate with a positive ID. Only the ID selects the plate.</param>
+        /// <returns>A completed task with the captured plate and case IDs and a status-bearing observation. Check <see cref="OutputQueryResult{T}.IsSuccessful"/> before reading <see cref="OutputQueryResult{T}.Data"/>. Native false or integral zero returns <see cref="OutputQueryStatus.NativeFailure"/> with no data.</returns>
+        /// <remarks>
+        /// <para>Validation and native reads finish on the caller's COM apartment before this method returns an already completed or faulted task. Invocation can block. Awaiting a faulted task rethrows the original exception. Reacquire Output after refreshing the binding.</para>
+        /// <para>Calls <c>GetPlateCenterNormalPrincipalStresses</c> once. Success requires four finite written stresses in maximum-top, minimum-top, maximum-bottom, minimum-bottom order. Native top and bottom face conventions and stress units are preserved. The read uses no plate geometry or interpolation.</para>
+        /// <para>Reads existing results without running analysis, activating a case, converting units or changing the model.</para>
+        /// </remarks>
+        /// <exception cref="System.ArgumentNullException"><paramref name="loadCase"/> or <paramref name="plate"/> is null. The task faults.</exception>
+        /// <exception cref="System.ArgumentException">The case metadata is invalid. The task faults.</exception>
+        /// <exception cref="System.ArgumentOutOfRangeException">The plate or case ID is nonpositive. The task faults.</exception>
+        /// <exception cref="System.InvalidOperationException">The binding is stale or disposed, the native status is undocumented or successful output is incomplete, malformed or nonfinite. The task faults.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failure faults the task with the original exception and HRESULT.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable. The task faults.</exception>
+        /// <example><code>
+        /// ILoadCase loadCase = new LoadCase(1, "Dead");
+        /// var plate = new Plate { Id = 17 };
+        /// var result = wrapper.Output.GetPlatePrincipalStressesAsync(loadCase, plate).GetAwaiter().GetResult();
+        /// if (result.IsSuccessful) System.Console.WriteLine(result.Data.MaximumTop);
+        /// else System.Console.WriteLine(result.Status);
+        /// </code></example>
+        public Task<OutputQueryResult<PlatePrincipalStresses>> GetPlatePrincipalStressesAsync(ILoadCase loadCase, Plate plate)
+        {
+            try
+            {
+                return Task.FromResult(GetPlatePrincipalStresses(loadCase, plate));
+            }
+            catch (Exception error)
+            {
+                return Task.FromException<OutputQueryResult<PlatePrincipalStresses>>(error);
+            }
+        }
+
+        /// <summary>Reads the total applied loads and reactions for one analyzed load case as a task.</summary>
+        /// <param name="loadCaseId">Positive native load-case ID for which to read the static check.</param>
+        /// <returns>A completed task with the captured case ID and a status-bearing observation of the applied-load and reaction totals. Check <see cref="OutputQueryResult{T}.IsSuccessful"/> before reading <see cref="OutputQueryResult{T}.Data"/>. Native false or integral zero returns <see cref="OutputQueryStatus.NativeFailure"/> with no data.</returns>
+        /// <remarks>
+        /// <para>Validation and native reads finish on the caller's COM apartment before this method returns an already completed or faulted task. Invocation can block. Awaiting a faulted task rethrows the original exception. Reacquire Output after refreshing the binding.</para>
+        /// <para>Calls <c>GetStaticCheckResult</c> once. Success requires two complete buffers of six finite values each in FX, FY, FZ, MX, MY, MZ order. Forces and Reactions retain global axes, native signs, units and moment reference conventions. Use the copied components to perform any caller-defined equilibrium comparison.</para>
+        /// <para>Reads existing results without running analysis, activating a case, converting units or changing the model.</para>
+        /// </remarks>
+        /// <exception cref="System.ArgumentOutOfRangeException">The case ID is nonpositive. The task faults.</exception>
+        /// <exception cref="System.InvalidOperationException">The binding is stale or disposed, the native status is undocumented or successful output is incomplete, malformed or nonfinite. The task faults.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failure faults the task with the original exception and HRESULT.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable. The task faults.</exception>
+        /// <example><code>
+        /// var result = wrapper.Output.GetStaticCheckResultAsync(1).GetAwaiter().GetResult();
+        /// if (result.IsSuccessful) System.Console.WriteLine(result.Data.Forces.Fx);
+        /// else System.Console.WriteLine(result.Status);
+        /// </code></example>
+        public Task<OutputQueryResult<StaticCheckResult>> GetStaticCheckResultAsync(int loadCaseId)
+        {
+            try
+            {
+                return Task.FromResult(GetStaticCheckResult(loadCaseId));
+            }
+            catch (Exception error)
+            {
+                return Task.FromException<OutputQueryResult<StaticCheckResult>>(error);
+            }
+        }
     }
 }
