@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261202.1 - 2 December 2026
+
+Added `GetStaticCheckResultsAsync` for ordered static check observations with duplicate cases and per-case status. Added `GetSupportForcesAsync` for the applied support action, including reversed force and moment components in native units. Both complete native reads on the calling COM apartment. Output exposes 132 managed overloads across 49 documented native names. [Usage and result contracts](Output-Managed-Workflows.md#static-check-batch-and-support-action-tasks).
+
 ## 1.0.0-preview.20261202 - 2 December 2026
 
 Added `GetPlatePrincipalStressesAsync` for four normal principal stresses at one plate center and `GetStaticCheckResultAsync` for the applied-load and reaction totals of one analyzed case. Both return typed observations on the calling COM apartment and preserve native rejection as a status. Output provides 130 managed overloads across 49 documented native names. [Usage and result contracts](Output-Managed-Workflows.md#principal-stress-and-static-check-tasks).

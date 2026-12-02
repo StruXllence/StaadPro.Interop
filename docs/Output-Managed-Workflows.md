@@ -131,6 +131,25 @@ else System.Console.WriteLine(totals.Status);
 
 Both methods finish on the caller's COM apartment before returning. Native false or integral zero completes the task with `NativeFailure`. Invalid inputs, incomplete successful reads and transport failures fault the task.
 
+## Static check batch and support action tasks
+
+`GetStaticCheckResultsAsync` snapshots case IDs in input order and keeps duplicate requests. Each item reports its own status and, on success, two six-component totals in native units and signs. Ordinary native rejection affects only its case. An empty selection returns a successful empty batch. Validation and transport failures fault the task without sharing partial results.
+
+`GetSupportForcesAsync` reads one native support reaction by support-node ID and case ID. It reverses all six components, including moments, to return the applied support action in native global axes and units. An ordinary native rejection returns `NativeFailure`. Use `GetSupportReactions` for the native sign convention.
+
+~~~csharp
+var batch = wrapper.Output.GetStaticCheckResultsAsync(new[] { 1, 2, 1 }).GetAwaiter().GetResult();
+foreach (var item in batch.Items)
+    if (item.IsSuccessful) System.Console.WriteLine(item.Data.Forces.Fy);
+    else System.Console.WriteLine(item.Status);
+
+var action = wrapper.Output.GetSupportForcesAsync(supportId: 17, loadCaseId: 1).GetAwaiter().GetResult();
+if (action.IsSuccessful) System.Console.WriteLine(action.Data.Mz);
+else System.Console.WriteLine(action.Status);
+~~~
+
+Both methods read on the calling COM apartment and return already settled tasks.
+
 ## Status, ownership and consistency
 
 The complete beam design workflow reuses MemberSteelDesignResults without fabricating FY/FZ/MX or coercing every unknown design decision to FAIL. BeamSteelDesignResults retains the original mutable caller Beam alongside a captured MemberId and an owned OutputLoadCaseIdentity. A successful native packet with an unresolved governing case returns **MetadataUnavailable**; its successful native observation remains visible in Observations. Conflicting metadata for a case number is rejected before dispatch. Load-based overloads accept only this wrapper's current Load adapter and discover primary/combination metadata once per nonempty selection.

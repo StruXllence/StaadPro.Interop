@@ -2359,5 +2359,45 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// else System.Console.WriteLine(result.Status);
         /// </code></example>
         Task<OutputQueryResult<StaticCheckResult>> GetStaticCheckResultAsync(int loadCaseId);
+
+        /// <summary>Reads applied-load and reaction totals for an ordered selection of analyzed cases as a task.</summary>
+        /// <param name="loadCaseIds">Non-null sequence of up to 100,000 positive native case IDs. Input order and duplicate IDs are preserved.</param>
+        /// <returns>A completed task containing an ordered batch of per-case observations, or a faulted task if validation or a read throws. Empty input produces an empty successful batch. Inspect each item's IsSuccessful before consuming Data.</returns>
+        /// <remarks>
+        /// <para>Enumerates and validates the selection once, then reads on the caller's COM apartment. Invocation may block until the task is settled. Each successful response contains two completely written six-component totals in FX, FY, FZ, MX, MY, MZ order.</para>
+        /// <para>Totals preserve native global axes, units, signs and reference-point conventions. Ordinary native rejection preserves that case in the batch with NativeFailure and allows the next case to be read. A fault returns no partial batch. The operation reads existing results without activating cases, running analysis or changing the model.</para>
+        /// </remarks>
+        /// <exception cref="System.ArgumentNullException"><paramref name="loadCaseIds"/> is null. The task faults.</exception>
+        /// <exception cref="System.ArgumentOutOfRangeException">A case ID is nonpositive. The task faults.</exception>
+        /// <exception cref="System.ArgumentException">The selection exceeds the supported size. The task faults.</exception>
+        /// <exception cref="System.InvalidOperationException">The Output binding is stale or disposed, native status is unsupported or a successful response is incomplete, malformed or nonfinite. The task faults.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failure faults the task with the original exception and HRESULT.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable. The task faults.</exception>
+        /// <example><code>
+        /// var batch = wrapper.Output.GetStaticCheckResultsAsync(new[] { 1, 2, 1 }).GetAwaiter().GetResult();
+        /// foreach (var item in batch.Items)
+        ///     if (item.IsSuccessful) System.Console.WriteLine(item.Data.Reactions.Fz);
+        ///     else System.Console.WriteLine(item.Status);
+        /// </code></example>
+        Task<OutputBatchResult<StaticCheckResult>> GetStaticCheckResultsAsync(IEnumerable<int> loadCaseIds);
+
+        /// <summary>Reads the applied support action opposite to the STAAD support reaction for one analyzed case as a task.</summary>
+        /// <param name="supportId">Positive native node ID of the support in the analyzed model.</param>
+        /// <param name="loadCaseId">Positive native case ID whose reaction to read.</param>
+        /// <returns>A completed task with the support and case IDs and a status-bearing observation, or a faulted task if validation or a read throws. Native false or integral zero returns NativeFailure with no data.</returns>
+        /// <remarks>
+        /// <para>Reads the native support reaction once on the caller's COM apartment before returning a settled task. Invocation can block. Requires six written finite values before publishing the applied action and negates FX, FY, FZ, MX, MY and MZ. Global axes and native units are preserved.</para>
+        /// <para>Use GetSupportReactions to obtain the original native sign convention. This method reads existing results without activating a case, performing analysis or changing the model. Reacquire Output after refreshing the binding.</para>
+        /// </remarks>
+        /// <exception cref="System.ArgumentOutOfRangeException">The support or case ID is nonpositive. The task faults.</exception>
+        /// <exception cref="System.InvalidOperationException">The Output binding is stale or disposed, native status is unsupported or a successful response is incomplete, malformed or nonfinite. The task faults.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failure faults the task with the original exception and HRESULT.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable. The task faults.</exception>
+        /// <example><code>
+        /// var result = wrapper.Output.GetSupportForcesAsync(supportId: 17, loadCaseId: 1).GetAwaiter().GetResult();
+        /// if (result.IsSuccessful) System.Console.WriteLine(result.Data.Mz);
+        /// else System.Console.WriteLine(result.Status);
+        /// </code></example>
+        Task<OutputQueryResult<ForceComponents>> GetSupportForcesAsync(int supportId, int loadCaseId);
     }
 }

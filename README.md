@@ -42,11 +42,11 @@ Use `GetBeamsWithinRadius(...)`, `GetBoundingBox(...)` and `IsConnectedToBeam(..
 
 Runtime requires **Windows, .NET Framework 4.8.1 (net481), and a licensed STAAD.Pro installation** exposing the APIs used by your application. The .NET SDK used to build the project is separate from the application's target framework.
 
-The latest locally prepared preview is **1.0.0-preview.20261202**. Check [NuGet](https://www.nuget.org/packages/StaadPro.Interop) for versions already published; the current prepared archive is available for manual upload. Follow [installation instructions](docs/Installation.md) for local-feed and exact public-version commands. No Bentley binaries are bundled.
+The latest locally prepared preview is **1.0.0-preview.20261202.1**. Check [NuGet](https://www.nuget.org/packages/StaadPro.Interop) for versions already published; the current prepared archive is available for manual upload. Follow [installation instructions](docs/Installation.md) for local-feed and exact public-version commands. No Bentley binaries are bundled.
 
-## Latest preview — 1.0.0-preview.20261202
+## Latest preview — 1.0.0-preview.20261202.1
 
-`GetPlatePrincipalStressesAsync` reads the top and bottom normal principal stresses at one plate center. `GetStaticCheckResultAsync` reads global applied-load and reaction totals for one analyzed case. Both finish on the calling COM apartment before returning a task. Output provides 130 managed overloads across 49 documented native names. [Principal stress and static check examples](docs/Output-Managed-Workflows.md#principal-stress-and-static-check-tasks).
+`GetStaticCheckResultsAsync` reads applied-load and reaction totals for an ordered selection of analyzed cases. `GetSupportForcesAsync` reads the opposite support action by negating the six native reaction components. Both finish on the caller's COM apartment before returning a task. Output provides 132 managed overloads across 49 documented native names. [Static check batch and support action examples](docs/Output-Managed-Workflows.md#static-check-batch-and-support-action-tasks).
 
 ## Quick start: read an open model
 
@@ -93,7 +93,7 @@ This attaches to an existing instance and reads primary load-case metadata. It d
 
 ## Compatibility and preview status
 
-The current source passed **7,945 offline tests**. The installed-package verifier runs **1,423 XML examples**, including **260 Output examples**. These checks validate managed behavior and distribution, not every native STAAD build, COM response or engineering-unit convention. Consult method-specific version, result-state, unit and side-effect contracts before using results in an engineering workflow.
+The current source passed **7,955 offline tests**. The installed-package verifier runs **1,427 XML examples**, including **264 Output examples**. These checks validate managed behavior and distribution, not every native STAAD build, COM response or engineering-unit convention. Consult method-specific version, result-state, unit and side-effect contracts before using results in an engineering workflow.
 
 The package remains a preview. [Release notes](docs/Release-Notes.md) identify the API scope, and NuGet readiness records validation limits. Earlier public packages retain the license terms shipped with them.
 
