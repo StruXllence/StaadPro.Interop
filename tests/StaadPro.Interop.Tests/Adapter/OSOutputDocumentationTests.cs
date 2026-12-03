@@ -39,6 +39,7 @@ namespace StaadPro.Interop.Tests.Adapter
                     Assert.That(entry.Element("remarks").Value, Does.Contain("COM apartment").And.Contain("units"));
                     string exampleResult = method.Name switch
                     {
+                        nameof(IOSOutput.GetPlateStressAtPoint) => "stress.TopMax",
                         nameof(IOSOutput.GetMemberLocalCoordinateSystem) => "XAxis",
                         nameof(IOSOutput.GetResultantForceAlongLineForPlateList) or
                         nameof(IOSOutput.GetResultantForceAlongLineForPlateListAsync) => "forces.Fx",
@@ -57,7 +58,7 @@ namespace StaadPro.Interop.Tests.Adapter
             var members = XDocument.Load(Path.ChangeExtension(assembly.Location, ".xml")).Descendants("member")
                 .ToDictionary(m => (string)m.Attribute("name"));
             foreach (Type type in assembly.GetExportedTypes().Where(t => t.Namespace == typeof(ForceComponents).Namespace ||
-                t.Namespace == typeof(OutputQueryStatus).Namespace))
+                t.Namespace == typeof(OutputQueryStatus).Namespace || t == typeof(StaadPro.Interop.Models.PlateStressResult)))
             {
                 string typeName = type.IsGenericType ? type.GetGenericTypeDefinition().FullName : type.FullName;
                 Assert.That(members.ContainsKey("T:" + typeName), Is.True, typeName);

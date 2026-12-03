@@ -2,6 +2,7 @@ using StaadPro.Interop.Enums;
 using StaadPro.Interop.Enums.Support;
 using System.Collections.Generic;
 using StaadPro.Interop.Models.Support;
+using StaadPro.Interop.Interfaces;
 using StaadPro.Interop.Services.Support;
 using System;
 using StaadPro.Interop.Adapters.Interfaces;
@@ -27,6 +28,36 @@ namespace StaadPro.Interop.Adapters.Models
         /// <value>The same object that RawSupport exposed at construction; refresh the wrapper after reopening a model.</value>
         public dynamic ComObject { get; }
         #region Support discovery, foundation observations and explicit mutations
+
+        /// <summary>Assigns an existing support definition to one analytical node by ID.</summary>
+        /// <param name="supportInstance">Reference to the support definition in the current model. Its <see cref="ISupport.Id"/> must be positive.</param>
+        /// <param name="nId">Positive analytical node ID receiving the definition.</param>
+        /// <returns>The current <see cref="IOSSupport"/> adapter after OpenSTAAD acknowledges success, so operations may be chained.</returns>
+        /// <remarks><para>When to use: Attach a definition already present in this model. A new definition can be created with <see cref="CreateFixedSupport"/> or another creation operation. After checking its result, wrap the returned positive support ID in a <see cref="SupportReference"/>. This call submits a one-element Int32 node array. An integral zero acknowledges native success and -1 raises an exception.</para><para>Runs synchronously on the caller's established COM apartment using the guarded Support binding. Reacquire Support after refreshing the wrapper. The caller supplies valid IDs from the current model. No save, retry, rollback or read-back occurs. A native change may precede an exception.</para></remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="supportInstance"/> is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The support definition ID or <paramref name="nId"/> is nonpositive.</exception>
+        /// <exception cref="InvalidOperationException">The captured binding is stale or disposed, or native assignment failed or returned an undocumented status.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Support receiver does not expose the native operation.</exception>
+        /// <example><code>
+        /// var definition = new StaadPro.Interop.Models.Support.SupportReference(4);
+        /// StaadPro.Interop.Adapters.Interfaces.IOSSupport current = support.AssignSupportToNode(definition, 11);
+        /// </code></example>
+        public IOSSupport AssignSupportToNode(ISupport supportInstance, int nId)
+        {
+            if (supportInstance == null)
+                throw new ArgumentNullException(nameof(supportInstance));
+            int supportId = supportInstance.Id;
+            if (supportId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(supportInstance), "The support definition ID must be positive.");
+            if (nId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(nId));
+
+            var result = AssignSupportToNodes(supportId, new[] { nId }, 1);
+            if (!result.IsSuccessful)
+                throw new InvalidOperationException($"OpenSTAAD rejected support {supportId} assignment to node {nId} (status {result.NativeReturnCode}).");
+            return this;
+        }
 
         /// <summary>Counts analytical nodes with assigned supports.</summary>
         /// <returns>A qualified status/data result with owned payload and requested identity. Inspect IsSuccessful before Data; unsuccessful access throws. Counts, native type codes and Boolean flags are decoded independently.</returns>

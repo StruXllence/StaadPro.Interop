@@ -42,11 +42,11 @@ Use `GetBeamsWithinRadius(...)`, `GetBoundingBox(...)` and `IsConnectedToBeam(..
 
 Runtime requires **Windows, .NET Framework 4.8.1 (net481), and a licensed STAAD.Pro installation** exposing the APIs used by your application. The .NET SDK used to build the project is separate from the application's target framework.
 
-The latest locally prepared preview is **1.0.0-preview.20261203**. Check [NuGet](https://www.nuget.org/packages/StaadPro.Interop) for versions already published; the current prepared archive is available for manual upload. Follow [installation instructions](docs/Installation.md) for local-feed and exact public-version commands. No Bentley binaries are bundled.
+The latest locally prepared preview is **1.0.0-preview.20261203.1**. Check [NuGet](https://www.nuget.org/packages/StaadPro.Interop) for versions already published; the current prepared archive is available for manual upload. Follow [installation instructions](docs/Installation.md) for local-feed and exact public-version commands. No Bentley binaries are bundled.
 
-## Latest preview — 1.0.0-preview.20261203
+## Latest preview — 1.0.0-preview.20261203.1
 
-`GetSupportReactionsAsync` reads one analyzed case on the caller's COM apartment and preserves STAAD's reaction signs. `FixedButSupportDefinition.WithReleasedTranslation` prepares a sliding release on a copy of an existing support definition. Output provides 133 managed overloads across 49 documented native names. [Reaction tasks](docs/Output-Managed-Workflows.md#support-reaction-task) and [sliding support definitions](docs/Support-Foundations.md#sliding-support-definitions).
+`GetPlateStressAtPoint` reads 32 native stress and resultant components at a supplied point and orientation. `AssignSupportToNode` assigns an existing definition to one analytical node and returns the Support adapter after native acknowledgement. Output provides 134 managed overloads across 50 documented native names. [Plate point stresses](docs/Output-Extended-Queries.md#plate-stress-at-a-point) and [single-node support assignment](docs/Support-Foundations.md#assign-a-support-definition-to-one-node).
 
 ## Quick start: read an open model
 

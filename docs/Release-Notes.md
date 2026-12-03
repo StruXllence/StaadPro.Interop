@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261203.1 - 3 December 2026
+
+`GetPlateStressAtPoint` reads 32 native stress and resultant components at a supplied point and orientation. `AssignSupportToNode` assigns an existing definition to one analytical node and returns the Support adapter after native acknowledgement. Output provides 134 managed overloads across 50 documented native names. [Plate point stresses](Output-Extended-Queries.md#plate-stress-at-a-point) and [single-node support assignment](Support-Foundations.md#assign-a-support-definition-to-one-node).
+
 ## 1.0.0-preview.20261203 - 3 December 2026
 
 Added `GetSupportReactionsAsync` to read the six native signed reaction components for one analyzed case on the caller's COM apartment. Output now exposes 133 overloads across 49 native routes. Added `FixedButSupportDefinition.WithReleasedTranslation` to release one global translation and clear its spring in an independent definition. [Reaction tasks](Output-Managed-Workflows.md#support-reaction-task) and [sliding support definitions](Support-Foundations.md#sliding-support-definitions).

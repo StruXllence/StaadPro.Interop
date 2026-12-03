@@ -1,12 +1,25 @@
 # Extended Output queries
 
-**Updated:** 30 November 2026
+**Updated:** 3 December 2026
 
 Added 25 documented Output routes to IOSOutput and the single non-partial OSOutputAdapter, bringing typed native coverage to **40 of 60**. The twenty remaining documented routes and thirteen supplemental unit candidates retain separate contract and qualification work. The wrapper and providers are unchanged.
 
 Import `StaadPro.Interop.Enums.Output` for the new coordinate, response and design enums, and `StaadPro.Interop.Models.Output` for named results. Examples assume an already acquired `wrapper` and `output = wrapper.Output`, running on the established COM apartment.
 
-**Current source checkpoint, 2 December 2026:** Output exposes **132 managed overloads covering 49/60 documented native names**, with eleven native routes remaining separately gated. The buckling-factor query and Node-based mode-shape overload below are available in 1.0.0-preview.20261125.1. Preview 1.0.0-preview.20261126.1 adds task-returning ratio queries by member ID and beam selection. See [managed workflows](Output-Managed-Workflows.md#task-shaped-member-observations). Earlier 40/60 and 46/60 figures describe preceding increments. See [the steel-block guide](Output-Steel-Design-Blocks.md) and [overall Output status](Output.md).
+**Current source checkpoint, 3 December 2026:** Output exposes **134 managed overloads covering 50/60 documented native names**, with ten native routes remaining separately gated. The buckling-factor query and Node-based mode-shape overload below are available in 1.0.0-preview.20261125.1. Preview 1.0.0-preview.20261126.1 adds task-returning ratio queries by member ID and beam selection. See [managed workflows](Output-Managed-Workflows.md#task-shaped-member-observations). Earlier 40/60 and 46/60 figures describe preceding increments. See [the steel-block guide](Output-Steel-Design-Blocks.md) and [overall Output status](Output.md).
+
+## Plate stress at a point
+
+Use `GetPlateStressAtPoint` after analysis to query one plate and case or combination with the current Output adapter. Supply the point and facing point as finite global XYZ coordinates in the length units expected by OpenSTAAD. Their node IDs are unused. STAAD.Pro evaluates the supplied geometry and chooses the orientation. `PlateStressResult` exposes the 32 named native slots and a separate copy from `Raw`.
+
+~~~csharp
+var point = new Node(1.0, 0.0, 1.0);
+var facing = new Node(2.0, 0.0, 1.0);
+var stress = wrapper.Output.GetPlateStressAtPoint(17, 1, point, facing);
+Console.WriteLine(stress.TopMax);
+~~~
+
+Native false, an unrecognized acknowledgement, or an incomplete or nonfinite array raises `InvalidOperationException`. The query runs on the established COM apartment with binding checks and leaves units and sign conventions as supplied by the analysis. The slots include different result dimensions. [Bentley OpenSTAAD release note](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2026.0.1/ReadMe/en/topics/ReadMe/c-stpst_Revision_History_220300.html)
 
 ## Plate cut-line resultants
 

@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using StaadPro.Interop.Entities;
@@ -2418,5 +2419,26 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// else System.Console.WriteLine(result.Status);
         /// </code></example>
         Task<OutputQueryResult<ForceComponents>> GetSupportReactionsAsync(int supportId, int loadCaseId);
+
+        /// <summary>Reads the native stress and resultant components at a point on a plate for one analyzed case.</summary>
+        /// <param name="pId">Positive analytical plate identifier.</param>
+        /// <param name="lcId">Positive result case or combination number.</param>
+        /// <param name="stressPoint">Finite global X, Y and Z coordinates of the evaluation point in native length units. The node ID is unused.</param>
+        /// <param name="facingPoint">Finite global X, Y and Z coordinates used by OpenSTAAD to orient the request. Use the same length units as <paramref name="stressPoint"/>. The node ID is unused.</param>
+        /// <returns>An owned <see cref="PlateStressResult"/> containing the 32 finite Double values in native order. Its named properties retain native dimensions, index categories and sign conventions.</returns>
+        /// <remarks><para>STAAD.Pro interprets the evaluation and facing geometry. The wrapper submits two three-Double coordinate arrays and checks that native success supplied a complete one-dimensional 32-Double result. Reference outputs remain internal. The result retains the native component units and signs. The wrapper performs no interpolation, rotation, case activation, analysis or save.</para><para>Call on the established COM apartment using the current Output adapter and already available results. The captured native binding is checked before and after the request. Reacquire Output after refreshing the wrapper. Result freshness and engineering suitability depend on the model and native analysis.</para></remarks>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="pId"/> or <paramref name="lcId"/> is nonpositive.</exception>
+        /// <exception cref="ArgumentNullException">Either point is null.</exception>
+        /// <exception cref="ArgumentException">Either point contains a nonfinite coordinate.</exception>
+        /// <exception cref="InvalidOperationException">The native binding is stale or disposed, or OpenSTAAD rejected the query or supplied an invalid status or result array.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Output receiver does not expose the native operation.</exception>
+        /// <example><code>
+        /// var point = new StaadPro.Interop.Entities.Node(1.0, 0.0, 1.0);
+        /// var facing = new StaadPro.Interop.Entities.Node(2.0, 0.0, 1.0);
+        /// var stress = wrapper.Output.GetPlateStressAtPoint(17, 1, point, facing);
+        /// System.Console.WriteLine(stress.TopMax);
+        /// </code></example>
+        PlateStressResult GetPlateStressAtPoint(int pId, int lcId, Node stressPoint, Node facingPoint);
     }
 }

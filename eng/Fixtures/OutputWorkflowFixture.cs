@@ -116,6 +116,12 @@ namespace PackageVerification
                 Fill(ref values, "reactions");
                 return r;
             }
+            public object GetPlateStressAtPoint(int plate, int loadCase, ref object point, ref object facing, ref object values)
+            {
+                var response = R(nameof(GetPlateStressAtPoint), true, plate, loadCase, point, facing);
+                Fill(ref values, "platePointStress");
+                return response;
+            }
             public object GetStaticCheckResult(int loadCase, ref object loads, ref object reactions)
             {
                 var r = R(nameof(GetStaticCheckResult), true, loadCase);

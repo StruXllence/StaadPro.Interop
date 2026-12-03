@@ -1,6 +1,6 @@
 # Support discovery, foundation observations and explicit mutations
 
-**Current checkpoint:** Support now implements 27/35 documented routes after eight foundation/assignment additions. See [the current contracts and remaining gates](Commands-and-Support.md). The nineteen-route increment below remains its historical record.
+**Current checkpoint:** Support exposes 28 managed operations covering 27/35 documented native routes. The single-node assignment overload uses the same native route as the batch form. See [the current contracts and remaining gates](Commands-and-Support.md). The nineteen-route increment below remains its historical record.
 
 **Updated:** 26 October 2026
 
@@ -11,6 +11,24 @@ Implemented **19 of 35** documented Support native routes in IOSSupport and the 
 Queries return SupportQueryResult<T>; inspect IsSuccessful before Data. Native -1, count zero, support-type zero and Boolean false have operation-specific meanings. SupportMutationResult records requested/created identity and actual native acknowledgement. Void completion has IsSuccessful=false, not fabricated success. No new public ref/out, tuple, raw VARIANT or native array is exposed.
 
 Node IDs, support item/definition IDs and discovery indices are separate. The current creation/definition APIs support positive support references; a native zero is not assumed to be a created ID. Counts never enumerate an ID range. Only GetSupportedNodeIds discovers supported analytical nodes.
+
+## Assign a support definition to one node
+
+Use `AssignSupportToNode(ISupport supportInstance, int nId)` with a positive definition ID from the active model and the receiving analytical node ID. `SupportReference` holds the ID without making any native calls. This example creates a definition, checks its receipt, and then assigns it.
+
+~~~csharp
+using StaadPro.Interop.Models.Support;
+
+var support = wrapper.Support;
+var creation = support.CreateFixedSupport();
+if (creation.IsSuccessful && creation.SupportId is int id)
+{
+    var current = support.AssignSupportToNode(new SupportReference(id), 11);
+    // Continue on current if needed.
+}
+~~~
+
+Native status 0 returns the current adapter. Native -1 raises `InvalidOperationException`. If you need a structured receipt for routine rejection handling, call `AssignSupportToNodes` with one node ID. Assignment does not save the model or confirm changes by reading the support back.
 
 ## Implemented contracts
 

@@ -308,7 +308,7 @@ try {
     $newLine = [Environment]::NewLine
     foreach ($owner in @('Adapters.Interfaces.IOSOutput', 'Adapters.Models.OSOutputAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 133) { throw "Expected 133 documented Output queries for $owner." }
+        if ($entries.Count -ne 134) { throw "Expected 134 documented Output queries for $owner." }
         foreach ($entry in $entries) {
             foreach ($tag in @('summary', 'returns', 'remarks', 'example/code')) {
                 $node = $entry.SelectSingleNode($tag)
@@ -325,6 +325,9 @@ try {
             } elseif ($methodName -in $cutLineOutputNames) {
                 if ($outputAdvancedGuide -notmatch $methodName) { throw "Missing cut-line guidance for $methodName" }
                 'new PackageVerification.OutputPlateCornerFixture.Root { Output = new PackageVerification.OutputPlateCutLineFixture.Native() }'
+            } elseif ($methodName -eq 'GetPlateStressAtPoint') {
+                if ($outputAdvancedGuide -notmatch $methodName) { throw "Missing point-stress guidance for $methodName" }
+                'new PackageVerification.OutputWorkflowFixture.Root()'
             } elseif ($signature -in $workflowOutputSignatures -or $methodName -in @('GetMemberEndForcesAsync', 'GetMemberSteelUtilizationRatioAsync', 'GetMemberSteelUtilizationRatiosAsync', 'GetPlateCenterForcesAsync', 'GetPlateCenterMomentsAsync', 'GetPlateCenterResultsAsync', 'GetPlateCenterVonMisesAsync', 'GetPlatePrincipalStressesAsync', 'GetStaticCheckResultAsync', 'GetStaticCheckResultsAsync', 'GetSupportForcesAsync', 'GetSupportReactionsAsync')) {
                 if ($workflowOutputGuide -notmatch $methodName) { throw "Missing Output workflow guidance for $methodName" }
                 'new PackageVerification.OutputWorkflowFixture.Root()'
@@ -338,12 +341,12 @@ try {
             $outputSnippets += 'using (var wrapper = new OpenStaadWrapper(' + $rootExpression + ')) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($outputSnippets.Count -ne 266) { throw 'Expected 266 Output XML examples.' }
+    if ($outputSnippets.Count -ne 268) { throw 'Expected 268 Output XML examples.' }
     $supportSnippets = @()
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 27) { throw "Expected 27 Support contracts for $owner." }
+        if ($entries.Count -ne 28) { throw "Expected 28 Support contracts for $owner." }
         foreach ($entry in $entries) {
             foreach ($tag in @('summary', 'returns', 'remarks', 'example/code')) {
                 $node = $entry.SelectSingleNode($tag)
@@ -358,7 +361,7 @@ try {
             $supportSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.' + $supportFixture + '.Root { Support = new PackageVerification.' + $supportFixture + '.Native() })) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($supportSnippets.Count -ne 54) { throw 'Expected 54 Support adapter XML examples.' }
+    if ($supportSnippets.Count -ne 56) { throw 'Expected 56 Support adapter XML examples.' }
     $slidingId = 'M:StaadPro.Interop.Models.Support.FixedButSupportDefinition.WithReleasedTranslation(StaadPro.Interop.Enums.GlobalAxis)'
     $slidingContract = $xml.SelectSingleNode("//member[@name='$slidingId']")
     if ($null -eq $slidingContract -or $supportGuide -notmatch 'WithReleasedTranslation') { throw 'Missing guided translation release contract or usage guide.' }
@@ -611,6 +614,19 @@ public static class Program
     public static void Main(string[] arguments)
     {
         PackageVerification.OutputPlateCutLineFixture.Verify();
+        using (var wrapper = new OpenStaadWrapper(new PackageVerification.OutputWorkflowFixture.Root()))
+        {
+            var stress = wrapper.Output.GetPlateStressAtPoint(17, 1, new Node(1, 0, 1), new Node(2, 0, 1));
+            Check(stress.TopMax == 3.25 && stress.CombXYBot == 32.25 && stress.Raw.Length == 32, "installed plate point stress packet");
+        }
+        var supportNative = new PackageVerification.SupportFoundationFixture.Native();
+        using (var wrapper = new OpenStaadWrapper(new PackageVerification.SupportFoundationFixture.Root { Support = supportNative }))
+        {
+            var current = wrapper.Support.AssignSupportToNode(new StaadPro.Interop.Models.Support.SupportReference(4), 11);
+            Check(ReferenceEquals(current, wrapper.Support) &&
+                ((int[])supportNative.Arguments.Single()[0]).SequenceEqual(new[] { 11 }) &&
+                (int)supportNative.Arguments.Single()[1] == 4, "installed support assignment");
+        }
         PackageVerification.OutputWorkflowFixture.VerifyPlateCenterForcesTask();
         PackageVerification.OutputWorkflowFixture.VerifySinglePlateCenterTasks();
         PackageVerification.GeometryDiagnosticsFixture.Verify(arguments[0]);
@@ -841,7 +857,7 @@ public static class Program
         using (var wrapper = new OpenStaadWrapper(new FakeOutputRoot()))
         {
             var output = wrapper.Output;
-            Check(typeof(IOSOutput).GetMethods().Count(m => !m.IsSpecialName) == 133, "installed Output query count");
+            Check(typeof(IOSOutput).GetMethods().Count(m => !m.IsSpecialName) == 134, "installed Output query count");
             Check(output.GetMemberEndForces(17, MemberEnd.Start, 1).Data.Fx == 1.25, "installed local end actions");
             var reactions = output.GetSupportReactionsAsync(17, 1).GetAwaiter().GetResult();
             Check(reactions.IsSuccessful && reactions.EntityId == 17 && reactions.LoadCaseId == 1 && reactions.Data.Fx == 1.25, "installed support reaction retains native signs");

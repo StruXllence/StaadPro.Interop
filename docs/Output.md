@@ -1,8 +1,8 @@
 # Output review and implementation status
 
-**Updated:** 30 November 2026
+**Updated:** 3 December 2026
 
-IOSOutput and the single non-partial OSOutputAdapter expose **133 managed overloads**, covering **49 of 60 documented native Output names**. Eleven native routes and thirteen supplemental unit candidates remain separate work. The latest preview adds the support reaction task. [Support reaction task](Output-Managed-Workflows.md#support-reaction-task). Earlier scope counts below are historical.
+IOSOutput and the single non-partial OSOutputAdapter expose **134 managed overloads**, covering **50 of 60 documented native Output names**. Ten native routes and thirteen supplemental unit candidates remain separate work. The latest preview adds the query for stresses at a supplied point and orientation. [Plate point stress contract](Output-Extended-Queries.md#plate-stress-at-a-point). Earlier scope counts below are historical.
 
 The existing Root member-force service continues to call AreResultsAvailable and GetMemberEndForces independently. Its public behavior and the wrapper are unchanged.
 
