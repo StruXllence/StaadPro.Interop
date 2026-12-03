@@ -308,7 +308,7 @@ try {
     $newLine = [Environment]::NewLine
     foreach ($owner in @('Adapters.Interfaces.IOSOutput', 'Adapters.Models.OSOutputAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 132) { throw "Expected 132 documented Output queries for $owner." }
+        if ($entries.Count -ne 133) { throw "Expected 133 documented Output queries for $owner." }
         foreach ($entry in $entries) {
             foreach ($tag in @('summary', 'returns', 'remarks', 'example/code')) {
                 $node = $entry.SelectSingleNode($tag)
@@ -325,7 +325,7 @@ try {
             } elseif ($methodName -in $cutLineOutputNames) {
                 if ($outputAdvancedGuide -notmatch $methodName) { throw "Missing cut-line guidance for $methodName" }
                 'new PackageVerification.OutputPlateCornerFixture.Root { Output = new PackageVerification.OutputPlateCutLineFixture.Native() }'
-            } elseif ($signature -in $workflowOutputSignatures -or $methodName -in @('GetMemberEndForcesAsync', 'GetMemberSteelUtilizationRatioAsync', 'GetMemberSteelUtilizationRatiosAsync', 'GetPlateCenterForcesAsync', 'GetPlateCenterMomentsAsync', 'GetPlateCenterResultsAsync', 'GetPlateCenterVonMisesAsync', 'GetPlatePrincipalStressesAsync', 'GetStaticCheckResultAsync', 'GetStaticCheckResultsAsync', 'GetSupportForcesAsync')) {
+            } elseif ($signature -in $workflowOutputSignatures -or $methodName -in @('GetMemberEndForcesAsync', 'GetMemberSteelUtilizationRatioAsync', 'GetMemberSteelUtilizationRatiosAsync', 'GetPlateCenterForcesAsync', 'GetPlateCenterMomentsAsync', 'GetPlateCenterResultsAsync', 'GetPlateCenterVonMisesAsync', 'GetPlatePrincipalStressesAsync', 'GetStaticCheckResultAsync', 'GetStaticCheckResultsAsync', 'GetSupportForcesAsync', 'GetSupportReactionsAsync')) {
                 if ($workflowOutputGuide -notmatch $methodName) { throw "Missing Output workflow guidance for $methodName" }
                 'new PackageVerification.OutputWorkflowFixture.Root()'
             } elseif ($methodName -in $steelBlockOutputNames -or $isBlockOverload) {
@@ -338,7 +338,7 @@ try {
             $outputSnippets += 'using (var wrapper = new OpenStaadWrapper(' + $rootExpression + ')) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($outputSnippets.Count -ne 264) { throw 'Expected 264 Output XML examples.' }
+    if ($outputSnippets.Count -ne 266) { throw 'Expected 266 Output XML examples.' }
     $supportSnippets = @()
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
@@ -358,7 +358,14 @@ try {
             $supportSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.' + $supportFixture + '.Root { Support = new PackageVerification.' + $supportFixture + '.Native() })) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($supportSnippets.Count -ne 54) { throw 'Expected 54 Support XML examples.' }
+    if ($supportSnippets.Count -ne 54) { throw 'Expected 54 Support adapter XML examples.' }
+    $slidingId = 'M:StaadPro.Interop.Models.Support.FixedButSupportDefinition.WithReleasedTranslation(StaadPro.Interop.Enums.GlobalAxis)'
+    $slidingContract = $xml.SelectSingleNode("//member[@name='$slidingId']")
+    if ($null -eq $slidingContract -or $supportGuide -notmatch 'WithReleasedTranslation') { throw 'Missing guided translation release contract or usage guide.' }
+    foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
+        if ($null -eq $slidingContract.SelectSingleNode($tag)) { throw "Incomplete $tag for $slidingId." }
+    }
+    $supportSnippets += '{' + $newLine + $slidingContract.SelectSingleNode('example/code').InnerText + $newLine + '}'
     $commandSnippets = @()
     foreach ($owner in @('Adapters.Interfaces.IOSCommands', 'Adapters.Models.OSCommandsAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
@@ -834,8 +841,15 @@ public static class Program
         using (var wrapper = new OpenStaadWrapper(new FakeOutputRoot()))
         {
             var output = wrapper.Output;
-            Check(typeof(IOSOutput).GetMethods().Count(m => !m.IsSpecialName) == 132, "installed Output query count");
+            Check(typeof(IOSOutput).GetMethods().Count(m => !m.IsSpecialName) == 133, "installed Output query count");
             Check(output.GetMemberEndForces(17, MemberEnd.Start, 1).Data.Fx == 1.25, "installed local end actions");
+            var reactions = output.GetSupportReactionsAsync(17, 1).GetAwaiter().GetResult();
+            Check(reactions.IsSuccessful && reactions.EntityId == 17 && reactions.LoadCaseId == 1 && reactions.Data.Fx == 1.25, "installed support reaction retains native signs");
+            var fixedBut = new StaadPro.Interop.Models.Support.FixedButSupportDefinition(
+                new StaadPro.Interop.Entities.Releases { Mz = true }, new StaadPro.Interop.Entities.Springs { KFx = 100, KFz = 200 });
+            var sliding = fixedBut.WithReleasedTranslation(StaadPro.Interop.Enums.GlobalAxis.X);
+            Check(sliding.ToReleaseFlags().Fx && sliding.ToReleaseFlags().Mz && sliding.ToSpringConstants().KFx == 0 &&
+                  sliding.ToSpringConstants().KFz == 200 && fixedBut.ToSpringConstants().KFx == 100, "installed sliding copy preserves unrelated restraints");
             Check(output.GetPlateCenterPrincipalStressesAndAnglesEx(17, 1).Data.AngleBottom == 2.25, "installed split principal buffers");
             var native = (FakeOutput)(object)wrapper.RawOutput;
             native.Available = false;

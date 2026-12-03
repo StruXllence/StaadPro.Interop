@@ -150,6 +150,16 @@ else System.Console.WriteLine(action.Status);
 
 Both methods read on the calling COM apartment and return already settled tasks.
 
+## Support reaction task
+
+`GetSupportReactionsAsync` reads one analyzed case and returns all six STAAD reaction components with native signs, axes and units. Use `GetSupportForcesAsync` for the opposite applied action. Both tasks perform the native read on the calling COM apartment before returning. Awaiting a task retrieves its result or propagates the original exception.
+
+~~~csharp
+var reaction = await wrapper.Output.GetSupportReactionsAsync(supportId: 17, loadCaseId: 1);
+if (reaction.IsSuccessful) System.Console.WriteLine(reaction.Data.Fz);
+else System.Console.WriteLine(reaction.Status);
+~~~
+
 ## Status, ownership and consistency
 
 The complete beam design workflow reuses MemberSteelDesignResults without fabricating FY/FZ/MX or coercing every unknown design decision to FAIL. BeamSteelDesignResults retains the original mutable caller Beam alongside a captured MemberId and an owned OutputLoadCaseIdentity. A successful native packet with an unresolved governing case returns **MetadataUnavailable**; its successful native observation remains visible in Observations. Conflicting metadata for a case number is rejected before dispatch. Load-based overloads accept only this wrapper's current Load adapter and discover primary/combination metadata once per nonempty selection.

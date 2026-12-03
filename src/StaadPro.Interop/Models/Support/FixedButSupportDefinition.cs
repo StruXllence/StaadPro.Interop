@@ -1,10 +1,11 @@
 using System;
 using System.Linq;
 using StaadPro.Interop.Entities;
+using StaadPro.Interop.Enums;
 namespace StaadPro.Interop.Models.Support
 {
     /// <summary>Owns explicit fixed-but creation flags and six spring constants copied from the existing Releases and Springs models.</summary>
-    /// <remarks>Read-back SupportDofState.Spring=-1 is not a creation flag. Creation uses six Double 0/1 release flags and six Double spring values. No null-to-zero coercion, unit conversion or managed restraint synthesis is performed.</remarks>
+    /// <remarks>Read-back SupportDofState.Spring=-1 is not a creation flag. Creation uses six Double 0/1 release flags and six Double spring values. No null-to-zero coercion, unit conversion or implicit restraint synthesis is performed.</remarks>
     public sealed class FixedButSupportDefinition
     {
         private readonly double[] releases, springs;
@@ -29,6 +30,42 @@ namespace StaadPro.Interop.Models.Support
         /// <summary>Gets an independent copy of all six stiffnesses using the existing Springs model.</summary>
         /// <returns>A mutable copy in native KFX/KFY/KFZ/KMX/KMY/KMZ order.</returns>
         public Springs ToSpringConstants()=>new Springs{KFx=springs[0],KFy=springs[1],KFz=springs[2],KMx=springs[3],KMy=springs[4],KMz=springs[5]};
+        private FixedButSupportDefinition(double[] releases, double[] springs)
+        {
+            this.releases = releases;
+            this.springs = springs;
+        }
+
+        /// <summary>Returns a copy with one translational degree of freedom released.</summary>
+        /// <param name="slidingAxis">The global translation to release in a non-inclined support definition.</param>
+        /// <returns>A detached definition with the chosen release flag set and its spring stiffness zero. All other flags and stiffnesses are copied unchanged.</returns>
+        /// <remarks>
+        /// Use this to form an open sliding support from an existing fixed-but packet.
+        /// For a freely sliding direction, clearing any spring on that axis is essential.
+        /// Create and assign the resulting definition separately. The current definition, the live model and any
+        /// existing support assignments are unaffected. This helper assumes the ordinary global support axes.
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The sliding axis is undefined.</exception>
+        /// <example><code>
+        /// var original = new StaadPro.Interop.Models.Support.FixedButSupportDefinition(
+        ///     new StaadPro.Interop.Entities.Releases { Mx = true, My = true, Mz = true },
+        ///     new StaadPro.Interop.Entities.Springs { KFx = 250 });
+        /// var sliding = original.WithReleasedTranslation(StaadPro.Interop.Enums.GlobalAxis.X);
+        /// System.Console.WriteLine(sliding.ToReleaseFlags().Fx);
+        /// </code></example>
+        public FixedButSupportDefinition WithReleasedTranslation(GlobalAxis slidingAxis)
+        {
+            int index = (int)slidingAxis;
+            if ((uint)index > (uint)GlobalAxis.Z)
+                throw new ArgumentOutOfRangeException(nameof(slidingAxis));
+
+            double[] releaseCopy = NativeReleases();
+            double[] springCopy = NativeSprings();
+            releaseCopy[index] = 1;
+            springCopy[index] = 0;
+            return new FixedButSupportDefinition(releaseCopy, springCopy);
+        }
+
         internal double[] NativeReleases()=>(double[])releases.Clone();
         internal double[] NativeSprings()=>(double[])springs.Clone();
     }

@@ -371,3 +371,14 @@ DOF stiffnesses preserve native support-local axes; translational units are forc
 Reviewed declarations and non-example contracts match across STAAD.Pro 2024–2026; a shared internal service supplies these common routes. Calls run synchronously on the caller’s established COM apartment under the Support gate. Captured binding identity is checked before and after work; reacquire wrapper.Support after refresh. Other adapters, raw access and external edits are not excluded by this gate. Native units and signs are retained without conversion. No automatic analysis, save, rollback or retry occurs; partial native effects can precede a mutation failure or post-call lifetime exception. Managed tests do not certify live marshaling, result freshness or engineering behavior.
 
 Creating a definition does not assign it. Deleting a definition can remove shared assignments; removing a node assignment does not delete the definition. The void GUID setter returns the exact requested support/GUID as request evidence only. A post-call lifetime exception can occur after a mutation has taken effect. No rollback, persistence check or implicit save is promised.
+
+## Sliding support definitions
+
+Use `FixedButSupportDefinition.WithReleasedTranslation(GlobalAxis.X)` to prepare a definition that slides along global X in a plain, non-inclined support. It sets the X release flag, clears KFX and preserves transverse restraints and all rotational flags and springs. The original definition can be reused. Pass the new definition to `CreateFixedButSupport` and assign its returned ID to the intended nodes when ready. This models unrestricted translation along the selected axis. Verify model stability before analysis.
+
+~~~csharp
+var fixedBut = new FixedButSupportDefinition(
+    new StaadPro.Interop.Entities.Releases { Mx = true, My = true, Mz = true },
+    new StaadPro.Interop.Entities.Springs());
+var slider = fixedBut.WithReleasedTranslation(StaadPro.Interop.Enums.GlobalAxis.X);
+~~~

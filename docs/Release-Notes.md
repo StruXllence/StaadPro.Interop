@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261203 - 3 December 2026
+
+Added `GetSupportReactionsAsync` to read the six native signed reaction components for one analyzed case on the caller's COM apartment. Output now exposes 133 overloads across 49 native routes. Added `FixedButSupportDefinition.WithReleasedTranslation` to release one global translation and clear its spring in an independent definition. [Reaction tasks](Output-Managed-Workflows.md#support-reaction-task) and [sliding support definitions](Support-Foundations.md#sliding-support-definitions).
+
 ## 1.0.0-preview.20261202.1 - 2 December 2026
 
 Added `GetStaticCheckResultsAsync` for ordered static check observations with duplicate cases and per-case status. Added `GetSupportForcesAsync` for the applied support action, including reversed force and moment components in native units. Both complete native reads on the calling COM apartment. Output exposes 132 managed overloads across 49 documented native names. [Usage and result contracts](Output-Managed-Workflows.md#static-check-batch-and-support-action-tasks).

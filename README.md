@@ -42,11 +42,11 @@ Use `GetBeamsWithinRadius(...)`, `GetBoundingBox(...)` and `IsConnectedToBeam(..
 
 Runtime requires **Windows, .NET Framework 4.8.1 (net481), and a licensed STAAD.Pro installation** exposing the APIs used by your application. The .NET SDK used to build the project is separate from the application's target framework.
 
-The latest locally prepared preview is **1.0.0-preview.20261202.1**. Check [NuGet](https://www.nuget.org/packages/StaadPro.Interop) for versions already published; the current prepared archive is available for manual upload. Follow [installation instructions](docs/Installation.md) for local-feed and exact public-version commands. No Bentley binaries are bundled.
+The latest locally prepared preview is **1.0.0-preview.20261203**. Check [NuGet](https://www.nuget.org/packages/StaadPro.Interop) for versions already published; the current prepared archive is available for manual upload. Follow [installation instructions](docs/Installation.md) for local-feed and exact public-version commands. No Bentley binaries are bundled.
 
-## Latest preview — 1.0.0-preview.20261202.1
+## Latest preview — 1.0.0-preview.20261203
 
-`GetStaticCheckResultsAsync` reads applied-load and reaction totals for an ordered selection of analyzed cases. `GetSupportForcesAsync` reads the opposite support action by negating the six native reaction components. Both finish on the caller's COM apartment before returning a task. Output provides 132 managed overloads across 49 documented native names. [Static check batch and support action examples](docs/Output-Managed-Workflows.md#static-check-batch-and-support-action-tasks).
+`GetSupportReactionsAsync` reads one analyzed case on the caller's COM apartment and preserves STAAD's reaction signs. `FixedButSupportDefinition.WithReleasedTranslation` prepares a sliding release on a copy of an existing support definition. Output provides 133 managed overloads across 49 documented native names. [Reaction tasks](docs/Output-Managed-Workflows.md#support-reaction-task) and [sliding support definitions](docs/Support-Foundations.md#sliding-support-definitions).
 
 ## Quick start: read an open model
 

@@ -28,9 +28,9 @@ code-insiders --install-extension StruXllence.struxllence-themes
 
 After installation, run **Preferences: Color Theme** and select **StruXllence Dark** or **StruXllence Light**. See the [theme previews and icon setup](https://github.com/StruXllence/struxllence-themes). The editor theme is optional and is installed separately from the NuGet library.
 
-## Version 1.0.0-preview.20261202.1
+## Version 1.0.0-preview.20261203
 
-`GetStaticCheckResultsAsync` reads applied-load and reaction totals for an ordered selection of analyzed cases. `GetSupportForcesAsync` reads the opposite support action by negating the six native reaction components. Both finish on the caller's COM apartment before returning a task. Output provides 132 managed overloads across 49 documented native names. [Static check batch and support action examples](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Output-Managed-Workflows.md#static-check-batch-and-support-action-tasks).
+`GetSupportReactionsAsync` reads one analyzed case on the caller's COM apartment and preserves STAAD's reaction signs. `FixedButSupportDefinition.WithReleasedTranslation` prepares a sliding release on a copy of an existing support definition. Output provides 133 managed overloads across 49 documented native names. [Reaction tasks](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Output-Managed-Workflows.md#support-reaction-task) and [sliding support definitions](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#sliding-support-definitions).
 
 ## 1.0.0-preview.20261129.1
 
@@ -201,7 +201,7 @@ The package does not include Bentley executables, COM binaries or a STAAD.Pro li
 After this version is available on NuGet.org:
 
 ```powershell
-dotnet add package StaadPro.Interop --version 1.0.0-preview.20261202.1
+dotnet add package StaadPro.Interop --version 1.0.0-preview.20261203
 ```
 For a .NET Framework project, the package reference is:
 
@@ -210,7 +210,7 @@ For a .NET Framework project, the package reference is:
   <TargetFramework>net481</TargetFramework>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261202.1" />
+  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261203" />
 </ItemGroup>
 ```
 Enable prerelease packages when searching in Visual Studio. The [installation guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md) covers runtime requirements, public and local feeds, and consumer setup.

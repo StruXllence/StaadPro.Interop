@@ -2827,5 +2827,37 @@ namespace StaadPro.Interop.Adapters.Models
                 return Task.FromException<OutputQueryResult<ForceComponents>>(error);
             }
         }
+
+        /// <summary>Reads the six STAAD support reaction components for one analyzed case as a task.</summary>
+        /// <param name="supportId">Positive native node ID of the support in the analyzed model.</param>
+        /// <param name="loadCaseId">Positive native ID of the analyzed load case.</param>
+        /// <returns>A settled task containing the support and case IDs. Native failure produces a NativeFailure result without force data. A thrown validation or interop error faults the task.</returns>
+        /// <remarks>
+        /// <para>Preserves native global axes, units and signs for FX, FY, FZ, MX, MY and MZ. Use GetSupportForcesAsync for the opposite applied support action, or GetSupportReactions for the synchronous form.</para>
+        /// <para>Reads once on the calling COM apartment before returning. Invocation can block. A successful response must contain all six finite values. No case activation, analysis or model update occurs. Reacquire Output after refreshing the binding.</para>
+        /// </remarks>
+        /// <exception cref="System.ArgumentOutOfRangeException">The support or load case ID is nonpositive. The task faults.</exception>
+        /// <exception cref="System.InvalidOperationException">The binding is disposed or changed, the native status is invalid, or a successful response has invalid or unwritten components. The task faults.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The task faults with the original native exception and HRESULT.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native method is unavailable. The task faults.</exception>
+        /// <example><code>
+        /// var result = wrapper.Output.GetSupportReactionsAsync(supportId: 17, loadCaseId: 1).GetAwaiter().GetResult();
+        /// if (result.IsSuccessful) System.Console.WriteLine(result.Data.Fz);
+        /// else System.Console.WriteLine(result.Status);
+        /// </code></example>
+        public Task<OutputQueryResult<ForceComponents>> GetSupportReactionsAsync(int supportId, int loadCaseId)
+        {
+            try
+            {
+                if (supportId <= 0) throw new ArgumentOutOfRangeException(nameof(supportId));
+                if (loadCaseId <= 0) throw new ArgumentOutOfRangeException(nameof(loadCaseId));
+
+                return Task.FromResult(queries.WithBinding(_ => GetSupportReactions(supportId, loadCaseId)));
+            }
+            catch (Exception error)
+            {
+                return Task.FromException<OutputQueryResult<ForceComponents>>(error);
+            }
+        }
     }
 }
