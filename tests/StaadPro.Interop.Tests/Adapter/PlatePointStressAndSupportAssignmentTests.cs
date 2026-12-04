@@ -106,6 +106,98 @@ namespace StaadPro.Interop.Tests.Adapter
             }
         }
 
+[Test]
+        public void NodeOverloadUsesOnlyTheAnalyticalId()
+        {
+            var native = new SupportFoundationFixture.Native();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                var support = wrapper.Support;
+                var definition = new SupportReference(9);
+                var node = new Node(23, double.NaN, 0, 0);
+                Assert.That(support.AssignSupportToNode(definition, node), Is.SameAs(support));
+                Assert.That(native.Arguments.Single(), Is.EqualTo(new object[] { new[] { 23 }, 9 }));
+                Assert.That(Assert.Throws<ArgumentNullException>(() => support.AssignSupportToNode(definition, null)).ParamName, Is.EqualTo("node"));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => support.AssignSupportToNode(definition, new Node())).ParamName, Is.EqualTo("node"));
+                Assert.That(native.Calls, Has.Count.EqualTo(1));
+            }
+        }
+
+        [Test]
+        public void FluentBatchCapturesTheSequenceOnceAndPreservesOrderAndDuplicates()
+        {
+            int iterations = 0;
+            IEnumerable<int> NodeIds()
+            {
+                iterations++;
+                yield return 18;
+                yield return 11;
+                yield return 18;
+            }
+
+            var native = new SupportFoundationFixture.Native();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                var support = wrapper.Support;
+                Assert.That(support.AssignSupportToNodes(new SupportReference(4), NodeIds()), Is.SameAs(support));
+                Assert.That(iterations, Is.EqualTo(1));
+                Assert.That(native.Calls, Is.EqualTo(new[] { AssignmentOperation }));
+                Assert.That(native.Arguments.Single(), Is.EqualTo(new object[] { new[] { 18, 11, 18 }, 4 }));
+            }
+        }
+
+        [Test]
+        public void FluentBatchValidatesTheCompleteSelectionBeforeDispatch()
+        {
+            var native = new SupportFoundationFixture.Native();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                var support = wrapper.Support;
+                var definition = new SupportReference(4);
+                Assert.That(support.AssignSupportToNodes(definition, Array.Empty<int>()), Is.SameAs(support));
+                Assert.That(Assert.Throws<ArgumentNullException>(() => support.AssignSupportToNodes(definition, null)).ParamName, Is.EqualTo("nodeIds"));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => support.AssignSupportToNodes(definition, new[] { 18, 11, 0 })).ParamName,
+                    Is.EqualTo("nodeIds"));
+                Assert.That(Assert.Throws<ArgumentException>(() => support.AssignSupportToNodes(definition, Enumerable.Repeat(11, 100001))).ParamName,
+                    Is.EqualTo("nodeIds"));
+                Assert.That(native.Calls, Is.Empty);
+            }
+        }
+
+        [Test]
+        public void FluentBatchDoesNotRetryNativeFailure()
+        {
+            var native = new SupportFoundationFixture.Native();
+            native.Returns[AssignmentOperation] = new Queue<object>(new object[] { -1 });
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                var error = Assert.Throws<InvalidOperationException>(() =>
+                    wrapper.Support.AssignSupportToNodes(new SupportReference(4), new[] { 18, 11 }));
+                Assert.That(error.Message, Does.Contain("status -1"));
+                Assert.That(native.Calls, Is.EqualTo(new[] { AssignmentOperation }));
+            }
+        }
+
+        [Test]
+        public void FluentBatchCannotReturnAfterSupportBindingChanges()
+        {
+            var native = new SupportFoundationFixture.Native();
+            var root = new SupportFoundationFixture.Root { Support = native };
+            using (var wrapper = new OpenStaadWrapper(root))
+            {
+                var support = wrapper.Support;
+                native.OnCall = _ =>
+                {
+                    root.Support = new SupportFoundationFixture.Native();
+                    wrapper.RefreshComObjects();
+                };
+
+                Assert.Throws<InvalidOperationException>(() =>
+                    support.AssignSupportToNodes(new SupportReference(4), new[] { 18, 11 }));
+                Assert.That(native.Calls, Is.EqualTo(new[] { AssignmentOperation }));
+            }
+        }
+
         private sealed class InvalidDefinition : ISupport
         {
             public int Id => 0;

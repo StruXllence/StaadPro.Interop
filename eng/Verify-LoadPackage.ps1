@@ -346,7 +346,17 @@ try {
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 28) { throw "Expected 28 Support contracts for $owner." }
+        if ($entries.Count -ne 30) { throw "Expected 30 Support contracts for $owner." }
+        $fluentAssignments = @{
+            'AssignSupportToNode(StaadPro.Interop.Interfaces.ISupport,StaadPro.Interop.Entities.Node)' = 'supportInstance,node'
+            'AssignSupportToNodes(StaadPro.Interop.Interfaces.ISupport,System.Collections.Generic.IEnumerable{System.Int32})' = 'supportInstance,nodeIds'
+        }
+        foreach ($signature in $fluentAssignments.Keys) {
+            $contract = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.$owner.$signature']")
+            if ($null -eq $contract -or (@($contract.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne $fluentAssignments[$signature]) {
+                throw "Missing fluent Support contract or incorrect parameter names for $owner.$signature"
+            }
+        }
         foreach ($entry in $entries) {
             foreach ($tag in @('summary', 'returns', 'remarks', 'example/code')) {
                 $node = $entry.SelectSingleNode($tag)
@@ -361,7 +371,7 @@ try {
             $supportSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.' + $supportFixture + '.Root { Support = new PackageVerification.' + $supportFixture + '.Native() })) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($supportSnippets.Count -ne 56) { throw 'Expected 56 Support adapter XML examples.' }
+    if ($supportSnippets.Count -ne 60) { throw 'Expected 60 Support adapter XML examples.' }
     $slidingId = 'M:StaadPro.Interop.Models.Support.FixedButSupportDefinition.WithReleasedTranslation(StaadPro.Interop.Enums.GlobalAxis)'
     $slidingContract = $xml.SelectSingleNode("//member[@name='$slidingId']")
     if ($null -eq $slidingContract -or $supportGuide -notmatch 'WithReleasedTranslation') { throw 'Missing guided translation release contract or usage guide.' }
@@ -626,6 +636,15 @@ public static class Program
             Check(ReferenceEquals(current, wrapper.Support) &&
                 ((int[])supportNative.Arguments.Single()[0]).SequenceEqual(new[] { 11 }) &&
                 (int)supportNative.Arguments.Single()[1] == 4, "installed support assignment");
+            var definition = new StaadPro.Interop.Models.Support.SupportReference(4);
+            var node = new Node { Id = 12 };
+            var single = current.AssignSupportToNode(definition, node);
+            var batch = single.AssignSupportToNodes(definition, new[] { 12, 11, 12 });
+            Check(ReferenceEquals(single, current) && ReferenceEquals(batch, current) &&
+                supportNative.Calls.Count == 3 &&
+                ((int[])supportNative.Arguments[1][0]).SequenceEqual(new[] { 12 }) &&
+                ((int[])supportNative.Arguments[2][0]).SequenceEqual(new[] { 12, 11, 12 }),
+                "installed fluent support node and batch signatures");
         }
         PackageVerification.OutputWorkflowFixture.VerifyPlateCenterForcesTask();
         PackageVerification.OutputWorkflowFixture.VerifySinglePlateCenterTasks();

@@ -1,6 +1,6 @@
 # Support discovery, foundation observations and explicit mutations
 
-**Current checkpoint:** Support exposes 28 managed operations covering 27/35 documented native routes. The single-node assignment overload uses the same native route as the batch form. See [the current contracts and remaining gates](Commands-and-Support.md). The nineteen-route increment below remains its historical record.
+**Current checkpoint:** Support exposes 30 managed operations covering 27/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts and remaining gates](Commands-and-Support.md). The nineteen-route increment below remains its historical record.
 
 **Updated:** 26 October 2026
 
@@ -28,7 +28,16 @@ if (creation.IsSuccessful && creation.SupportId is int id)
 }
 ~~~
 
-Native status 0 returns the current adapter. Native -1 raises `InvalidOperationException`. If you need a structured receipt for routine rejection handling, call `AssignSupportToNodes` with one node ID. Assignment does not save the model or confirm changes by reading the support back.
+The `Node` overload reads the node's positive analytical ID. `AssignSupportToNodes(ISupport, IEnumerable<int>)` captures at most 100,000 IDs in the supplied order, including duplicates, and submits one native array. The complete sequence is validated before assignment. An empty sequence returns the adapter without a native assignment.
+
+~~~csharp
+var definition = new StaadPro.Interop.Models.Support.SupportReference(4);
+var node = new StaadPro.Interop.Entities.Node { Id = 11 };
+var current = wrapper.Support.AssignSupportToNode(definition, node);
+current.AssignSupportToNodes(definition, new[] { 12, 13, 15 });
+~~~
+
+Native status 0 returns the current adapter. Native -1 raises `InvalidOperationException` and can follow partial assignment. Use `AssignSupportToNodes(int, IEnumerable<int>, int)` when the caller needs a structured receipt. Saving and assignment read-back are separate operations.
 
 ## Implemented contracts
 

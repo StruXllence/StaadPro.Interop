@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261204 - 4 December 2026
+
+`AssignSupportToNode` accepts a `Node` and uses its analytical ID. `AssignSupportToNodes` accepts an `ISupport` reference and an ordered sequence of IDs. Both return the adapter after native acknowledgement. The batch overload uses one native call and leaves an empty sequence as a no-op. [Support assignment examples](Support-Foundations.md#assign-a-support-definition-to-one-node).
+
 ## 1.0.0-preview.20261203.1 - 3 December 2026
 
 `GetPlateStressAtPoint` reads 32 native stress and resultant components at a supplied point and orientation. `AssignSupportToNode` assigns an existing definition to one analytical node and returns the Support adapter after native acknowledgement. Output provides 134 managed overloads across 50 documented native names. [Plate point stresses](Output-Extended-Queries.md#plate-stress-at-a-point) and [single-node support assignment](Support-Foundations.md#assign-a-support-definition-to-one-node).

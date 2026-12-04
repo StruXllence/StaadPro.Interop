@@ -25,12 +25,16 @@ namespace StaadPro.Interop.Tests.Adapter
         private static readonly string[] NativeNames={"GetSupportCount", "GetSupportNodes", "GetSupportType", "GetSupportInformation", "GetSupportUniqueID", "GetCountOfElasticMat", "GetElasticMatDetail", "GetElasticMatAssignmentList", "GetCountOfPlateMat", "GetCountOfElasticFooting", "GetElasticFootingDetail", "GetElasticFootingAssignmentList", "CreateSupportFixed", "CreateSupportPinned", "CreateSupportFixedBut", "AssignSupportToNode", "RemoveSupportFromNode", "DeleteSupport", "SetSupportUniqueID"};
         private static readonly Guid Id=Guid.Parse("dfe2cb8e-1b42-487f-a02c-953ac006d64a");
         private static OpenStaadWrapper Wrap(SupportFoundationFixture.Native n,int major=26)=>new OpenStaadWrapper(new SupportFoundationFixture.Root{Support=n,Major=major});
-        private static object[] Args(string name)=>typeof(IOSSupport).GetMethod(name).GetParameters().Select(p=>
+        private static MethodInfo ReviewedMethod(Type owner, string name) =>
+            name == nameof(IOSSupport.AssignSupportToNodes)
+                ? owner.GetMethod(name, new[] { typeof(int), typeof(IEnumerable<int>), typeof(int) })
+                : owner.GetMethod(name);
+        private static object[] Args(string name)=>ReviewedMethod(typeof(IOSSupport), name).GetParameters().Select(p=>
             p.ParameterType==typeof(Guid)?(object)Id:p.ParameterType==typeof(IEnumerable<int>)?new[]{11,12}:
             p.ParameterType==typeof(FixedButSupportDefinition)?new FixedButSupportDefinition(new Releases{My=true},new Springs{KFx=100}):
             p.Name=="maximumResults"?100:p.Name=="nodeId"?11:4).ToArray();
         private static object Invoke(IOSSupport support,string name,object[] args=null)
-        {try{return typeof(IOSSupport).GetMethod(name).Invoke(support,args??Args(name));}catch(TargetInvocationException e){ExceptionDispatchInfo.Capture(e.InnerException).Throw();throw;}}
+        {try{return ReviewedMethod(typeof(IOSSupport), name).Invoke(support,args??Args(name));}catch(TargetInvocationException e){ExceptionDispatchInfo.Capture(e.InnerException).Throw();throw;}}
         private static object Value(object result,string name)=>result.GetType().GetProperty(name).GetValue(result);
         private static void Return(SupportFoundationFixture.Native n,string op,params object[] responses)=>n.Returns[op]=new Queue<object>(responses);
         private static void Failed(object r,SupportQueryStatus status){Assert.That(Value(r,"Status"),Is.EqualTo(status));Assert.That(Value(r,"IsSuccessful"),Is.False);Assert.Throws<TargetInvocationException>(()=>Value(r,"Data"));}
@@ -71,7 +75,7 @@ namespace StaadPro.Interop.Tests.Adapter
         [TestCaseSource(nameof(Names))]
         public void EveryPublicContractHasMatchingDetailedXmlAndTypedParameters(string name)
         {
-            var method=typeof(IOSSupport).GetMethod(name);var adapter=typeof(OSSupportAdapter).GetMethod(name);
+            var method=ReviewedMethod(typeof(IOSSupport), name);var adapter=ReviewedMethod(typeof(OSSupportAdapter), name);
             Assert.That(adapter.ReturnType,Is.EqualTo(method.ReturnType));
             Assert.That(method.GetParameters().Any(p=>p.ParameterType.IsByRef||p.ParameterType==typeof(object)),Is.False);
             var xml=XDocument.Load(System.IO.Path.ChangeExtension(typeof(IOSSupport).Assembly.Location,".xml"));
@@ -79,7 +83,9 @@ namespace StaadPro.Interop.Tests.Adapter
             foreach(var owner in new[]{typeof(IOSSupport),typeof(OSSupportAdapter)})
             {
                 string prefix="M:"+owner.FullName+"."+name;
-                var entry=xml.Descendants("member").Single(x=>((string)x.Attribute("name")).Split('(')[0]==prefix);entries.Add(entry);
+                var entry=xml.Descendants("member").Single(x => ((string)x.Attribute("name")).Split('(')[0] == prefix &&
+                    (name != nameof(IOSSupport.AssignSupportToNodes) || ((string)x.Attribute("name")).StartsWith(prefix + "(System.Int32,", StringComparison.Ordinal)));
+                entries.Add(entry);
                 foreach(string tag in new[]{"summary","returns","remarks","example"})Assert.That(entry.Element(tag)?.Value,Is.Not.Null.And.Not.Empty);
                 Assert.That(entry.Element("remarks").Value,Does.Contain("When to use:").And.Contain("COM apartment"));
                 Assert.That(entry.Elements("param").Select(x=>(string)x.Attribute("name")),Is.EqualTo(method.GetParameters().Select(p=>p.Name)));
@@ -91,7 +97,7 @@ namespace StaadPro.Interop.Tests.Adapter
         {
             var n=new SupportFoundationFixture.Native();using(var w=Wrap(n))
             {
-                var pars=typeof(IOSSupport).GetMethod(name).GetParameters();
+                var pars=ReviewedMethod(typeof(IOSSupport), name).GetParameters();
                 for(int i=0;i<pars.Length;i++)
                 {
                     var args=Args(name);args[i]=pars[i].ParameterType==typeof(Guid)?(object)Guid.Empty:pars[i].ParameterType==typeof(FixedButSupportDefinition)||pars[i].ParameterType==typeof(IEnumerable<int>)?null:-1;
@@ -110,7 +116,7 @@ namespace StaadPro.Interop.Tests.Adapter
                 foreach(var p in type.GetProperties(BindingFlags.Public|BindingFlags.Instance|BindingFlags.DeclaredOnly))Assert.That(xml["P:"+type.FullName+"."+p.Name].Element("summary")?.Value,Is.Not.Null.And.Not.Empty);
                 if(type.IsEnum)foreach(string n in Enum.GetNames(type))Assert.That(xml["F:"+type.FullName+"."+n].Element("summary")?.Value,Is.Not.Null.And.Not.Empty);
             }
-            Assert.That(typeof(IOSSupport).GetMethods().Count(m=>!m.IsSpecialName),Is.EqualTo(28));
+            Assert.That(typeof(IOSSupport).GetMethods().Count(m=>!m.IsSpecialName),Is.EqualTo(30));
         }
         [Test]
         public void CountsRejectFlagsAndMalformedNumericCoercionWhileZeroIsData()
