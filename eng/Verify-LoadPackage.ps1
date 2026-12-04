@@ -346,10 +346,11 @@ try {
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 30) { throw "Expected 30 Support contracts for $owner." }
+        if ($entries.Count -ne 31) { throw "Expected 31 Support contracts for $owner." }
         $fluentAssignments = @{
             'AssignSupportToNode(StaadPro.Interop.Interfaces.ISupport,StaadPro.Interop.Entities.Node)' = 'supportInstance,node'
             'AssignSupportToNodes(StaadPro.Interop.Interfaces.ISupport,System.Collections.Generic.IEnumerable{System.Int32})' = 'supportInstance,nodeIds'
+            'AssignSupportToNodes(StaadPro.Interop.Interfaces.ISupport,System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Node})' = 'supportInstance,nodes'
         }
         foreach ($signature in $fluentAssignments.Keys) {
             $contract = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.$owner.$signature']")
@@ -371,7 +372,7 @@ try {
             $supportSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.' + $supportFixture + '.Root { Support = new PackageVerification.' + $supportFixture + '.Native() })) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($supportSnippets.Count -ne 60) { throw 'Expected 60 Support adapter XML examples.' }
+    if ($supportSnippets.Count -ne 62) { throw 'Expected 62 Support adapter XML examples.' }
     $slidingId = 'M:StaadPro.Interop.Models.Support.FixedButSupportDefinition.WithReleasedTranslation(StaadPro.Interop.Enums.GlobalAxis)'
     $slidingContract = $xml.SelectSingleNode("//member[@name='$slidingId']")
     if ($null -eq $slidingContract -or $supportGuide -notmatch 'WithReleasedTranslation') { throw 'Missing guided translation release contract or usage guide.' }
@@ -379,6 +380,13 @@ try {
         if ($null -eq $slidingContract.SelectSingleNode($tag)) { throw "Incomplete $tag for $slidingId." }
     }
     $supportSnippets += '{' + $newLine + $slidingContract.SelectSingleNode('example/code').InnerText + $newLine + '}'
+    $springId = 'M:StaadPro.Interop.Models.Support.SlotDofRestraint.Spring(System.Double)'
+    $springContract = $xml.SelectSingleNode("//member[@name='$springId']")
+    if ($null -eq $springContract -or $supportGuide -notmatch 'SlotDofRestraint') { throw 'Missing elastic restraint contract or usage guide.' }
+    foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
+        if ($null -eq $springContract.SelectSingleNode($tag)) { throw "Incomplete $tag for $springId." }
+    }
+    $supportSnippets += '{' + $newLine + $springContract.SelectSingleNode('example/code').InnerText + $newLine + '}'
     $commandSnippets = @()
     foreach ($owner in @('Adapters.Interfaces.IOSCommands', 'Adapters.Models.OSCommandsAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
@@ -645,6 +653,11 @@ public static class Program
                 ((int[])supportNative.Arguments[1][0]).SequenceEqual(new[] { 12 }) &&
                 ((int[])supportNative.Arguments[2][0]).SequenceEqual(new[] { 12, 11, 12 }),
                 "installed fluent support node and batch signatures");
+            Check(ReferenceEquals(current.AssignSupportToNodes(definition, new[] { node, new Node { Id = 19 }, node }), current) &&
+                supportNative.Calls.Count == 4 &&
+                ((int[])supportNative.Arguments[3][0]).SequenceEqual(new[] { 12, 19, 12 }), "installed node sequence assignment");
+            var spring = StaadPro.Interop.Models.Support.SlotDofRestraint.Spring(3.25);
+            Check(spring.Stiffness == 3.25 && spring.Kind == StaadPro.Interop.Models.Support.SlotDofKind.Spring, "installed elastic restraint");
         }
         PackageVerification.OutputWorkflowFixture.VerifyPlateCenterForcesTask();
         PackageVerification.OutputWorkflowFixture.VerifySinglePlateCenterTasks();

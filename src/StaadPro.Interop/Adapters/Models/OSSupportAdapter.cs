@@ -2,6 +2,7 @@ using StaadPro.Interop.Entities;
 using StaadPro.Interop.Enums;
 using StaadPro.Interop.Enums.Support;
 using System.Collections.Generic;
+using System.Linq;
 using StaadPro.Interop.Models.Support;
 using StaadPro.Interop.Interfaces;
 using StaadPro.Interop.Services.Support;
@@ -97,10 +98,39 @@ namespace StaadPro.Interop.Adapters.Models
         /// var definition = new StaadPro.Interop.Models.Support.SupportReference(4);
         /// StaadPro.Interop.Adapters.Interfaces.IOSSupport current = support.AssignSupportToNodes(definition, new[] { 11, 12 });
         /// </code></example>
-        public IOSSupport AssignSupportToNodes(ISupport supportInstance, IEnumerable<int> nodeIds)
+        public IOSSupport AssignSupportToNodes(ISupport supportInstance, IEnumerable<int> nodeIds) =>
+            AssignSupportToNodeSelection(supportInstance, nodeIds, nameof(nodeIds));
+
+        /// <summary>Assigns an existing support definition to a sequence of analytical nodes.</summary>
+        /// <param name="supportInstance">A reference to an existing definition in the current model. Its <see cref="ISupport.Id"/> must be positive.</param>
+        /// <param name="nodes">Up to 100,000 non-null nodes with positive analytical IDs. IDs are captured once in sequence order, including duplicates. Coordinates are unused.</param>
+        /// <returns>The current <see cref="IOSSupport"/> adapter after native acknowledgement or when the sequence is empty.</returns>
+        /// <remarks><para>When to use: Attach the same existing definition to several nodes in the active model. The complete selection is validated before one native assignment receives the analytical IDs. An empty selection performs no native assignment. Native zero acknowledges success. Native -1 raises an exception and may follow partial assignment.</para><para>Call on the established COM apartment using the current Support binding. Reacquire Support after refreshing the wrapper. Saving and assignment read-back are separate operations.</para></remarks>
+        /// <exception cref="ArgumentNullException">The definition reference or the node sequence is null.</exception>
+        /// <exception cref="ArgumentException">The sequence contains a null node or exceeds 100,000 entries.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The definition ID or a node ID is nonpositive.</exception>
+        /// <exception cref="InvalidOperationException">The captured binding is stale or disposed, or native assignment failed or returned an undocumented status.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Support receiver does not expose the native operation.</exception>
+        /// <example><code>
+        /// var definition = new StaadPro.Interop.Models.Support.SupportReference(4);
+        /// var nodes = new[] { new StaadPro.Interop.Entities.Node { Id = 11 }, new StaadPro.Interop.Entities.Node { Id = 12 } };
+        /// StaadPro.Interop.Adapters.Interfaces.IOSSupport current = support.AssignSupportToNodes(definition, nodes);
+        /// </code></example>
+        public IOSSupport AssignSupportToNodes(ISupport supportInstance, IEnumerable<Node> nodes)
+        {
+            if (nodes == null)
+                throw new ArgumentNullException(nameof(nodes));
+
+            return AssignSupportToNodeSelection(supportInstance,
+                nodes.Select(node => node?.Id ?? throw new ArgumentException("The selection contains a null node.", nameof(nodes))),
+                nameof(nodes));
+        }
+
+        private IOSSupport AssignSupportToNodeSelection(ISupport supportInstance, IEnumerable<int> nodeIds, string parameterName)
         {
             int supportId = ReadAssignmentSupportId(supportInstance);
-            var result = AssignSupportToNodes(supportId, nodeIds);
+            var result = service.AssignSupportToNodes(supportId, nodeIds, 100000, parameterName);
             if (!result.IsSuccessful && result.Status != SupportMutationStatus.NoOperation)
                 throw new InvalidOperationException($"OpenSTAAD rejected support {supportId} assignment to {result.NodeIds.Count} nodes (status {result.NativeReturnCode}).");
             return this;

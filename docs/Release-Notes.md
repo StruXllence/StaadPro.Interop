@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261204.1 - 4 December 2026
+
+`AssignSupportToNodes(ISupport, IEnumerable<Node>)` extracts the analytical IDs and assigns the existing support in one native call. `SlotDofRestraint.Spring` creates an elastic restraint from finite positive stiffness. [Support assignment and restraint examples](Support-Foundations.md#assign-a-support-definition-to-one-node).
+
 ## 1.0.0-preview.20261204 - 4 December 2026
 
 `AssignSupportToNode` accepts a `Node` and uses its analytical ID. `AssignSupportToNodes` accepts an `ISupport` reference and an ordered sequence of IDs. Both return the adapter after native acknowledgement. The batch overload uses one native call and leaves an empty sequence as a no-op. [Support assignment examples](Support-Foundations.md#assign-a-support-definition-to-one-node).

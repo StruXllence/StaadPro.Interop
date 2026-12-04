@@ -22,12 +22,17 @@ namespace StaadPro.Interop.Services.Support
         private static SupportQueryResult<T> Q<T>(string op,T data=default,SupportQueryStatus status=SupportQueryStatus.Success,object raw=null,int? node=null,int? support=null,string diagnostic=null)=>
             new SupportQueryResult<T>(op,status,data,node,support,raw,diagnostic);
         private static int Maximum(int maximumResults){if(maximumResults<1||maximumResults>100000)throw new ArgumentOutOfRangeException(nameof(maximumResults));return maximumResults;}
-        private static int[] Nodes(IEnumerable<int> nodeIds,int maximumResults)
+        private static int[] Nodes(IEnumerable<int> nodeIds, int maximumResults, string parameterName = "nodeIds")
         {
-            if(nodeIds==null)throw new ArgumentNullException(nameof(nodeIds));Maximum(maximumResults);
-            int[] copy=nodeIds.Take(maximumResults+1).ToArray();
-            if(copy.Length>maximumResults)throw new ArgumentException("Selection exceeds maximumResults.",nameof(nodeIds));
-            if(copy.Any(x=>x<=0))throw new ArgumentOutOfRangeException(nameof(nodeIds));return copy;
+            if (nodeIds == null)
+                throw new ArgumentNullException(parameterName);
+            Maximum(maximumResults);
+            int[] copy = nodeIds.Take(maximumResults + 1).ToArray();
+            if (copy.Length > maximumResults)
+                throw new ArgumentException("Selection exceeds maximumResults.", parameterName);
+            if (copy.Any(id => id <= 0))
+                throw new ArgumentOutOfRangeException(parameterName);
+            return copy;
         }
         private static int[] IdBuffer(int count)=>Enumerable.Repeat(int.MinValue,count).ToArray();
         private static int[] NodeArray(object buffer,int count,string op)
@@ -144,9 +149,10 @@ namespace StaadPro.Interop.Services.Support
             if(id<=0)throw new InvalidOperationException(op+" did not return a qualified positive support reference.");
             return new SupportMutationResult(op,SupportMutationStatus.Succeeded,raw,id);
         }
-        internal SupportMutationResult AssignSupportToNodes(int supportId,IEnumerable<int> nodeIds,int maximumResults)
+        internal SupportMutationResult AssignSupportToNodes(int supportId, IEnumerable<int> nodeIds, int maximumResults, string parameterName = "nodeIds")
         {
-            Positive(supportId,nameof(supportId));int[] ids=Nodes(nodeIds,maximumResults);
+            Positive(supportId, nameof(supportId));
+            int[] ids = Nodes(nodeIds, maximumResults, parameterName);
             return Run(p=>{const string op="AssignSupportToNode";
                 if(ids.Length==0)return new SupportMutationResult(op,SupportMutationStatus.NoOperation,supportId:supportId,nodes:ids);
                 object input=(int[])ids.Clone();object raw=p.AssignSupportToNode(input,supportId);

@@ -1,6 +1,6 @@
 # Support discovery, foundation observations and explicit mutations
 
-**Current checkpoint:** Support exposes 30 managed operations covering 27/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts and remaining gates](Commands-and-Support.md). The nineteen-route increment below remains its historical record.
+**Current checkpoint:** Support exposes 31 managed operations covering 27/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts and remaining gates](Commands-and-Support.md). The nineteen-route increment below remains its historical record.
 
 **Updated:** 26 October 2026
 
@@ -36,6 +36,16 @@ var node = new StaadPro.Interop.Entities.Node { Id = 11 };
 var current = wrapper.Support.AssignSupportToNode(definition, node);
 current.AssignSupportToNodes(definition, new[] { 12, 13, 15 });
 ~~~
+
+The `IEnumerable<Node>` overload captures each node's analytical ID once. It preserves sequence order and duplicates, validates the complete selection, and submits one native array. For a collection of IDs, call the `IEnumerable<int>` overload. Both return the current adapter when an empty selection requires no assignment.
+
+~~~csharp
+var existing = new StaadPro.Interop.Models.Support.SupportReference(4);
+var selection = new[] { new StaadPro.Interop.Entities.Node { Id = 11 }, new StaadPro.Interop.Entities.Node { Id = 12 } };
+wrapper.Support.AssignSupportToNodes(existing, selection);
+~~~
+
+`SlotDofRestraint.Spring(2500.0)` creates a managed elastic restraint value for one degree of freedom. Use finite positive stiffness in the units required for the selected degree. The factory keeps the input number as supplied. It can be called without a wrapper or live STAAD.Pro session.
 
 Native status 0 returns the current adapter. Native -1 raises `InvalidOperationException` and can follow partial assignment. Use `AssignSupportToNodes(int, IEnumerable<int>, int)` when the caller needs a structured receipt. Saving and assignment read-back are separate operations.
 

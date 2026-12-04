@@ -155,7 +155,7 @@ namespace StaadPro.Interop.Tests.Adapter
                 var support = wrapper.Support;
                 var definition = new SupportReference(4);
                 Assert.That(support.AssignSupportToNodes(definition, Array.Empty<int>()), Is.SameAs(support));
-                Assert.That(Assert.Throws<ArgumentNullException>(() => support.AssignSupportToNodes(definition, null)).ParamName, Is.EqualTo("nodeIds"));
+                Assert.That(Assert.Throws<ArgumentNullException>(() => support.AssignSupportToNodes(definition, (IEnumerable<int>)null)).ParamName, Is.EqualTo("nodeIds"));
                 Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => support.AssignSupportToNodes(definition, new[] { 18, 11, 0 })).ParamName,
                     Is.EqualTo("nodeIds"));
                 Assert.That(Assert.Throws<ArgumentException>(() => support.AssignSupportToNodes(definition, Enumerable.Repeat(11, 100001))).ParamName,
@@ -194,6 +194,63 @@ namespace StaadPro.Interop.Tests.Adapter
 
                 Assert.Throws<InvalidOperationException>(() =>
                     support.AssignSupportToNodes(new SupportReference(4), new[] { 18, 11 }));
+                Assert.That(native.Calls, Is.EqualTo(new[] { AssignmentOperation }));
+            }
+        }
+
+        [Test]
+        public void NodeSequenceCapturesIdAtEachYieldAndDispatchesOneOrderedPacket()
+        {
+            int iterations = 0;
+            IEnumerable<Node> Nodes()
+            {
+                iterations++;
+                var first = new Node(18, double.NaN, 0, 0);
+                yield return first;
+                first.Id = 99;
+                yield return new Node { Id = 11 };
+                yield return new Node { Id = 18 };
+            }
+
+            var native = new SupportFoundationFixture.Native();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                var support = wrapper.Support;
+                Assert.That(support.AssignSupportToNodes(new SupportReference(4), Nodes()), Is.SameAs(support));
+                Assert.That(iterations, Is.EqualTo(1));
+                Assert.That(native.Calls, Is.EqualTo(new[] { AssignmentOperation }));
+                Assert.That(native.Arguments.Single(), Is.EqualTo(new object[] { new[] { 18, 11, 18 }, 4 }));
+            }
+        }
+
+        [Test]
+        public void NodeSequenceValidatesElementsBeforeNativeMutation()
+        {
+            var native = new SupportFoundationFixture.Native();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                var support = wrapper.Support;
+                var definition = new SupportReference(4);
+                Assert.That(support.AssignSupportToNodes(definition, Array.Empty<Node>()), Is.SameAs(support));
+                Assert.That(Assert.Throws<ArgumentNullException>(() => support.AssignSupportToNodes(definition, (IEnumerable<Node>)null)).ParamName, Is.EqualTo("nodes"));
+                Assert.That(Assert.Throws<ArgumentException>(() =>
+                    support.AssignSupportToNodes(definition, new[] { new Node { Id = 11 }, null })).ParamName, Is.EqualTo("nodes"));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    support.AssignSupportToNodes(definition, new[] { new Node() })).ParamName, Is.EqualTo("nodes"));
+                Assert.That(native.Calls, Is.Empty);
+            }
+        }
+
+        [Test]
+        public void NodeSequencePropagatesNativeRejectionAfterOneInvocation()
+        {
+            var native = new SupportFoundationFixture.Native();
+            native.Returns[AssignmentOperation] = new Queue<object>(new object[] { -1 });
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                var failure = Assert.Throws<InvalidOperationException>(() =>
+                    wrapper.Support.AssignSupportToNodes(new SupportReference(4), new[] { new Node { Id = 11 } }));
+                Assert.That(failure.Message, Does.Contain("status -1"));
                 Assert.That(native.Calls, Is.EqualTo(new[] { AssignmentOperation }));
             }
         }

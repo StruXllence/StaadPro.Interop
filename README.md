@@ -42,11 +42,11 @@ Use `GetBeamsWithinRadius(...)`, `GetBoundingBox(...)` and `IsConnectedToBeam(..
 
 Runtime requires **Windows, .NET Framework 4.8.1 (net481), and a licensed STAAD.Pro installation** exposing the APIs used by your application. The .NET SDK used to build the project is separate from the application's target framework.
 
-The latest locally prepared preview is **1.0.0-preview.20261204**. Check [NuGet](https://www.nuget.org/packages/StaadPro.Interop) for versions already published; the current prepared archive is available for manual upload. Follow [installation instructions](docs/Installation.md) for local-feed and exact public-version commands. No Bentley binaries are bundled.
+The latest locally prepared preview is **1.0.0-preview.20261204.1**. Check [NuGet](https://www.nuget.org/packages/StaadPro.Interop) for versions already published; the current prepared archive is available for manual upload. Follow [installation instructions](docs/Installation.md) for local-feed and exact public-version commands. No Bentley binaries are bundled.
 
-## Latest preview — 1.0.0-preview.20261204
+## Latest preview — 1.0.0-preview.20261204.1
 
-`AssignSupportToNode` accepts a `Node` and uses its analytical ID. `AssignSupportToNodes` accepts an `ISupport` reference and an ordered sequence of IDs. Both return the adapter after native acknowledgement. The batch overload uses one native call and leaves an empty sequence as a no-op. [Support assignment examples](docs/Support-Foundations.md#assign-a-support-definition-to-one-node).
+`AssignSupportToNodes(ISupport, IEnumerable<Node>)` extracts the analytical IDs and assigns the existing support in one native call. `SlotDofRestraint.Spring` creates an elastic restraint from finite positive stiffness. [Support assignment and restraint examples](docs/Support-Foundations.md#assign-a-support-definition-to-one-node).
 
 ## Quick start: read an open model
 

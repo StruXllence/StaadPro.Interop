@@ -66,6 +66,24 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// </code></example>
         IOSSupport AssignSupportToNodes(ISupport supportInstance, IEnumerable<int> nodeIds);
 
+        /// <summary>Assigns an existing support definition to a sequence of analytical nodes.</summary>
+        /// <param name="supportInstance">A reference to an existing definition in the current model. Its <see cref="ISupport.Id"/> must be positive.</param>
+        /// <param name="nodes">Up to 100,000 non-null nodes with positive analytical IDs. IDs are captured once in sequence order, including duplicates. Coordinates are unused.</param>
+        /// <returns>The current <see cref="IOSSupport"/> adapter after native acknowledgement or when the sequence is empty.</returns>
+        /// <remarks><para>When to use: Attach the same existing definition to several nodes in the active model. The complete selection is validated before one native assignment receives the analytical IDs. An empty selection performs no native assignment. Native zero acknowledges success. Native -1 raises an exception and may follow partial assignment.</para><para>Call on the established COM apartment using the current Support binding. Reacquire Support after refreshing the wrapper. Saving and assignment read-back are separate operations.</para></remarks>
+        /// <exception cref="ArgumentNullException">The definition reference or the node sequence is null.</exception>
+        /// <exception cref="ArgumentException">The sequence contains a null node or exceeds 100,000 entries.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The definition ID or a node ID is nonpositive.</exception>
+        /// <exception cref="InvalidOperationException">The captured binding is stale or disposed, or native assignment failed or returned an undocumented status.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Support receiver does not expose the native operation.</exception>
+        /// <example><code>
+        /// var definition = new StaadPro.Interop.Models.Support.SupportReference(4);
+        /// var nodes = new[] { new StaadPro.Interop.Entities.Node { Id = 11 }, new StaadPro.Interop.Entities.Node { Id = 12 } };
+        /// StaadPro.Interop.Adapters.Interfaces.IOSSupport current = support.AssignSupportToNodes(definition, nodes);
+        /// </code></example>
+        IOSSupport AssignSupportToNodes(ISupport supportInstance, IEnumerable<Node> nodes);
+
         /// <summary>Counts analytical nodes with assigned supports.</summary>
         /// <returns>A qualified status/data result with owned payload and requested identity. Inspect IsSuccessful before Data; unsuccessful access throws. Counts, native type codes and Boolean flags are decoded independently.</returns>
         /// <remarks><para>When to use: This is the supported-node count used by GetSupportedNodeIds, not the number of distinct support definitions or any contiguous ID range. Zero is valid data. Exact nonnegative integral returns are required; Boolean success is never treated as count one. No node geometry is hydrated.</para><para>Reviewed declarations and non-example contracts match across STAAD.Pro 2024–2026; a shared internal service supplies these common routes. Calls run synchronously on the caller’s established COM apartment under the Support gate. Captured binding identity is checked before and after work; reacquire wrapper.Support after refresh. Other adapters, raw access and external edits are not excluded by this gate. Native units and signs are retained without conversion. No automatic analysis, save, rollback or retry occurs; partial native effects can precede a mutation failure or post-call lifetime exception. Managed tests do not certify live marshaling, result freshness or engineering behavior.</para></remarks>
