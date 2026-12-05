@@ -118,6 +118,24 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// </code></example>
         HashSet<ISupport> GetAllElasticMatSupports(IEnumerable<Node> allNodes, IEnumerable<int> emSupportIds);
 
+        /// <summary>Reads the requested elastic mat definitions and hydrates their assigned nodes from the current model.</summary>
+        /// <param name="geometry">Current Geometry adapter from this Support adapter's wrapper. Both bindings must belong to the same active model.</param>
+        /// <param name="emSupportIds">Positive elastic mat definition IDs, up to 100,000 input entries. Repeated IDs are queried once.</param>
+        /// <returns>One <see cref="ElasticMatSupportSnapshot"/> per distinct requested definition. Each snapshot includes the full native assignment ID list and detached nodes in the same order. An empty ID sequence returns an empty set without native calls.</returns>
+        /// <remarks><para>Use this overload when you have the definition IDs and need the current global node coordinates. Each distinct assigned node is read once per call and shared across matching results. Coordinates and moduli retain native model units.</para><para>Runs synchronously on the caller's established COM apartment. Verifies both bindings and qualifies detail, assignment count and each written coordinate. A failed or inconsistent observation throws before any set is returned. External edits may occur between observations. Reacquire Geometry and Support after refresh.</para></remarks>
+        /// <exception cref="ArgumentNullException">Either input is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A support definition ID is nonpositive.</exception>
+        /// <exception cref="ArgumentException">Geometry belongs to another wrapper, or the ID sequence exceeds the managed selection limit.</exception>
+        /// <exception cref="InvalidOperationException">A binding is stale or disposed, a native read is rejected or malformed, a coordinate is unwritten or nonfinite, or a definition changes during its read.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">An acquired binding does not expose the required native operation.</exception>
+        /// <example><code>
+        /// var mats = support.GetAllElasticMatSupports(wrapper.Geometry, new[] { 4 });
+        /// foreach (var mat in mats)
+        ///     System.Console.WriteLine(mat.Id);
+        /// </code></example>
+        HashSet<ISupport> GetAllElasticMatSupports(IOSGeometry geometry, IEnumerable<int> emSupportIds);
+
         /// <summary>Counts analytical nodes with assigned supports.</summary>
         /// <returns>A qualified status/data result with owned payload and requested identity. Inspect IsSuccessful before Data; unsuccessful access throws. Counts, native type codes and Boolean flags are decoded independently.</returns>
         /// <remarks><para>When to use: This is the supported-node count used by GetSupportedNodeIds, not the number of distinct support definitions or any contiguous ID range. Zero is valid data. Exact nonnegative integral returns are required; Boolean success is never treated as count one. No node geometry is hydrated.</para><para>Reviewed declarations and non-example contracts match across STAAD.Pro 2024–2026; a shared internal service supplies these common routes. Calls run synchronously on the caller’s established COM apartment under the Support gate. Captured binding identity is checked before and after work; reacquire wrapper.Support after refresh. Other adapters, raw access and external edits are not excluded by this gate. Native units and signs are retained without conversion. No automatic analysis, save, rollback or retry occurs; partial native effects can precede a mutation failure or post-call lifetime exception. Managed tests do not certify live marshaling, result freshness or engineering behavior.</para></remarks>

@@ -9,8 +9,24 @@ namespace PackageVerification
     {
         public sealed class Root
         {
-            public object Support {get;set;}public object Geometry=>null;public object Load=>null;public int Major=26;
+            public object Support {get;set;}public object Geometry {get;set;}public object Load=>null;public int Major=26;
             public object GetApplicationVersion(ref object major,ref object update,ref object revision,ref object build){major=Major;update=0;revision=0;build=340;return Major+".0.0.340";}
+        }
+        public sealed class NodeGeometry
+        {
+            public readonly List<int> Calls = new List<int>();
+            public int? UnwrittenNode;
+            public Action<int> OnCall;
+
+            public void GetNodeCoordinates(int id, ref object x, ref object y, ref object z)
+            {
+                Calls.Add(id);
+                OnCall?.Invoke(id);
+                x = id + 0.25;
+                y = -id * 0.5;
+                if (id != UnwrittenNode)
+                    z = 0d;
+            }
         }
         public class Native
         {

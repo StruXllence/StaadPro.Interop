@@ -51,6 +51,71 @@ namespace StaadPro.Interop.Tests.Adapter
         }
 
         [Test]
+        public void HydratesDistinctAssignedNodesOnceAndKeepsNativeOrder()
+        {
+            var geometry = new SupportFoundationFixture.NodeGeometry();
+            var root = new SupportFoundationFixture.Root { Support = new SupportFoundationFixture.Native(), Geometry = geometry };
+            using (var wrapper = new OpenStaadWrapper(root))
+            {
+                var mats = wrapper.Support.GetAllElasticMatSupports(wrapper.Geometry, new[] { 7, 4, 7 })
+                    .Cast<ElasticMatSupportSnapshot>().ToDictionary(mat => mat.Id);
+                Assert.That(mats.Keys, Is.EquivalentTo(new[] { 4, 7 }));
+                Assert.That(geometry.Calls, Is.EqualTo(new[] { 11, 12 }));
+                Assert.That(mats[4].AssignedNodeIds, Is.EqualTo(new[] { 11, 12 }));
+                Assert.That(mats[4].AssignedNodes.Select(node => node.X), Is.EqualTo(new[] { 11.25, 12.25 }));
+                Assert.That(mats[4].AssignedNodes.Select(node => node.Z), Is.EqualTo(new[] { 0d, 0d }));
+                Assert.That(mats[4].AssignedNodes[0], Is.SameAs(mats[7].AssignedNodes[0]));
+            }
+        }
+
+        [Test]
+        public void RejectsForeignOrReplacedGeometryAndMakesNoNativeCallsForEmptyIds()
+        {
+            var support = new SupportFoundationFixture.Native();
+            var geometry = new SupportFoundationFixture.NodeGeometry();
+            var root = new SupportFoundationFixture.Root { Support = support, Geometry = geometry };
+            using (var wrapper = new OpenStaadWrapper(root))
+            using (var foreign = new OpenStaadWrapper(root))
+            {
+                Assert.Throws<ArgumentException>(() => wrapper.Support.GetAllElasticMatSupports(foreign.Geometry, new[] { 4 }));
+                Assert.That(wrapper.Support.GetAllElasticMatSupports(wrapper.Geometry, Array.Empty<int>()), Is.Empty);
+                var stale = wrapper.Geometry;
+                wrapper.RefreshComObjects();
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetAllElasticMatSupports(stale, new[] { 4 }));
+                Assert.That(support.Calls, Is.Empty);
+                Assert.That(geometry.Calls, Is.Empty);
+            }
+        }
+
+        [Test]
+        public void RejectsUnwrittenCoordinatesWithoutReturningPartialResults()
+        {
+            var support = new SupportFoundationFixture.Native();
+            var geometry = new SupportFoundationFixture.NodeGeometry { UnwrittenNode = 12 };
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = support, Geometry = geometry }))
+            {
+                var error = Assert.Throws<InvalidOperationException>(() =>
+                    wrapper.Support.GetAllElasticMatSupports(wrapper.Geometry, new[] { 4, 7 }));
+                Assert.That(error.Message, Does.Contain("GetNodeCoordinates Z"));
+                Assert.That(geometry.Calls, Is.EqualTo(new[] { 11, 12 }));
+                Assert.That(support.Calls.Count(call => call == "GetElasticMatAssignmentList"), Is.EqualTo(1));
+            }
+        }
+
+        [Test]
+        public void DetectsRebindingDuringNativeCoordinateHydration()
+        {
+            var geometry = new SupportFoundationFixture.NodeGeometry();
+            var root = new SupportFoundationFixture.Root { Support = new SupportFoundationFixture.Native(), Geometry = geometry };
+            using (var wrapper = new OpenStaadWrapper(root))
+            {
+                geometry.OnCall = _ => wrapper.RefreshComObjects();
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetAllElasticMatSupports(wrapper.Geometry, new[] { 4 }));
+                Assert.That(geometry.Calls, Is.EqualTo(new[] { 11 }));
+            }
+        }
+
+        [Test]
         public void NativeRejectionIdentifiesTheDefinitionAndStops()
         {
             var native = new SupportFoundationFixture.Native();

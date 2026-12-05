@@ -1,6 +1,6 @@
 # Support discovery, foundation observations and explicit mutations
 
-**Current checkpoint:** Support exposes 33 managed operations covering 28/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts and remaining gates](Commands-and-Support.md). The nineteen-route increment below remains its historical record.
+**Current checkpoint:** Support exposes 34 managed operations covering 28/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts and remaining gates](Commands-and-Support.md). The nineteen-route increment below remains its historical record.
 
 **Updated:** 26 October 2026
 
@@ -76,6 +76,8 @@ foreach (var item in wrapper.Support.GetAllElasticMatSupports(nodes, new[] { 4 }
 ~~~
 
 The method checks each definition before and after reading its assignments. A rejected or changed definition raises an exception and the method returns no partial set. Moduli retain their native units. [Bentley elastic mat API overview](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v20/en/GUID-D8CD330B-DA6F-4063-9546-BC9A31D3410A.html).
+
+Pass `wrapper.Geometry` in place of the supplied node collection when you need the active model coordinates. This overload reads each distinct node once, preserves native assignment order and reports an error if any assigned node has incomplete coordinates. Reacquire both adapters after refresh.
 
 ## Implemented contracts
 

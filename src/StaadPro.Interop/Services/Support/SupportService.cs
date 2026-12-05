@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using StaadPro.Interop.Adapters.Interfaces;
 using StaadPro.Interop.Entities;
 using StaadPro.Interop.Enums;
 using StaadPro.Interop.Interfaces;
@@ -118,15 +119,15 @@ namespace StaadPro.Interop.Services.Support
         internal SupportQueryResult<IReadOnlyList<int>> GetElasticFootingAssignedNodeIds(int supportId, int maximumResults) =>
             Assignments(supportId, maximumResults, false);
 
+        private const int MaximumElasticMatSelection = 100000;
+
         internal HashSet<ISupport> GetAllElasticMatSupports(IEnumerable<Node> allNodes, IEnumerable<int> emSupportIds)
         {
             if (allNodes == null)
                 throw new ArgumentNullException(nameof(allNodes));
-            const int maximum = 100000;
-            int[] supportIds = Nodes(emSupportIds, maximum, nameof(emSupportIds)).Distinct().ToArray();
-            var snapshots = new HashSet<ISupport>();
+            int[] supportIds = Nodes(emSupportIds, MaximumElasticMatSelection, nameof(emSupportIds)).Distinct().ToArray();
             if (supportIds.Length == 0)
-                return snapshots;
+                return new HashSet<ISupport>();
 
             var nodesById = new Dictionary<int, Node>();
             foreach (Node node in allNodes)
@@ -136,22 +137,72 @@ namespace StaadPro.Interop.Services.Support
                     nodesById.Add(id, node);
             }
 
-            return Run<HashSet<ISupport>>(receiver =>
-            {
-                foreach (int id in supportIds)
-                {
-                    var assignments = ReadAssignments((object)receiver, id, maximum, true, out var definition);
-                    if (!assignments.IsSuccessful)
-                        throw new InvalidOperationException($"OpenSTAAD could not qualify elastic mat {id}: {assignments.Status}.");
+            return Run(receiver => ReadElasticMatSnapshots((object)receiver, supportIds,
+                nodeId => nodesById.TryGetValue(nodeId, out var node) ? node : null));
+        }
 
-                    var matched = new List<Node>();
-                    foreach (int nodeId in assignments.Data)
-                        if (nodesById.TryGetValue(nodeId, out var node))
-                            matched.Add(node);
-                    snapshots.Add(new ElasticMatSupportSnapshot(definition, assignments.Data, matched.ToArray()));
+        internal HashSet<ISupport> GetAllElasticMatSupports(IOSGeometry geometry, IEnumerable<int> emSupportIds)
+        {
+            if (geometry == null)
+                throw new ArgumentNullException(nameof(geometry));
+            if (!ReferenceEquals(geometry.Wrapper, wrapper))
+                throw new ArgumentException("Use the Geometry adapter from this Support adapter's wrapper.", nameof(geometry));
+
+            int[] supportIds = Nodes(emSupportIds, MaximumElasticMatSelection, nameof(emSupportIds)).Distinct().ToArray();
+            object geometryBinding = geometry.ComObject;
+            CheckBindings();
+            if (supportIds.Length == 0)
+                return new HashSet<ISupport>();
+
+            var nodesById = new Dictionary<int, Node>();
+            return Run(receiver => ReadElasticMatSnapshots((object)receiver, supportIds, ReadNode, CheckBindings));
+
+            void CheckBindings()
+            {
+                Binding();
+                if (geometryBinding == null || !ReferenceEquals(geometry, wrapper.Geometry) ||
+                    !ReferenceEquals(geometryBinding, (object)wrapper.RawGeometry))
+                    throw new InvalidOperationException("The Geometry binding is disposed or replaced. Reacquire wrapper.Geometry.");
+            }
+
+            Node ReadNode(int nodeId)
+            {
+                if (nodesById.TryGetValue(nodeId, out var cached))
+                    return cached;
+
+                CheckBindings();
+                object x = double.NaN, y = double.NaN, z = double.NaN;
+                ((dynamic)geometryBinding).GetNodeCoordinates(nodeId, ref x, ref y, ref z);
+                CheckBindings();
+                var node = new Node(nodeId,
+                    Number(x, "GetNodeCoordinates X"), Number(y, "GetNodeCoordinates Y"), Number(z, "GetNodeCoordinates Z"));
+                nodesById.Add(nodeId, node);
+                return node;
+            }
+        }
+
+        private static HashSet<ISupport> ReadElasticMatSnapshots(object receiver, int[] supportIds, Func<int, Node> readNode,
+            Action checkBindings = null)
+        {
+            var snapshots = new HashSet<ISupport>();
+            foreach (int id in supportIds)
+            {
+                checkBindings?.Invoke();
+                var assignments = ReadAssignments(receiver, id, MaximumElasticMatSelection, true, out var definition);
+                checkBindings?.Invoke();
+                if (!assignments.IsSuccessful)
+                    throw new InvalidOperationException($"OpenSTAAD could not qualify elastic mat {id}: {assignments.Status}.");
+
+                var matched = new List<Node>();
+                foreach (int nodeId in assignments.Data)
+                {
+                    Node node = readNode(nodeId);
+                    if (node != null)
+                        matched.Add(node);
                 }
-                return snapshots;
-            });
+                snapshots.Add(new ElasticMatSupportSnapshot(definition, assignments.Data, matched.ToArray()));
+            }
+            return snapshots;
         }
 
         private SupportQueryResult<IReadOnlyList<int>> Assignments(int supportId, int maximumResults, bool mat)

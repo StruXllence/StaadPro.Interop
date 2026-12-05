@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261206 - 6 December 2026
+
+`GetAllElasticMatSupports(IOSGeometry, IEnumerable<int>)` reads explicit elastic mat definitions and hydrates assigned nodes through the current Geometry adapter. It retains native assignment order and reads each distinct node's coordinates once per call. [Elastic mat assignment examples](Support-Foundations.md#read-elastic-mat-definitions-with-assigned-nodes).
+
 ## 1.0.0-preview.20261205.1 - 5 December 2026
 
 `GetAllElasticMatSupports` reads explicit elastic mat definitions and resolves their assignments against supplied node objects. The snapshots retain all native node IDs, including IDs missing from the supplied collection. [Elastic mat assignment examples](Support-Foundations.md#read-elastic-mat-definitions-with-assigned-nodes).
