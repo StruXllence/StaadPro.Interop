@@ -4,7 +4,7 @@ Passed **7,137 offline tests**, including **201 View cases** and **116 additiona
 
 **Design checkpoint, 27 October 2026:** ten common methods reach five native names. See [the complete Design contract guide](Design.md). Current source validation passed 6,448 offline tests and all 70 new Commands/Support/Design XML examples. These additions are included in preview 1.0.0-preview.20261027.1.
 
-**Commands/Support checkpoint:** IOSCommands now exposes 17 analysis-command methods and IOSSupport covers 27/35 native routes. See [the 25 new contracts](Commands-and-Support.md). These configure model commands or explicit support mutations; Commands calls do not execute the solver.
+**Commands/Support checkpoint:** IOSCommands now exposes 17 analysis-command methods and IOSSupport covers 28/35 native routes. See [the 25 new contracts](Commands-and-Support.md). These configure model commands or explicit support mutations; Commands calls do not execute the solver.
 
 ## Current implementation - plate-corner workflows
 

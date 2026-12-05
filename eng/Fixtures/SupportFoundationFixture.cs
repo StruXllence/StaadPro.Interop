@@ -48,6 +48,9 @@ namespace PackageVerification
             public object CreateSupportFixed()=>R(nameof(CreateSupportFixed),CreatedId);
             public object CreateSupportPinned()=>R(nameof(CreateSupportPinned),CreatedId);
             public object CreateSupportFixedBut(object releases,object springs)=>R(nameof(CreateSupportFixedBut),CreatedId,releases,springs);
+            public object CreateElasticMat(int direction, double modulus, int print, int spring) => R(nameof(CreateElasticMat), CreatedId, direction, modulus, print, spring);
+            public object CreateElasticFooting(double length, double width, int direction, double modulus) => R(nameof(CreateElasticFooting), CreatedId, length, width, direction, modulus);
+            public object CreatePlateMat(int direction, object moduli, int print, int spring) => R(nameof(CreatePlateMat), CreatedId, direction, moduli, print, spring);
             public object AssignSupportToNode(object nodes,object support)=>R(nameof(AssignSupportToNode),0,nodes,support);
             public object RemoveSupportFromNode(object node)=>R(nameof(RemoveSupportFromNode),1,node);
             public object DeleteSupport(object support)=>R(nameof(DeleteSupport),0,support);

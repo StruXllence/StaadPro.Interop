@@ -1,6 +1,6 @@
 # Support discovery, foundation observations and explicit mutations
 
-**Current checkpoint:** Support exposes 31 managed operations covering 27/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts and remaining gates](Commands-and-Support.md). The nineteen-route increment below remains its historical record.
+**Current checkpoint:** Support exposes 32 managed operations covering 28/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts and remaining gates](Commands-and-Support.md). The nineteen-route increment below remains its historical record.
 
 **Updated:** 26 October 2026
 
@@ -11,6 +11,19 @@ Implemented **19 of 35** documented Support native routes in IOSSupport and the 
 Queries return SupportQueryResult<T>; inspect IsSuccessful before Data. Native -1, count zero, support-type zero and Boolean false have operation-specific meanings. SupportMutationResult records requested/created identity and actual native acknowledgement. Void completion has IsSuccessful=false, not fabricated success. No new public ref/out, tuple, raw VARIANT or native array is exposed.
 
 Node IDs, support item/definition IDs and discovery indices are separate. The current creation/definition APIs support positive support references; a native zero is not assumed to be a created ID. Counts never enumerate an ID range. Only GetSupportedNodeIds discovers supported analytical nodes.
+
+## Create a support definition
+
+Construct a `SupportCreation` request for a fixed, pinned, fixed-but, elastic mat, elastic footing or plate mat definition. A new request has ID zero. After `CreateSupport` acknowledges success, the same request holds a positive native reference. Assign fixed, pinned and fixed-but definitions to analytical node IDs. Use the appropriate node or plate entity family for foundation definitions. For a plate mat, provide one modulus with an explicit direction or three moduli for all directions, in native units.
+
+~~~csharp
+var request = new StaadPro.Interop.Models.Support.SupportCreation(StaadPro.Interop.Enums.SupportType.Fixed);
+wrapper.Support.CreateSupport(request).AssignSupportToNode(request, 11);
+~~~
+
+Creation can leave native changes after an exception. Check the active model before a retry if creation or binding validation failed. To create another definition, use a fresh request.
+
+`SlotBaseRestraints.GuidedPin(17, GlobalAxis.X)` returns the six ordinary restraints in FX, FY, FZ, MX, MY and MZ order. It releases the supplied translation and all three rotations, with the other two translations fixed. This is a managed value that can be prepared without a STAAD session.
 
 ## Assign a support definition to one node
 

@@ -146,6 +146,55 @@ namespace StaadPro.Interop.Adapters.Models
             return supportId;
         }
 
+        /// <summary>Creates one support definition and records its native reference on the supplied request.</summary>
+        /// <param name="supportInstance">An unused <see cref="SupportCreation"/> request for fixed, pinned, fixed-but, elastic mat, elastic footing or plate mat.</param>
+        /// <returns>The current <see cref="IOSSupport"/> adapter after qualified success. The request then exposes the created positive ID.</returns>
+        /// <remarks><para>When to use: Create a definition before assigning it to nodes or plates. Foundation properties use native model units. Plate mat creation passes a scalar modulus for one direction or three native values for all directions. Save and assignment are separate.</para><para>Runs synchronously on the calling COM apartment with captured binding checks. The adapter records the new ID after OpenSTAAD acknowledges it. Reacquire after refresh. A native change may remain after an exception, so inspect model state before retrying.</para></remarks>
+        /// <exception cref="ArgumentNullException">The request is null.</exception>
+        /// <exception cref="ArgumentException">The supplied reference does not describe a creation operation or its definition data is invalid.</exception>
+        /// <exception cref="InvalidOperationException">The request was used or is in progress, the binding is invalid, or native creation rejected the definition or supplied a malformed result.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Support binding lacks the required operation.</exception>
+        /// <example><code>
+        /// var request = new StaadPro.Interop.Models.Support.SupportCreation(StaadPro.Interop.Enums.SupportType.Fixed);
+        /// support.CreateSupport(request);
+        /// System.Console.WriteLine(request.Id);
+        /// </code></example>
+        public IOSSupport CreateSupport(ISupport supportInstance)
+        {
+            if (supportInstance == null)
+                throw new ArgumentNullException(nameof(supportInstance));
+            if (!(supportInstance is SupportCreation request))
+                throw new ArgumentException("Use a SupportCreation request to supply the definition parameters.", nameof(supportInstance));
+
+            request.BeginCreation();
+            int id = 0;
+            try
+            {
+                SupportMutationResult result = request.SupportType switch
+                {
+                    SupportType.Fixed => CreateFixedSupport(),
+                    SupportType.Pinned => CreatePinnedSupport(),
+                    SupportType.FixedBut => CreateFixedButSupport(request.FixedBut),
+                    SupportType.ElasticMat => CreateElasticMat(request.Direction.Value, request.SubgradeModulus,
+                        request.PrintInfluenceAreas, request.SpringType),
+                    SupportType.ElasticFooting => CreateElasticFooting(request.Length, request.Width,
+                        request.Direction.Value, request.SubgradeModulus),
+                    SupportType.PlateMat => service.CreatePlateMat(request),
+                    _ => throw new ArgumentOutOfRangeException(nameof(supportInstance))
+                };
+
+                if (!result.IsSuccessful || !result.SupportId.HasValue)
+                    throw new InvalidOperationException($"OpenSTAAD rejected support creation via {result.NativeFunction} (code {result.NativeReturnCode}).");
+                id = result.SupportId.Value;
+                return this;
+            }
+            finally
+            {
+                request.CompleteCreation(id);
+            }
+        }
+
         /// <summary>Counts analytical nodes with assigned supports.</summary>
         /// <returns>A qualified status/data result with owned payload and requested identity. Inspect IsSuccessful before Data; unsuccessful access throws. Counts, native type codes and Boolean flags are decoded independently.</returns>
         /// <remarks><para>When to use: This is the supported-node count used by GetSupportedNodeIds, not the number of distinct support definitions or any contiguous ID range. Zero is valid data. Exact nonnegative integral returns are required; Boolean success is never treated as count one. No node geometry is hydrated.</para><para>Reviewed declarations and non-example contracts match across STAAD.Pro 2024–2026; a shared internal service supplies these common routes. Calls run synchronously on the caller’s established COM apartment under the Support gate. Captured binding identity is checked before and after work; reacquire wrapper.Support after refresh. Other adapters, raw access and external edits are not excluded by this gate. Native units and signs are retained without conversion. No automatic analysis, save, rollback or retry occurs; partial native effects can precede a mutation failure or post-call lifetime exception. Managed tests do not certify live marshaling, result freshness or engineering behavior.</para></remarks>

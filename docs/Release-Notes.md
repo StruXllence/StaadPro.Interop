@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261205 - 5 December 2026
+
+`CreateSupport(ISupport)` creates a fixed, pinned, fixed-but or foundation definition and records its native reference for assignment. `SlotBaseRestraints.GuidedPin` creates six ordinary global restraints for one node. [Support creation and guided-pin examples](Support-Foundations.md#create-a-support-definition).
+
 ## 1.0.0-preview.20261204.1 - 4 December 2026
 
 `AssignSupportToNodes(ISupport, IEnumerable<Node>)` extracts the analytical IDs and assigns the existing support in one native call. `SlotDofRestraint.Spring` creates an elastic restraint from finite positive stiffness. [Support assignment and restraint examples](Support-Foundations.md#assign-a-support-definition-to-one-node).

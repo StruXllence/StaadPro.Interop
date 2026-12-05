@@ -1,9 +1,9 @@
 namespace StaadPro.Interop.Interfaces
 {
-    /// <summary>Identifies an existing support definition for a model assignment.</summary>
+    /// <summary>Identifies a support definition for model assignment or creation.</summary>
     public interface ISupport
     {
-        /// <summary>Gets the positive native ID of the definition in the model being edited.</summary>
+        /// <summary>Gets the positive native ID of an existing or created definition, or zero for a pending creation request.</summary>
         int Id { get; }
     }
 }

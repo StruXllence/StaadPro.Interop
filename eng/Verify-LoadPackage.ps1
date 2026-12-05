@@ -346,11 +346,12 @@ try {
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 31) { throw "Expected 31 Support contracts for $owner." }
+        if ($entries.Count -ne 32) { throw "Expected 32 Support contracts for $owner." }
         $fluentAssignments = @{
             'AssignSupportToNode(StaadPro.Interop.Interfaces.ISupport,StaadPro.Interop.Entities.Node)' = 'supportInstance,node'
             'AssignSupportToNodes(StaadPro.Interop.Interfaces.ISupport,System.Collections.Generic.IEnumerable{System.Int32})' = 'supportInstance,nodeIds'
             'AssignSupportToNodes(StaadPro.Interop.Interfaces.ISupport,System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Node})' = 'supportInstance,nodes'
+            'CreateSupport(StaadPro.Interop.Interfaces.ISupport)' = 'supportInstance'
         }
         foreach ($signature in $fluentAssignments.Keys) {
             $contract = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.$owner.$signature']")
@@ -372,7 +373,7 @@ try {
             $supportSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.' + $supportFixture + '.Root { Support = new PackageVerification.' + $supportFixture + '.Native() })) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($supportSnippets.Count -ne 62) { throw 'Expected 62 Support adapter XML examples.' }
+    if ($supportSnippets.Count -ne 64) { throw 'Expected 64 Support adapter XML examples.' }
     $slidingId = 'M:StaadPro.Interop.Models.Support.FixedButSupportDefinition.WithReleasedTranslation(StaadPro.Interop.Enums.GlobalAxis)'
     $slidingContract = $xml.SelectSingleNode("//member[@name='$slidingId']")
     if ($null -eq $slidingContract -or $supportGuide -notmatch 'WithReleasedTranslation') { throw 'Missing guided translation release contract or usage guide.' }
@@ -387,6 +388,14 @@ try {
         if ($null -eq $springContract.SelectSingleNode($tag)) { throw "Incomplete $tag for $springId." }
     }
     $supportSnippets += '{' + $newLine + $springContract.SelectSingleNode('example/code').InnerText + $newLine + '}'
+    $guidedId = 'M:StaadPro.Interop.Models.Support.SlotBaseRestraints.GuidedPin(System.Int32,StaadPro.Interop.Enums.GlobalAxis)'
+    $guidedContract = $xml.SelectSingleNode("//member[@name='$guidedId']")
+    if ($null -eq $guidedContract -or $supportGuide -notmatch 'SlotBaseRestraints') { throw 'Missing guided pin contract or usage guide.' }
+    foreach ($tag in @('summary','returns','remarks','exception','example/code')) {
+        if ($null -eq $guidedContract.SelectSingleNode($tag)) { throw "Incomplete $tag for $guidedId." }
+    }
+    if ((@($guidedContract.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'node,axis') { throw 'Unexpected guided pin parameters.' }
+    $supportSnippets += '{' + $newLine + $guidedContract.SelectSingleNode('example/code').InnerText + $newLine + '}'
     $commandSnippets = @()
     foreach ($owner in @('Adapters.Interfaces.IOSCommands', 'Adapters.Models.OSCommandsAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
@@ -658,6 +667,11 @@ public static class Program
                 ((int[])supportNative.Arguments[3][0]).SequenceEqual(new[] { 12, 19, 12 }), "installed node sequence assignment");
             var spring = StaadPro.Interop.Models.Support.SlotDofRestraint.Spring(3.25);
             Check(spring.Stiffness == 3.25 && spring.Kind == StaadPro.Interop.Models.Support.SlotDofKind.Spring, "installed elastic restraint");
+            var request = new StaadPro.Interop.Models.Support.SupportCreation(StaadPro.Interop.Enums.SupportType.Fixed);
+            Check(ReferenceEquals(wrapper.Support.CreateSupport(request), wrapper.Support) && request.Id == 4, "installed support creation");
+            var pin = StaadPro.Interop.Models.Support.SlotBaseRestraints.GuidedPin(17, StaadPro.Interop.Enums.GlobalAxis.X);
+            Check(pin.Node == 17 && pin.Degrees[0].Kind == StaadPro.Interop.Models.Support.SlotDofKind.Released &&
+                pin.Degrees[1].Kind == StaadPro.Interop.Models.Support.SlotDofKind.Fixed, "installed guided pin");
         }
         PackageVerification.OutputWorkflowFixture.VerifyPlateCenterForcesTask();
         PackageVerification.OutputWorkflowFixture.VerifySinglePlateCenterTasks();

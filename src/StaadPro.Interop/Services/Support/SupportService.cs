@@ -179,6 +179,20 @@ namespace StaadPro.Interop.Services.Support
         {FoundationInput(direction,subgradeModulus);if(!Enum.IsDefined(typeof(FoundationSpringType),springType))throw new ArgumentOutOfRangeException(nameof(springType));return Run(p=>FoundationCreation("CreateElasticMat",(object)p.CreateElasticMat((int)direction,subgradeModulus,printInfluenceAreas?1:0,(int)springType)));}
         internal SupportMutationResult CreateElasticFooting(double length,double width,FoundationSupportDirection direction,double subgradeModulus)
         {FoundationInput(direction,subgradeModulus);if(double.IsNaN(length)||double.IsInfinity(length)||length<=0)throw new ArgumentOutOfRangeException(nameof(length));if(double.IsNaN(width)||double.IsInfinity(width)||width<=0)throw new ArgumentOutOfRangeException(nameof(width));return Run(p=>FoundationCreation("CreateElasticFooting",(object)p.CreateElasticFooting(length,width,(int)direction,subgradeModulus)));}
+        internal SupportMutationResult CreatePlateMat(SupportCreation request)
+        {
+            if (request.Direction.HasValue && !Enum.IsDefined(typeof(FoundationSupportDirection), request.Direction.Value))
+                throw new ArgumentOutOfRangeException(nameof(request), "The plate mat direction is undefined.");
+            if (!Enum.IsDefined(typeof(FoundationSpringType), request.SpringType) ||
+                request.PlateModuli.Any(value => double.IsNaN(value) || double.IsInfinity(value) || value < 0))
+                throw new ArgumentException("Plate mat moduli and spring type are invalid.", nameof(request));
+
+            int direction = request.Direction.HasValue ? (int)request.Direction.Value : 6;
+            object moduli = request.Direction.HasValue ? (object)request.PlateModuli[0] : request.PlateModuli.Clone();
+            return Run(receiver => FoundationCreation("CreatePlateMat",
+                (object)receiver.CreatePlateMat(direction, moduli, request.PrintInfluenceAreas ? 1 : 0, (int)request.SpringType)));
+        }
+
         private SupportMutationResult RemoveFoundation(string op,int id,bool node,bool variantBoolean)
         {Positive(id,node?"nodeId":"supportId");return Run(p=>{object raw;switch(op){case "RemoveElasticMat":raw=p.RemoveElasticMat(id);break;case "RemoveElasticMatFromNode":raw=p.RemoveElasticMatFromNode(id);break;case "RemovePlateMat":raw=p.RemovePlateMat(id);break;case "RemoveElasticFooting":raw=p.RemoveElasticFooting(id);break;case "RemoveElasticFootingFromNode":raw=p.RemoveElasticFootingFromNode(id);break;default:throw new InvalidOperationException("Unknown foundation operation.");}return new SupportMutationResult(op,Flag(raw,op,variantBoolean)?SupportMutationStatus.Succeeded:SupportMutationStatus.NativeFailure,raw,node?(int?)null:id,node?new[]{id}:null);});}
         internal SupportMutationResult RemoveElasticMat(int supportId)=>RemoveFoundation("RemoveElasticMat",supportId,false,false);
