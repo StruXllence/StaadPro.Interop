@@ -100,6 +100,24 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// </code></example>
         IOSSupport CreateSupport(ISupport supportInstance);
 
+        /// <summary>Reads the requested elastic mat definitions and resolves their assignments from supplied node objects.</summary>
+        /// <param name="allNodes">Supplied model nodes. The first node with a matching positive ID is used. Null or unnumbered entries are ignored.</param>
+        /// <param name="emSupportIds">Positive elastic mat definition IDs, up to 100,000 input entries. Repeated IDs are queried once.</param>
+        /// <returns>A set containing one <see cref="ElasticMatSupportSnapshot"/> per requested distinct definition. An empty ID sequence returns an empty set.</returns>
+        /// <remarks><para>When to use: Supply explicit definition IDs and reuse nodes you already have. Each snapshot retains the full native assignment ID list, including IDs that do not resolve to a supplied node. A failed or inconsistent definition read throws before the method returns any snapshots.</para><para>Runs synchronously on the caller's established COM apartment using the captured Support binding. Native moduli retain model units. Detail and assigned-node count are checked again after each list read. Other model changes may occur between observations. This operation performs no Geometry lookup or model edit.</para></remarks>
+        /// <exception cref="ArgumentNullException">Either input sequence is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A support definition ID is nonpositive.</exception>
+        /// <exception cref="ArgumentException">The support ID sequence exceeds the managed selection limit.</exception>
+        /// <exception cref="InvalidOperationException">The binding is stale or disposed, a native read is rejected or malformed, the assignment limit is exceeded, or the observed definition changes during its read.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Support receiver does not expose the native operation.</exception>
+        /// <example><code>
+        /// var nodes = new[] { new StaadPro.Interop.Entities.Node { Id = 11 }, new StaadPro.Interop.Entities.Node { Id = 12 } };
+        /// foreach (var item in support.GetAllElasticMatSupports(nodes, new[] { 4 }))
+        ///     System.Console.WriteLine(item.Id);
+        /// </code></example>
+        HashSet<ISupport> GetAllElasticMatSupports(IEnumerable<Node> allNodes, IEnumerable<int> emSupportIds);
+
         /// <summary>Counts analytical nodes with assigned supports.</summary>
         /// <returns>A qualified status/data result with owned payload and requested identity. Inspect IsSuccessful before Data; unsuccessful access throws. Counts, native type codes and Boolean flags are decoded independently.</returns>
         /// <remarks><para>When to use: This is the supported-node count used by GetSupportedNodeIds, not the number of distinct support definitions or any contiguous ID range. Zero is valid data. Exact nonnegative integral returns are required; Boolean success is never treated as count one. No node geometry is hydrated.</para><para>Reviewed declarations and non-example contracts match across STAAD.Pro 2024–2026; a shared internal service supplies these common routes. Calls run synchronously on the caller’s established COM apartment under the Support gate. Captured binding identity is checked before and after work; reacquire wrapper.Support after refresh. Other adapters, raw access and external edits are not excluded by this gate. Native units and signs are retained without conversion. No automatic analysis, save, rollback or retry occurs; partial native effects can precede a mutation failure or post-call lifetime exception. Managed tests do not certify live marshaling, result freshness or engineering behavior.</para></remarks>

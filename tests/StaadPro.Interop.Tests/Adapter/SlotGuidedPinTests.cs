@@ -22,6 +22,21 @@ namespace StaadPro.Interop.Tests
         }
 
         [Test]
+        public void ReleasingOneAxisClearsItsSpringAndPreservesOtherRestraints()
+        {
+            var original = new SlotBaseRestraints(17, SlotDofRestraint.Spring(2.5), SlotDofRestraint.Fixed,
+                SlotDofRestraint.Released, SlotDofRestraint.Spring(4), SlotDofRestraint.Fixed, SlotDofRestraint.Released);
+
+            var copy = original.WithReleasedAxis(GlobalAxis.X);
+            Assert.That(copy.Node, Is.EqualTo(original.Node));
+            Assert.That(copy.Degrees[0], Is.EqualTo(SlotDofRestraint.Released));
+            Assert.That(copy.Degrees.Skip(1), Is.EqualTo(original.Degrees.Skip(1)));
+            Assert.That(original.Degrees[0].Stiffness, Is.EqualTo(2.5));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => original.WithReleasedAxis((GlobalAxis)99)).ParamName,
+                Is.EqualTo("axis"));
+        }
+
+        [Test]
         public void RejectsInvalidNodeAndAxis()
         {
             Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => SlotBaseRestraints.GuidedPin(0, GlobalAxis.X)).ParamName,

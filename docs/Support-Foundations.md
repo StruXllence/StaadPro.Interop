@@ -1,6 +1,6 @@
 # Support discovery, foundation observations and explicit mutations
 
-**Current checkpoint:** Support exposes 32 managed operations covering 28/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts and remaining gates](Commands-and-Support.md). The nineteen-route increment below remains its historical record.
+**Current checkpoint:** Support exposes 33 managed operations covering 28/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts and remaining gates](Commands-and-Support.md). The nineteen-route increment below remains its historical record.
 
 **Updated:** 26 October 2026
 
@@ -61,6 +61,21 @@ wrapper.Support.AssignSupportToNodes(existing, selection);
 `SlotDofRestraint.Spring(2500.0)` creates a managed elastic restraint value for one degree of freedom. Use finite positive stiffness in the units required for the selected degree. The factory keeps the input number as supplied. It can be called without a wrapper or live STAAD.Pro session.
 
 Native status 0 returns the current adapter. Native -1 raises `InvalidOperationException` and can follow partial assignment. Use `AssignSupportToNodes(int, IEnumerable<int>, int)` when the caller needs a structured receipt. Saving and assignment read-back are separate operations.
+
+## Read elastic mat definitions with assigned nodes
+
+Call `GetAllElasticMatSupports(allNodes, emSupportIds)` with the node objects you already hold and explicit elastic mat definition IDs. Each returned `ElasticMatSupportSnapshot` holds a qualified native definition and its full assignment ID list. `AssignedNodes` contains matches from your collection. Missing nodes can be identified from the ID list.
+
+~~~csharp
+var nodes = new[] { new StaadPro.Interop.Entities.Node { Id = 11 }, new StaadPro.Interop.Entities.Node { Id = 12 } };
+foreach (var item in wrapper.Support.GetAllElasticMatSupports(nodes, new[] { 4 }))
+{
+    var mat = (StaadPro.Interop.Models.Support.ElasticMatSupportSnapshot)item;
+    System.Console.WriteLine(mat.Definition.SubgradeModulus);
+}
+~~~
+
+The method checks each definition before and after reading its assignments. A rejected or changed definition raises an exception and the method returns no partial set. Moduli retain their native units. [Bentley elastic mat API overview](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v20/en/GUID-D8CD330B-DA6F-4063-9546-BC9A31D3410A.html).
 
 ## Implemented contracts
 

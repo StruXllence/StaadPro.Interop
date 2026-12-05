@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using StaadPro.Interop.Entities;
 using StaadPro.Interop.Enums;
+using StaadPro.Interop.Interfaces;
 using StaadPro.Interop.Enums.Support;
 using StaadPro.Interop.Models;
 using StaadPro.Interop.Models.Support;
@@ -110,29 +112,96 @@ namespace StaadPro.Interop.Services.Support
         }
         private static bool Same(ElasticMatObservation a,ElasticMatObservation b)=>a.SupportId==b.SupportId&&a.Direction==b.Direction&&a.SubgradeModulus==b.SubgradeModulus&&a.PrintInfluence==b.PrintInfluence&&a.SpringType==b.SpringType&&a.AssignedNodeCount==b.AssignedNodeCount;
         private static bool Same(ElasticFootingObservation a,ElasticFootingObservation b)=>a.SupportId==b.SupportId&&a.Length==b.Length&&a.Width==b.Width&&a.Direction==b.Direction&&a.SubgradeModulus==b.SubgradeModulus&&a.AssignedNodeCount==b.AssignedNodeCount;
-        internal SupportQueryResult<IReadOnlyList<int>> GetElasticMatAssignedNodeIds(int supportId,int maximumResults)=>Assignments(supportId,maximumResults,true);
-        internal SupportQueryResult<IReadOnlyList<int>> GetElasticFootingAssignedNodeIds(int supportId,int maximumResults)=>Assignments(supportId,maximumResults,false);
-        private SupportQueryResult<IReadOnlyList<int>> Assignments(int supportId,int maximumResults,bool mat)
+        internal SupportQueryResult<IReadOnlyList<int>> GetElasticMatAssignedNodeIds(int supportId, int maximumResults) =>
+            Assignments(supportId, maximumResults, true);
+
+        internal SupportQueryResult<IReadOnlyList<int>> GetElasticFootingAssignedNodeIds(int supportId, int maximumResults) =>
+            Assignments(supportId, maximumResults, false);
+
+        internal HashSet<ISupport> GetAllElasticMatSupports(IEnumerable<Node> allNodes, IEnumerable<int> emSupportIds)
         {
-            Positive(supportId,nameof(supportId));Maximum(maximumResults);
-            return Run(p=>{
-                string op=mat?"GetElasticMatAssignmentList":"GetElasticFootingAssignmentList";
-                var beforeMat=mat?(SupportQueryResult<ElasticMatObservation>)Mat(p,supportId):null;
-                var beforeFoot=mat?null:(SupportQueryResult<ElasticFootingObservation>)Footing(p,supportId);
-                bool ready=mat?beforeMat.IsSuccessful:beforeFoot.IsSuccessful;
-                if(!ready)return Q<IReadOnlyList<int>>(op,status:SupportQueryStatus.NativeFailure,support:supportId,diagnostic:"Foundation detail preflight failed; no assignment list was invoked.");
-                int count=mat?beforeMat.Data.AssignedNodeCount:beforeFoot.Data.AssignedNodeCount;
-                if(count>maximumResults)return Q<IReadOnlyList<int>>(op,status:SupportQueryStatus.LimitExceeded,support:supportId);
-                object ids=IdBuffer(count),raw=null;
-                if(count>0){raw=mat?(object)p.GetElasticMatAssignmentList(supportId,ref ids):(object)p.GetElasticFootingAssignmentList(supportId,ref ids);
-                    if(!Flag(raw,op,mat))return Q<IReadOnlyList<int>>(op,status:SupportQueryStatus.NativeFailure,raw:raw,support:supportId);}
-                int[] copy=NodeArray(ids,count,op);
-                bool stable;
-                if(mat){var after=(SupportQueryResult<ElasticMatObservation>)Mat(p,supportId);stable=after.IsSuccessful&&Same(beforeMat.Data,after.Data);}
-                else{var after=(SupportQueryResult<ElasticFootingObservation>)Footing(p,supportId);stable=after.IsSuccessful&&Same(beforeFoot.Data,after.Data);}
-                return stable?Q<IReadOnlyList<int>>(op,Array.AsReadOnly(copy),raw:raw,support:supportId)
-                    :Q<IReadOnlyList<int>>(op,status:SupportQueryStatus.StateChanged,raw:raw,support:supportId);
+            if (allNodes == null)
+                throw new ArgumentNullException(nameof(allNodes));
+            const int maximum = 100000;
+            int[] supportIds = Nodes(emSupportIds, maximum, nameof(emSupportIds)).Distinct().ToArray();
+            var snapshots = new HashSet<ISupport>();
+            if (supportIds.Length == 0)
+                return snapshots;
+
+            var nodesById = new Dictionary<int, Node>();
+            foreach (Node node in allNodes)
+            {
+                int id = node?.Id ?? 0;
+                if (id > 0 && !nodesById.ContainsKey(id))
+                    nodesById.Add(id, node);
+            }
+
+            return Run<HashSet<ISupport>>(receiver =>
+            {
+                foreach (int id in supportIds)
+                {
+                    var assignments = ReadAssignments((object)receiver, id, maximum, true, out var definition);
+                    if (!assignments.IsSuccessful)
+                        throw new InvalidOperationException($"OpenSTAAD could not qualify elastic mat {id}: {assignments.Status}.");
+
+                    var matched = new List<Node>();
+                    foreach (int nodeId in assignments.Data)
+                        if (nodesById.TryGetValue(nodeId, out var node))
+                            matched.Add(node);
+                    snapshots.Add(new ElasticMatSupportSnapshot(definition, assignments.Data, matched.ToArray()));
+                }
+                return snapshots;
             });
+        }
+
+        private SupportQueryResult<IReadOnlyList<int>> Assignments(int supportId, int maximumResults, bool mat)
+        {
+            Positive(supportId, nameof(supportId));
+            Maximum(maximumResults);
+            return Run(p => ReadAssignments((object)p, supportId, maximumResults, mat, out _));
+        }
+
+        private static SupportQueryResult<IReadOnlyList<int>> ReadAssignments(object binding, int supportId, int maximumResults,
+            bool mat, out ElasticMatObservation definition)
+        {
+            definition = null;
+            dynamic receiver = binding;
+            string operation = mat ? "GetElasticMatAssignmentList" : "GetElasticFootingAssignmentList";
+            var beforeMat = mat ? Mat(binding, supportId) : null;
+            var beforeFoot = mat ? null : Footing(binding, supportId);
+            bool ready = mat ? beforeMat.IsSuccessful : beforeFoot.IsSuccessful;
+            if (!ready)
+                return Q<IReadOnlyList<int>>(operation, status: SupportQueryStatus.NativeFailure, support: supportId,
+                    diagnostic: "Foundation detail preflight failed; no assignment list was invoked.");
+
+            int count = mat ? beforeMat.Data.AssignedNodeCount : beforeFoot.Data.AssignedNodeCount;
+            if (count > maximumResults)
+                return Q<IReadOnlyList<int>>(operation, status: SupportQueryStatus.LimitExceeded, support: supportId);
+
+            object ids = IdBuffer(count), raw = null;
+            if (count > 0)
+            {
+                raw = mat ? receiver.GetElasticMatAssignmentList(supportId, ref ids) : receiver.GetElasticFootingAssignmentList(supportId, ref ids);
+                if (!Flag(raw, operation, mat))
+                    return Q<IReadOnlyList<int>>(operation, status: SupportQueryStatus.NativeFailure, raw: raw, support: supportId);
+            }
+
+            int[] copy = NodeArray(ids, count, operation);
+            bool stable;
+            if (mat)
+            {
+                var after = Mat(binding, supportId);
+                stable = after.IsSuccessful && Same(beforeMat.Data, after.Data);
+                if (stable)
+                    definition = beforeMat.Data;
+            }
+            else
+            {
+                var after = Footing(binding, supportId);
+                stable = after.IsSuccessful && Same(beforeFoot.Data, after.Data);
+            }
+            return stable ? Q<IReadOnlyList<int>>(operation, Array.AsReadOnly(copy), raw: raw, support: supportId)
+                : Q<IReadOnlyList<int>>(operation, status: SupportQueryStatus.StateChanged, raw: raw, support: supportId);
         }
         internal SupportMutationResult CreateFixedSupport()=>Run(p=>Creation("CreateSupportFixed",(object)p.CreateSupportFixed()));
         internal SupportMutationResult CreatePinnedSupport()=>Run(p=>Creation("CreateSupportPinned",(object)p.CreateSupportPinned()));

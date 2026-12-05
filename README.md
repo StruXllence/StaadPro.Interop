@@ -42,11 +42,11 @@ Use `GetBeamsWithinRadius(...)`, `GetBoundingBox(...)` and `IsConnectedToBeam(..
 
 Runtime requires **Windows, .NET Framework 4.8.1 (net481), and a licensed STAAD.Pro installation** exposing the APIs used by your application. The .NET SDK used to build the project is separate from the application's target framework.
 
-The latest locally prepared preview is **1.0.0-preview.20261205**. Check [NuGet](https://www.nuget.org/packages/StaadPro.Interop) for versions already published; the current prepared archive is available for manual upload. Follow [installation instructions](docs/Installation.md) for local-feed and exact public-version commands. No Bentley binaries are bundled.
+The latest locally prepared preview is **1.0.0-preview.20261205.1**. Check [NuGet](https://www.nuget.org/packages/StaadPro.Interop) for versions already published; the current prepared archive is available for manual upload. Follow [installation instructions](docs/Installation.md) for local-feed and exact public-version commands. No Bentley binaries are bundled.
 
-## Latest preview — 1.0.0-preview.20261205
+## Latest preview — 1.0.0-preview.20261205.1
 
-`CreateSupport(ISupport)` creates a fixed, pinned, fixed-but or foundation definition and records its native reference for assignment. `SlotBaseRestraints.GuidedPin` creates six ordinary global restraints for one node. [Support creation and guided-pin examples](docs/Support-Foundations.md#create-a-support-definition).
+`GetAllElasticMatSupports` reads explicit elastic mat definitions and resolves their assignments against supplied node objects. The snapshots retain all native node IDs, including IDs missing from the supplied collection. [Elastic mat assignment examples](docs/Support-Foundations.md#read-elastic-mat-definitions-with-assigned-nodes).
 
 ## Quick start: read an open model
 

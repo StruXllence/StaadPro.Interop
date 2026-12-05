@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261205.1 - 5 December 2026
+
+`GetAllElasticMatSupports` reads explicit elastic mat definitions and resolves their assignments against supplied node objects. The snapshots retain all native node IDs, including IDs missing from the supplied collection. [Elastic mat assignment examples](Support-Foundations.md#read-elastic-mat-definitions-with-assigned-nodes).
+
 ## 1.0.0-preview.20261205 - 5 December 2026
 
 `CreateSupport(ISupport)` creates a fixed, pinned, fixed-but or foundation definition and records its native reference for assignment. `SlotBaseRestraints.GuidedPin` creates six ordinary global restraints for one node. [Support creation and guided-pin examples](Support-Foundations.md#create-a-support-definition).
