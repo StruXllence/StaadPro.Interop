@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
+using System.Text.RegularExpressions;
 using StaadPro.Interop.Enums;
 
 namespace StaadPro.Interop.Models.Support
@@ -85,6 +87,90 @@ namespace StaadPro.Interop.Models.Support
                 [block] = node + " K" + Degrees[index]
             };
             return new StaadSupportCommands(sections, support.Node);
+        }
+
+        private static readonly Regex TemplateMarker = new Regex(@"^\s*\*\s*\{\{SLOT:([A-Z_]+)\}\}\s*$", RegexOptions.CultureInvariant);
+        private static readonly Dictionary<string, string> TemplateSections = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [SupportLines] = null,
+            ["JOINT_LINES"] = null,
+            ["INCIDENCE_LINES"] = null,
+            ["PROPERTY_LINES"] = null,
+            ["CONSTANT_LINES"] = null,
+            ["TRUSS_BLOCK"] = "MEMBER TRUSS",
+            ["MULTILINEAR_BLOCK"] = "MULTILINEAR SPRINGS",
+            ["CASE_DISPLACEMENT_BLOCK"] = "SUPPORT DISPL",
+            [CompressionSpringBlock] = "SPRING COMPRESSION",
+            [TensionSpringBlock] = "SPRING TENSION"
+        };
+
+        /// <summary>Inserts placement-keyed support command fragments into a caller-supplied STAAD input template.</summary>
+        /// <param name="template">Model text with explicit whole-line markers such as * {{SLOT:SUPPORT_LINES}}. Place the support marker below the SUPPORTS header. Place block markers where the corresponding command headers belong.</param>
+        /// <param name="supports">One or more command sets to insert, in input order. Each main or auxiliary node number and each auxiliary member number can occur only once in the same category of IDs.</param>
+        /// <returns>New model text with commands at the matching markers and unused recognized markers removed. The result uses CRLF when the template contains CRLF and LF otherwise.</returns>
+        /// <remarks>Supplies the header at a populated SPRING COMPRESSION or SPRING TENSION block marker. Leaves ordinary template lines in place and inserts support lines under the caller's existing header. Requires a unique marker for every populated section. This operation works with text and performs no file or COM operations.</remarks>
+        /// <exception cref="ArgumentNullException">The template is null.</exception>
+        /// <exception cref="ArgumentException">The commands are empty, contain null entries or duplicate IDs, or mix incompatible spring and displacement sections.</exception>
+        /// <exception cref="InvalidOperationException">A marker is unknown or repeated, or a command section has no marker.</exception>
+        /// <example><code>
+        /// var spring = StaadPro.Interop.Models.Support.SlotDofRestraint.Spring(2500.5);
+        /// var support = new StaadPro.Interop.Models.Support.SlotBaseRestraints(17, spring, default, default, default, default, default);
+        /// var commands = StaadPro.Interop.Models.Support.StaadInput.BuildZeroClearanceSpring(support, StaadPro.Interop.Enums.GlobalAxis.X, compressionOnly: true);
+        /// string template = "SUPPORTS\n* {{SLOT:SUPPORT_LINES}}\n* {{SLOT:COMPRESSION_SPRING_BLOCK}}\nFINISH";
+        /// System.Console.WriteLine(StaadPro.Interop.Models.Support.StaadInput.ApplyToTemplate(template, commands));
+        /// </code></example>
+        public static string ApplyToTemplate(string template, params StaadSupportCommands[] supports)
+        {
+            if (template == null)
+                throw new ArgumentNullException(nameof(template));
+            if (supports == null || supports.Length == 0)
+                throw new ArgumentException("Supply at least one commands object.", nameof(supports));
+
+            var commands = (StaadSupportCommands[])supports.Clone();
+            var nodes = new HashSet<int>();
+            var members = new HashSet<int>();
+            foreach (var item in commands)
+            {
+                if (item == null)
+                    throw new ArgumentException("A commands object is null.", nameof(supports));
+                if (!nodes.Add(item.SupportNode) || (item.AuxiliaryNode is int node && !nodes.Add(node)) ||
+                    (item.AuxiliaryMember is int member && !members.Add(member)))
+                    throw new ArgumentException("The commands contain a repeated node or auxiliary member ID.", nameof(supports));
+            }
+
+            var sections = commands.SelectMany(item => item.Sections).ToLookup(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+            if (sections.Contains("MULTILINEAR_BLOCK") && (sections.Contains("CASE_DISPLACEMENT_BLOCK") ||
+                sections.Contains(CompressionSpringBlock) || sections.Contains(TensionSpringBlock)))
+                throw new ArgumentException("Use a separate model for multilinear spring analysis.", nameof(supports));
+
+            string[] lines = Regex.Split(template, "\r\n|\n|\r");
+            string newLine = template.Contains("\r\n") ? "\r\n" : "\n";
+            var result = new List<string>(lines.Length);
+            var used = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string line in lines)
+            {
+                Match marker = TemplateMarker.Match(line);
+                if (!marker.Success)
+                {
+                    result.Add(line);
+                    continue;
+                }
+
+                string key = marker.Groups[1].Value;
+                if (!TemplateSections.TryGetValue(key, out string header) || !used.Add(key))
+                    throw new InvalidOperationException($"Unknown or repeated support template marker {key}.");
+                if (!sections.Contains(key))
+                    continue;
+                if (header != null)
+                    result.Add(header);
+                foreach (string value in sections[key])
+                    result.AddRange(value.Split('\n'));
+            }
+
+            string[] missing = sections.Select(section => section.Key).Where(key => !used.Contains(key)).ToArray();
+            if (missing.Length != 0)
+                throw new InvalidOperationException("Missing support template markers " + string.Join(", ", missing) + ".");
+            return string.Join(newLine, result);
         }
 
         private static string FormatStiffness(double value)

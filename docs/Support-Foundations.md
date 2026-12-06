@@ -1,6 +1,6 @@
 # Support discovery, foundation observations and explicit mutations
 
-**Current checkpoint:** Support exposes 35 managed operations covering 29/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts and remaining gates](Commands-and-Support.md). The nineteen-route increment below remains its historical record.
+**Current checkpoint:** Support exposes 36 managed operations covering 29/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts and remaining gates](Commands-and-Support.md). The nineteen-route increment below remains its historical record.
 
 **Updated:** 26 October 2026
 
@@ -84,6 +84,8 @@ Pass `wrapper.Geometry` in place of the supplied node collection when you need t
 Call `GetAllNodalSupports(allNodesInModel)` when you already have the analytical nodes. The method matches the native supported-node inventory against their positive IDs, keeping the first supplied object for each ID. It groups pinned, fixed, fixed-but, enforced and enforced-but supports by the reference from `GetSupportInformationEx`.
 
 Each `NodalSupportSnapshot` has the native definition ID, caller-owned `AssignedNodes` and the corresponding `NodeInformation` records in native order. Those records preserve the six restraint states and spring constants in the native support axes and model units. An inconsistent native type or an unwritten definition reference raises an exception before the set of observations is returned.
+
+Pass `wrapper.Geometry` to `GetAllNodalSupports` when you need the coordinates from the active model. The overload reads coordinates only for the ordinary nodal support assignments and returns detached nodes. The Support and Geometry adapters must belong to the same current wrapper. Reacquire both after a refresh.
 
 ## Implemented contracts
 

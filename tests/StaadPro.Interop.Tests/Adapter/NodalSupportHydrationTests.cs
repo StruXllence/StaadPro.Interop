@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using PackageVerification;
+using StaadPro.Interop.Adapters.Interfaces;
 using StaadPro.Interop.Entities;
 using StaadPro.Interop.Enums;
 using StaadPro.Interop.Enums.Support;
@@ -48,7 +50,7 @@ namespace StaadPro.Interop.Tests.Adapter
             using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
             {
                 Assert.That(wrapper.Support.GetAllNodalSupports(new[] { null, new Node() }), Is.Empty);
-                Assert.Throws<ArgumentNullException>(() => wrapper.Support.GetAllNodalSupports(null));
+                Assert.Throws<ArgumentNullException>(() => wrapper.Support.GetAllNodalSupports((IEnumerable<Node>)null));
                 Assert.That(native.Calls, Is.Empty);
             }
         }
@@ -62,6 +64,88 @@ namespace StaadPro.Interop.Tests.Adapter
             using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
             {
                 Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetAllNodalSupports(new[] { new Node { Id = 11 } }));
+            }
+        }
+
+        [Test]
+        public void GeometryHydratesOnlyQualifiedOrdinarySupportNodesInNativeOrder()
+        {
+            var support = new SupportFoundationFixture.Native { NodeCount = 3 };
+            support.NodalTypes[12] = (int)SupportType.ElasticMat;
+            var geometry = new SupportFoundationFixture.NodeGeometry();
+            var root = new SupportFoundationFixture.Root { Support = support, Geometry = geometry };
+            using (var wrapper = new OpenStaadWrapper(root))
+            {
+                var results = wrapper.Support.GetAllNodalSupports(wrapper.Geometry);
+                var snapshot = (NodalSupportSnapshot)results.Single();
+                Assert.That(snapshot.Id, Is.EqualTo(4));
+                Assert.That(snapshot.AssignedNodes.Select(n => n.Id), Is.EqualTo(new[] { 11, 13 }));
+                Assert.That(snapshot.AssignedNodes.Select(n => n.X), Is.EqualTo(new[] { 11.25, 13.25 }));
+                Assert.That(snapshot.AssignedNodes.Select(n => n.Y), Is.EqualTo(new[] { -5.5, -6.5 }));
+                Assert.That(snapshot.NodeInformation.Select(info => info.NodeId), Is.EqualTo(new[] { 11, 13 }));
+                Assert.That(results.Single(), Is.SameAs(snapshot));
+                Assert.That(geometry.Calls, Is.EqualTo(new[] { 11, 13 }));
+            }
+        }
+
+        [Test]
+        public void GeometryOverloadRejectsNullForeignAndReplacedAdaptersBeforeNativeReads()
+        {
+            var support = new SupportFoundationFixture.Native();
+            var geometry = new SupportFoundationFixture.NodeGeometry();
+            var root = new SupportFoundationFixture.Root { Support = support, Geometry = geometry };
+            using (var wrapper = new OpenStaadWrapper(root))
+            using (var another = new OpenStaadWrapper(root))
+            {
+                var previous = wrapper.Geometry;
+                Assert.Throws<ArgumentNullException>(() => wrapper.Support.GetAllNodalSupports((IOSGeometry)null));
+                Assert.Throws<ArgumentException>(() => wrapper.Support.GetAllNodalSupports(another.Geometry));
+                wrapper.RefreshComObjects();
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetAllNodalSupports(previous));
+                Assert.That(support.Calls, Is.Empty);
+                Assert.That(geometry.Calls, Is.Empty);
+            }
+        }
+
+        [Test]
+        public void GeometryOverloadRejectsAnUnwrittenCoordinateBeforeReturningAnyResults()
+        {
+            var support = new SupportFoundationFixture.Native();
+            var geometry = new SupportFoundationFixture.NodeGeometry { UnwrittenNode = 12 };
+            var root = new SupportFoundationFixture.Root { Support = support, Geometry = geometry };
+            using (var wrapper = new OpenStaadWrapper(root))
+            {
+                var error = Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetAllNodalSupports(wrapper.Geometry));
+                Assert.That(error.Message, Does.Contain("GetNodeCoordinates Z"));
+                Assert.That(geometry.Calls, Is.EqualTo(new[] { 11, 12 }));
+            }
+        }
+
+        [Test]
+        public void GeometryOverloadDetectsRefreshDuringCoordinateLookup()
+        {
+            var support = new SupportFoundationFixture.Native();
+            var geometry = new SupportFoundationFixture.NodeGeometry();
+            var root = new SupportFoundationFixture.Root { Support = support, Geometry = geometry };
+            using (var wrapper = new OpenStaadWrapper(root))
+            {
+                geometry.OnCall = _ => wrapper.RefreshComObjects();
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetAllNodalSupports(wrapper.Geometry));
+                Assert.That(geometry.Calls, Is.EqualTo(new[] { 11 }));
+            }
+        }
+
+        [Test]
+        public void GeometryOverloadRechecksEmptySupportInventoryWithoutReadingCoordinates()
+        {
+            var support = new SupportFoundationFixture.Native { NodeCount = 0 };
+            var geometry = new SupportFoundationFixture.NodeGeometry();
+            var root = new SupportFoundationFixture.Root { Support = support, Geometry = geometry };
+            using (var wrapper = new OpenStaadWrapper(root))
+            {
+                Assert.That(wrapper.Support.GetAllNodalSupports(wrapper.Geometry), Is.Empty);
+                Assert.That(support.Calls, Is.EqualTo(new[] { "GetSupportCount", "GetSupportCount" }));
+                Assert.That(geometry.Calls, Is.Empty);
             }
         }
 

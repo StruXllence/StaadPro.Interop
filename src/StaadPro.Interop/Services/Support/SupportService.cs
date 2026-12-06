@@ -135,19 +135,36 @@ namespace StaadPro.Interop.Services.Support
             if (nodes.Count == 0)
                 return Array.Empty<ISupport>();
 
+            return ReadNodalSnapshots(nodeId => nodes[nodeId], nodes.ContainsKey);
+        }
+
+        internal IEnumerable<ISupport> GetAllNodalSupports(IOSGeometry geometry)
+        {
+            ValidateGeometryOwner(geometry);
+            object binding = geometry.ComObject;
+            return ReadNodalSnapshots(nodeId => ReadSupportNode(geometry, binding, nodeId),
+                checkGeometry: () => CheckGeometryBinding(geometry, binding));
+        }
+
+        private IEnumerable<ISupport> ReadNodalSnapshots(Func<int, Node> readNode, Predicate<int> includeNode = null,
+            Action checkGeometry = null)
+        {
             return Run<IEnumerable<ISupport>>(receiver =>
             {
+                checkGeometry?.Invoke();
                 var inventory = GetSupportedNodeIds(100000);
+                checkGeometry?.Invoke();
                 if (!inventory.IsSuccessful)
                     throw new InvalidOperationException($"OpenSTAAD could not qualify the supported-node inventory: {inventory.Status}.");
 
                 var observations = new List<(int DefinitionId, Node Node, SupportInformation Information)>();
                 foreach (int nodeId in inventory.Data.Distinct())
                 {
-                    if (!nodes.TryGetValue(nodeId, out var node))
+                    if (includeNode != null && !includeNode(nodeId))
                         continue;
 
                     var type = GetSupportType(nodeId);
+                    checkGeometry?.Invoke();
                     if (!type.IsSuccessful)
                         throw new InvalidOperationException($"OpenSTAAD could not read the support type for node {nodeId}: {type.Status}.");
                     int code = type.Data.NativeTypeCode;
@@ -158,6 +175,7 @@ namespace StaadPro.Interop.Services.Support
                     object reference = 0, reportedType = code, states = IdBuffer(6), springs = Buffer(6);
                     object reply = receiver.GetSupportInformationEx(nodeId, ref reference, ref reportedType, ref states, ref springs);
                     Binding();
+                    checkGeometry?.Invoke();
                     if (Integer(reply, operation + " type result") != code ||
                         Integer(reportedType, operation + " type output") != code)
                         throw new InvalidOperationException($"{operation} disagreed with the observed support type for node {nodeId}.");
@@ -165,7 +183,8 @@ namespace StaadPro.Interop.Services.Support
                     if (definitionId <= 0)
                         throw new InvalidOperationException($"{operation} did not report a positive definition reference for node {nodeId}.");
 
-                    observations.Add((definitionId, node, DecodeSupportInformation(nodeId, (SupportType)code, states, springs, operation)));
+                    var information = DecodeSupportInformation(nodeId, (SupportType)code, states, springs, operation);
+                    observations.Add((definitionId, readNode(nodeId), information));
                 }
 
                 var snapshots = new List<ISupport>();
@@ -210,42 +229,53 @@ namespace StaadPro.Interop.Services.Support
 
         internal HashSet<ISupport> GetAllElasticMatSupports(IOSGeometry geometry, IEnumerable<int> emSupportIds)
         {
-            if (geometry == null)
-                throw new ArgumentNullException(nameof(geometry));
-            if (!ReferenceEquals(geometry.Wrapper, wrapper))
-                throw new ArgumentException("Use the Geometry adapter from this Support adapter's wrapper.", nameof(geometry));
+            ValidateGeometryOwner(geometry);
 
             int[] supportIds = Nodes(emSupportIds, MaximumElasticMatSelection, nameof(emSupportIds)).Distinct().ToArray();
             object geometryBinding = geometry.ComObject;
-            CheckBindings();
+            CheckGeometryBinding(geometry, geometryBinding);
             if (supportIds.Length == 0)
                 return new HashSet<ISupport>();
 
             var nodesById = new Dictionary<int, Node>();
-            return Run(receiver => ReadElasticMatSnapshots((object)receiver, supportIds, ReadNode, CheckBindings));
-
-            void CheckBindings()
-            {
-                Binding();
-                if (geometryBinding == null || !ReferenceEquals(geometry, wrapper.Geometry) ||
-                    !ReferenceEquals(geometryBinding, (object)wrapper.RawGeometry))
-                    throw new InvalidOperationException("The Geometry binding is disposed or replaced. Reacquire wrapper.Geometry.");
-            }
+            return Run(receiver => ReadElasticMatSnapshots((object)receiver, supportIds, ReadNode,
+                () => CheckGeometryBinding(geometry, geometryBinding)));
 
             Node ReadNode(int nodeId)
             {
-                if (nodesById.TryGetValue(nodeId, out var cached))
-                    return cached;
-
-                CheckBindings();
-                object x = double.NaN, y = double.NaN, z = double.NaN;
-                ((dynamic)geometryBinding).GetNodeCoordinates(nodeId, ref x, ref y, ref z);
-                CheckBindings();
-                var node = new Node(nodeId,
-                    Number(x, "GetNodeCoordinates X"), Number(y, "GetNodeCoordinates Y"), Number(z, "GetNodeCoordinates Z"));
-                nodesById.Add(nodeId, node);
-                return node;
+                if (!nodesById.TryGetValue(nodeId, out var cached))
+                {
+                    cached = ReadSupportNode(geometry, geometryBinding, nodeId);
+                    nodesById.Add(nodeId, cached);
+                }
+                return cached;
             }
+        }
+
+        private void ValidateGeometryOwner(IOSGeometry geometry)
+        {
+            if (geometry == null)
+                throw new ArgumentNullException(nameof(geometry));
+            if (!ReferenceEquals(geometry.Wrapper, wrapper))
+                throw new ArgumentException("Use the Geometry adapter from this Support adapter's wrapper.", nameof(geometry));
+        }
+
+        private void CheckGeometryBinding(IOSGeometry geometry, object binding)
+        {
+            Binding();
+            if (binding == null || !ReferenceEquals(geometry, wrapper.Geometry) ||
+                !ReferenceEquals(binding, (object)wrapper.RawGeometry))
+                throw new InvalidOperationException("The Geometry binding is disposed or replaced. Reacquire wrapper.Geometry.");
+        }
+
+        private Node ReadSupportNode(IOSGeometry geometry, object binding, int nodeId)
+        {
+            CheckGeometryBinding(geometry, binding);
+            object x = double.NaN, y = double.NaN, z = double.NaN;
+            ((dynamic)binding).GetNodeCoordinates(nodeId, ref x, ref y, ref z);
+            CheckGeometryBinding(geometry, binding);
+            return new Node(nodeId,
+                Number(x, "GetNodeCoordinates X"), Number(y, "GetNodeCoordinates Y"), Number(z, "GetNodeCoordinates Z"));
         }
 
         private static HashSet<ISupport> ReadElasticMatSnapshots(object receiver, int[] supportIds, Func<int, Node> readNode,

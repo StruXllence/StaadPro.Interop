@@ -151,6 +151,25 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// </code></example>
         IEnumerable<ISupport> GetAllNodalSupports(IEnumerable<Node> allNodesInModel);
 
+        /// <summary>Reads ordinary nodal support assignments and their node coordinates from the current model.</summary>
+        /// <param name="geometry">The current Geometry adapter from this Support adapter's wrapper.</param>
+        /// <returns>An owned read-only sequence of <see cref="NodalSupportSnapshot"/> results in first-observed native definition order. Each result holds detached nodes in native supported-node order and their corresponding support observations.</returns>
+        /// <remarks><para>When to use: Pass the current Geometry adapter when you need active-model coordinates. The method reads the native supported-node inventory, then qualifies pinned, fixed, fixed-but, enforced and enforced-but definitions and their six degree observations. It reads global coordinates once per matched node. Coordinates and spring stiffnesses retain their native units. The restraint observations retain native support axes.</para><para>Runs synchronously on the caller's established COM apartment. The supported-node inventory is bounded to 100,000 entries. Malformed coordinates, native reads or replacement of an acquired binding stop the read before any results are returned. External model edits can occur between observations. Reacquire both adapters after refreshing the wrapper.</para></remarks>
+        /// <exception cref="ArgumentNullException">Geometry is null.</exception>
+        /// <exception cref="ArgumentException">Geometry belongs to another wrapper.</exception>
+        /// <exception cref="InvalidOperationException">A binding is stale or disposed, the supported-node inventory is too large, or native definition, assignment or coordinate observations are missing, malformed or inconsistent.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">An acquired binding lacks a required native operation.</exception>
+        /// <example><code>
+        /// foreach (var item in support.GetAllNodalSupports(wrapper.Geometry))
+        /// {
+        ///     var snapshot = (StaadPro.Interop.Models.Support.NodalSupportSnapshot)item;
+        ///     foreach (var node in snapshot.AssignedNodes)
+        ///         System.Console.WriteLine(node.X);
+        /// }
+        /// </code></example>
+        IEnumerable<ISupport> GetAllNodalSupports(IOSGeometry geometry);
+
         /// <summary>Counts analytical nodes with assigned supports.</summary>
         /// <returns>A qualified status/data result with owned payload and requested identity. Inspect IsSuccessful before Data; unsuccessful access throws. Counts, native type codes and Boolean flags are decoded independently.</returns>
         /// <remarks><para>When to use: This is the supported-node count used by GetSupportedNodeIds, not the number of distinct support definitions or any contiguous ID range. Zero is valid data. Exact nonnegative integral returns are required; Boolean success is never treated as count one. No node geometry is hydrated.</para><para>Reviewed declarations and non-example contracts match across STAAD.Pro 2024–2026; a shared internal service supplies these common routes. Calls run synchronously on the caller’s established COM apartment under the Support gate. Captured binding identity is checked before and after work; reacquire wrapper.Support after refresh. Other adapters, raw access and external edits are not excluded by this gate. Native units and signs are retained without conversion. No automatic analysis, save, rollback or retry occurs; partial native effects can precede a mutation failure or post-call lifetime exception. Managed tests do not certify live marshaling, result freshness or engineering behavior.</para></remarks>

@@ -61,9 +61,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261206.1
+## Latest preview — 1.0.0-preview.20261206.2
 
-`GetAllNodalSupports(IEnumerable<Node>)` matches supplied nodes against the native support inventory and groups ordinary nodal supports by their definition reference. Each group preserves its assigned nodes and the six reported restraint states and spring constants for each node. [Nodal support assignments](docs/Support-Foundations.md#read-ordinary-nodal-support-assignments).
+`GetAllNodalSupports(IOSGeometry)` resolves ordinary nodal support assignments from the active model. Each definition snapshot includes detached nodes with global coordinates and the corresponding six native restraint and spring observations. [Nodal support assignments](docs/Support-Foundations.md#read-ordinary-nodal-support-assignments).
 
 ## Detached geometry diagnostics
 
