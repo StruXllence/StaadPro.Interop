@@ -233,6 +233,22 @@ namespace StaadPro.Interop.Adapters.Models
         public HashSet<ISupport> GetAllElasticMatSupports(IOSGeometry geometry, IEnumerable<int> emSupportIds) =>
             service.GetAllElasticMatSupports(geometry, emSupportIds);
 
+        /// <summary>Groups supplied nodes by their current ordinary nodal support definition.</summary>
+        /// <param name="allNodesInModel">Available analytical nodes. The first node for each positive ID is used. Null and unnumbered entries are skipped.</param>
+        /// <returns>A detached read-only sequence of <see cref="NodalSupportSnapshot"/> results, in the order each native definition was first observed. Assigned nodes keep the caller's references in native supported-node order.</returns>
+        /// <remarks><para>Use this overload when you already hold node objects. It matches against the current supported-node inventory and reads the native definition reference and six degrees for pinned, fixed, fixed-but, enforced and enforced-but supports. Other support types are omitted. Each matched node is classified once, and each distinct ordinary definition produces one snapshot.</para><para>Runs synchronously on the caller's established COM apartment. The native inventory is bounded to 100,000 supported nodes. Coordinates are unused. The six degree observations preserve native support axes and stiffness units. External edits between observations may affect the result.</para></remarks>
+        /// <exception cref="ArgumentNullException">The supplied node sequence is null.</exception>
+        /// <exception cref="InvalidOperationException">The binding is stale or disposed, native retrieval fails, the supported-node limit is exceeded, or IDs, types or degree outputs are inconsistent or malformed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Support binding lacks a required native operation.</exception>
+        /// <example><code>
+        /// var available = new[] { new StaadPro.Interop.Entities.Node { Id = 11 }, new StaadPro.Interop.Entities.Node { Id = 12 } };
+        /// foreach (var item in support.GetAllNodalSupports(available))
+        ///     System.Console.WriteLine(item.Id);
+        /// </code></example>
+        public IEnumerable<ISupport> GetAllNodalSupports(IEnumerable<Node> allNodesInModel) =>
+            service.GetAllNodalSupports(allNodesInModel);
+
         /// <summary>Counts analytical nodes with assigned supports.</summary>
         /// <returns>A qualified status/data result with owned payload and requested identity. Inspect IsSuccessful before Data; unsuccessful access throws. Counts, native type codes and Boolean flags are decoded independently.</returns>
         /// <remarks><para>When to use: This is the supported-node count used by GetSupportedNodeIds, not the number of distinct support definitions or any contiguous ID range. Zero is valid data. Exact nonnegative integral returns are required; Boolean success is never treated as count one. No node geometry is hydrated.</para><para>Reviewed declarations and non-example contracts match across STAAD.Pro 2024–2026; a shared internal service supplies these common routes. Calls run synchronously on the caller’s established COM apartment under the Support gate. Captured binding identity is checked before and after work; reacquire wrapper.Support after refresh. Other adapters, raw access and external edits are not excluded by this gate. Native units and signs are retained without conversion. No automatic analysis, save, rollback or retry occurs; partial native effects can precede a mutation failure or post-call lifetime exception. Managed tests do not certify live marshaling, result freshness or engineering behavior.</para></remarks>

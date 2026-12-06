@@ -78,10 +78,16 @@ namespace StaadPro.Interop.Services.Support
                 if(code==0)return Q<SupportInformation>(op,status:SupportQueryStatus.NoSupport,raw:raw,node:nodeId);
                 if(code<0)throw new InvalidOperationException(op+" returned an undocumented negative type.");
                 if(code>13)return Q<SupportInformation>(op,status:SupportQueryStatus.UnsupportedNativeType,raw:raw,node:nodeId);
-                int[] r=IntegerArray(states,6,op);double[] s=FloatingArray(springs,6,op);
-                if(r.Any(v=>v < -1||v>1)||s.Any(v=>v<0))throw new InvalidOperationException(op+" returned invalid DOF states or stiffnesses.");
-                var dofs=r.Select((v,i)=>new SupportDof((SupportDofState)v,s[i])).ToArray();
-                return Q(op,new SupportInformation(nodeId,(SupportType)code,dofs[0],dofs[1],dofs[2],dofs[3],dofs[4],dofs[5]),raw:raw,node:nodeId);});
+                return Q(op,DecodeSupportInformation(nodeId,(SupportType)code,states,springs,op),raw:raw,node:nodeId);});
+        }
+        private static SupportInformation DecodeSupportInformation(int nodeId, SupportType type, object states, object springs, string operation)
+        {
+            int[] statesByDof = IntegerArray(states, 6, operation);
+            double[] stiffnessByDof = FloatingArray(springs, 6, operation);
+            if (statesByDof.Any(state => state < -1 || state > 1) || stiffnessByDof.Any(value => value < 0))
+                throw new InvalidOperationException(operation + " returned invalid DOF states or stiffnesses.");
+            var degrees = statesByDof.Select((state, i) => new SupportDof((SupportDofState)state, stiffnessByDof[i])).ToArray();
+            return new SupportInformation(nodeId, type, degrees[0], degrees[1], degrees[2], degrees[3], degrees[4], degrees[5]);
         }
         internal SupportQueryResult<SupportUniqueId> GetSupportUniqueId(int supportId)
         {
@@ -121,6 +127,73 @@ namespace StaadPro.Interop.Services.Support
 
         private const int MaximumElasticMatSelection = 100000;
 
+        internal IEnumerable<ISupport> GetAllNodalSupports(IEnumerable<Node> allNodesInModel)
+        {
+            if (allNodesInModel == null)
+                throw new ArgumentNullException(nameof(allNodesInModel));
+            var nodes = MapSuppliedNodes(allNodesInModel);
+            if (nodes.Count == 0)
+                return Array.Empty<ISupport>();
+
+            return Run<IEnumerable<ISupport>>(receiver =>
+            {
+                var inventory = GetSupportedNodeIds(100000);
+                if (!inventory.IsSuccessful)
+                    throw new InvalidOperationException($"OpenSTAAD could not qualify the supported-node inventory: {inventory.Status}.");
+
+                var observations = new List<(int DefinitionId, Node Node, SupportInformation Information)>();
+                foreach (int nodeId in inventory.Data.Distinct())
+                {
+                    if (!nodes.TryGetValue(nodeId, out var node))
+                        continue;
+
+                    var type = GetSupportType(nodeId);
+                    if (!type.IsSuccessful)
+                        throw new InvalidOperationException($"OpenSTAAD could not read the support type for node {nodeId}: {type.Status}.");
+                    int code = type.Data.NativeTypeCode;
+                    if (code < (int)SupportType.Pinned || code > (int)SupportType.EnforcedBut)
+                        continue;
+
+                    const string operation = "GetSupportInformationEx";
+                    object reference = 0, reportedType = code, states = IdBuffer(6), springs = Buffer(6);
+                    object reply = receiver.GetSupportInformationEx(nodeId, ref reference, ref reportedType, ref states, ref springs);
+                    Binding();
+                    if (Integer(reply, operation + " type result") != code ||
+                        Integer(reportedType, operation + " type output") != code)
+                        throw new InvalidOperationException($"{operation} disagreed with the observed support type for node {nodeId}.");
+                    int definitionId = Integer(reference, operation + " reference");
+                    if (definitionId <= 0)
+                        throw new InvalidOperationException($"{operation} did not report a positive definition reference for node {nodeId}.");
+
+                    observations.Add((definitionId, node, DecodeSupportInformation(nodeId, (SupportType)code, states, springs, operation)));
+                }
+
+                var snapshots = new List<ISupport>();
+                foreach (var group in observations.GroupBy(item => item.DefinitionId))
+                {
+                    var information = group.Select(item => item.Information).ToArray();
+                    SupportType type = information[0].Type;
+                    if (information.Any(item => item.Type != type))
+                        throw new InvalidOperationException($"Support definition {group.Key} was reported with conflicting types.");
+
+                    snapshots.Add(new NodalSupportSnapshot(group.Key, group.Select(item => item.Node).ToArray(), information));
+                }
+                return Array.AsReadOnly(snapshots.ToArray());
+            });
+        }
+
+        private static Dictionary<int, Node> MapSuppliedNodes(IEnumerable<Node> nodes)
+        {
+            var byId = new Dictionary<int, Node>();
+            foreach (Node node in nodes)
+            {
+                int id = node?.Id ?? 0;
+                if (id > 0 && !byId.ContainsKey(id))
+                    byId.Add(id, node);
+            }
+            return byId;
+        }
+
         internal HashSet<ISupport> GetAllElasticMatSupports(IEnumerable<Node> allNodes, IEnumerable<int> emSupportIds)
         {
             if (allNodes == null)
@@ -129,13 +202,7 @@ namespace StaadPro.Interop.Services.Support
             if (supportIds.Length == 0)
                 return new HashSet<ISupport>();
 
-            var nodesById = new Dictionary<int, Node>();
-            foreach (Node node in allNodes)
-            {
-                int id = node?.Id ?? 0;
-                if (id > 0 && !nodesById.ContainsKey(id))
-                    nodesById.Add(id, node);
-            }
+            var nodesById = MapSuppliedNodes(allNodes);
 
             return Run(receiver => ReadElasticMatSnapshots((object)receiver, supportIds,
                 nodeId => nodesById.TryGetValue(nodeId, out var node) ? node : null));

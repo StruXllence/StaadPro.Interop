@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261206.1 - 6 December 2026
+
+`GetAllNodalSupports(IEnumerable<Node>)` matches supplied nodes against the native support inventory and groups ordinary nodal supports by their definition reference. Each group preserves its assigned nodes and the six reported restraint states and spring constants for each node. [Nodal support assignments](Support-Foundations.md#read-ordinary-nodal-support-assignments).
+
 ## 1.0.0-preview.20261206 - 6 December 2026
 
 `GetAllElasticMatSupports(IOSGeometry, IEnumerable<int>)` reads explicit elastic mat definitions and hydrates assigned nodes through the current Geometry adapter. It retains native assignment order and reads each distinct node's coordinates once per call. [Elastic mat assignment examples](Support-Foundations.md#read-elastic-mat-definitions-with-assigned-nodes).

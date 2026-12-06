@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using StaadPro.Interop.Enums;
 
 namespace StaadPro.Interop.Models.Support
 {
@@ -39,6 +40,51 @@ namespace StaadPro.Interop.Models.Support
             }
             releases.AddRange(springs);
             return releases.Count == 0 ? node + " FIXED" : FormatLines(node + " FIXED BUT", releases);
+        }
+
+        /// <summary>Placement key for the ordinary support declaration below SUPPORTS.</summary>
+        public const string SupportLines = "SUPPORT_LINES";
+
+        /// <summary>Placement key for the node and degree below SPRING COMPRESSION.</summary>
+        public const string CompressionSpringBlock = "COMPRESSION_SPRING_BLOCK";
+
+        /// <summary>Placement key for the node and degree below SPRING TENSION.</summary>
+        public const string TensionSpringBlock = "TENSION_SPRING_BLOCK";
+
+        /// <summary>Builds the STAAD support and spring attribute lines for one zero-clearance translational spring.</summary>
+        /// <param name="support">Node and six ordinary global restraints. The selected translation must have a positive spring stiffness in the model's input units.</param>
+        /// <param name="axis">The global translation to make one-way.</param>
+        /// <param name="compressionOnly">True selects compression-only behavior. False selects tension-only behavior.</param>
+        /// <returns>Two placement-keyed fragments. Insert the ordinary declaration below SUPPORTS. Insert the node and selected spring degree below the appropriate SPRING COMPRESSION or SPRING TENSION header.</returns>
+        /// <remarks>Preserves all other restraints. Reuses the invariant decimal support formatter, including its line continuations. This prepares text without editing a model or writing a file. Coordinate the command with the model's analysis and spring definitions.</remarks>
+        /// <exception cref="ArgumentNullException">The support is null.</exception>
+        /// <exception cref="ArgumentException">The selected translation is not a spring.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The axis is undefined or a stiffness field exceeds the command width.</exception>
+        /// <example><code>
+        /// var k = StaadPro.Interop.Models.Support.SlotDofRestraint.Spring(2500.5);
+        /// var fixedDof = StaadPro.Interop.Models.Support.SlotDofRestraint.Fixed;
+        /// var restraint = new StaadPro.Interop.Models.Support.SlotBaseRestraints(17, fixedDof, k, fixedDof, fixedDof, fixedDof, fixedDof);
+        /// var text = StaadPro.Interop.Models.Support.StaadInput.BuildZeroClearanceSpring(restraint, StaadPro.Interop.Enums.GlobalAxis.Y, compressionOnly: true);
+        /// System.Console.WriteLine(text.Sections[StaadPro.Interop.Models.Support.StaadInput.CompressionSpringBlock]);
+        /// </code></example>
+        public static StaadSupportCommands BuildZeroClearanceSpring(SlotBaseRestraints support, GlobalAxis axis, bool compressionOnly)
+        {
+            if (support == null)
+                throw new ArgumentNullException(nameof(support));
+            if (axis != GlobalAxis.X && axis != GlobalAxis.Y && axis != GlobalAxis.Z)
+                throw new ArgumentOutOfRangeException(nameof(axis));
+            int index = (int)axis;
+            if (support.Degrees[index].Kind != SlotDofKind.Spring)
+                throw new ArgumentException("Assign a positive stiffness on the selected translation.", nameof(support));
+
+            string node = support.Node.ToString(CultureInfo.InvariantCulture);
+            string block = compressionOnly ? CompressionSpringBlock : TensionSpringBlock;
+            var sections = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                [SupportLines] = FormatLinearSupport(support),
+                [block] = node + " K" + Degrees[index]
+            };
+            return new StaadSupportCommands(sections, support.Node);
         }
 
         private static string FormatStiffness(double value)

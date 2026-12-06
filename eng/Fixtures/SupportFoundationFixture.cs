@@ -49,7 +49,24 @@ namespace PackageVerification
             }
             public object GetSupportCount()=>R(nameof(GetSupportCount),NodeCount);
             public object GetSupportNodes(ref object nodes){var r=R(nameof(GetSupportNodes),NodeCount);Fill(ref nodes,"nodes");return r;}
-            public object GetSupportType(object node)=>R(nameof(GetSupportType),TypeCode,node);
+            public readonly Dictionary<int, int> NodalTypes = new Dictionary<int, int>();
+            public readonly Dictionary<int, int> NodalDefinitions = new Dictionary<int, int>();
+            private object NodalType(object node) => NodalTypes.TryGetValue((int)node, out int code) ? code : TypeCode;
+            public object GetSupportType(object node) => R(nameof(GetSupportType), NodalType(node), node);
+            public object GetSupportInformationEx(object node, ref object reference, ref object type, ref object states, ref object springs)
+            {
+                object currentType = NodalType(node);
+                object result = R(nameof(GetSupportInformationEx), currentType, node);
+                if (WriteOutputs)
+                {
+                    int id = NodalDefinitions.TryGetValue((int)node, out int definition) ? definition : 4;
+                    reference = V("nodalReference", id);
+                    type = V("nodalTypeOutput", currentType);
+                }
+                Fill(ref states, "states");
+                Fill(ref springs, "springs");
+                return result;
+            }
             public object GetSupportInformation(object node,ref object states,ref object springs){var r=R(nameof(GetSupportInformation),TypeCode,node);Fill(ref states,"states");Fill(ref springs,"springs");return r;}
             public object GetSupportUniqueID(object support)=>R(nameof(GetSupportUniqueID),V("guid","DFE2CB8E-1B42-487F-A02C-953AC006D64A"),support);
             public object GetCountOfElasticMat()=>R(nameof(GetCountOfElasticMat),2);

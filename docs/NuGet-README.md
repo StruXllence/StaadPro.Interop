@@ -28,9 +28,9 @@ code-insiders --install-extension StruXllence.struxllence-themes
 
 After installation, run **Preferences: Color Theme** and select **StruXllence Dark** or **StruXllence Light**. See the [theme previews and icon setup](https://github.com/StruXllence/struxllence-themes). The editor theme is optional and is installed separately from the NuGet library.
 
-## Version 1.0.0-preview.20261206
+## Version 1.0.0-preview.20261206.1
 
-`GetAllElasticMatSupports(IOSGeometry, IEnumerable<int>)` reads explicit elastic mat definitions and hydrates assigned nodes through the current Geometry adapter. It retains native assignment order and reads each distinct node's coordinates once per call. [Elastic mat assignment examples](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#read-elastic-mat-definitions-with-assigned-nodes).
+`GetAllNodalSupports(IEnumerable<Node>)` matches supplied nodes against the native support inventory and groups ordinary nodal supports by their definition reference. Each group preserves its assigned nodes and the six reported restraint states and spring constants for each node. [Nodal support assignments](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#read-ordinary-nodal-support-assignments).
 
 ## 1.0.0-preview.20261129.1
 
@@ -201,7 +201,7 @@ The package does not include Bentley executables, COM binaries or a STAAD.Pro li
 After this version is available on NuGet.org:
 
 ```powershell
-dotnet add package StaadPro.Interop --version 1.0.0-preview.20261206
+dotnet add package StaadPro.Interop --version 1.0.0-preview.20261206.1
 ```
 For a .NET Framework project, the package reference is:
 
@@ -210,7 +210,7 @@ For a .NET Framework project, the package reference is:
   <TargetFramework>net481</TargetFramework>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261206" />
+  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261206.1" />
 </ItemGroup>
 ```
 Enable prerelease packages when searching in Visual Studio. The [installation guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md) covers runtime requirements, public and local feeds, and consumer setup.
@@ -305,7 +305,7 @@ See the [root guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/d
 
 ## IntelliSense and included documentation
 
-Expanded XML IntelliSense is included for **143 Geometry overloads, 171 Load overloads, 249 common Property overloads plus five optional catalog queries, 134 Output overloads, 34 Support operations, seventeen Commands methods, ten Design methods, twenty-nine Table methods, twenty-one View methods, 53 common Root operations and three optional Root operation interfaces**, on both interfaces and concrete adapters. Keep `StaadPro.Interop.xml` beside the library when distributing assemblies outside normal NuGet restore.
+Expanded XML IntelliSense is included for **143 Geometry overloads, 171 Load overloads, 249 common Property overloads plus five optional catalog queries, 134 Output overloads, 35 Support operations, seventeen Commands methods, ten Design methods, twenty-nine Table methods, twenty-one View methods, 53 common Root operations and three optional Root operation interfaces**, on both interfaces and concrete adapters. Keep `StaadPro.Interop.xml` beside the library when distributing assemblies outside normal NuGet restore.
 
 The archive includes Property, Geometry, Load, Output and Root guides, installation and publishing instructions, and the release history.
 

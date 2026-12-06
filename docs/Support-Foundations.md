@@ -1,6 +1,6 @@
 # Support discovery, foundation observations and explicit mutations
 
-**Current checkpoint:** Support exposes 34 managed operations covering 28/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts and remaining gates](Commands-and-Support.md). The nineteen-route increment below remains its historical record.
+**Current checkpoint:** Support exposes 35 managed operations covering 29/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts and remaining gates](Commands-and-Support.md). The nineteen-route increment below remains its historical record.
 
 **Updated:** 26 October 2026
 
@@ -78,6 +78,12 @@ foreach (var item in wrapper.Support.GetAllElasticMatSupports(nodes, new[] { 4 }
 The method checks each definition before and after reading its assignments. A rejected or changed definition raises an exception and the method returns no partial set. Moduli retain their native units. [Bentley elastic mat API overview](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v20/en/GUID-D8CD330B-DA6F-4063-9546-BC9A31D3410A.html).
 
 Pass `wrapper.Geometry` in place of the supplied node collection when you need the active model coordinates. This overload reads each distinct node once, preserves native assignment order and reports an error if any assigned node has incomplete coordinates. Reacquire both adapters after refresh.
+
+## Read ordinary nodal support assignments
+
+Call `GetAllNodalSupports(allNodesInModel)` when you already have the analytical nodes. The method matches the native supported-node inventory against their positive IDs, keeping the first supplied object for each ID. It groups pinned, fixed, fixed-but, enforced and enforced-but supports by the reference from `GetSupportInformationEx`.
+
+Each `NodalSupportSnapshot` has the native definition ID, caller-owned `AssignedNodes` and the corresponding `NodeInformation` records in native order. Those records preserve the six restraint states and spring constants in the native support axes and model units. An inconsistent native type or an unwritten definition reference raises an exception before the set of observations is returned.
 
 ## Implemented contracts
 
