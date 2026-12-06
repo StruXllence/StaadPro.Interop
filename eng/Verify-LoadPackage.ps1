@@ -109,7 +109,14 @@ try {
     foreach ($destination in @('https://www.youtube.com/@StruXllence','https://struxllence.com','https://forum.struxllence.com','https://new-forum.struxllence.com')) {
         if (!$readme.Contains($destination)) { throw "Missing community destination: $destination" }
     }
-    if ($readme -notmatch 'Website-Live-16A34A' -or $readme -match 'Coming%20soon|coming soon' -or $readme -notmatch 'Preview' -or $readme.IndexOf('YouTube-%40StruXllence') -gt $readme.IndexOf('## Version')) { throw 'Community navigation must appear near the top with clear destination status.' }
+    if ($readme -notmatch 'Website-Live-16A34A' -or $readme -match 'Coming%20soon|coming soon' -or $readme -notmatch 'Preview') { throw 'Community destinations must have accurate labels.' }
+    $installHeading = $readme.IndexOf('## Installation')
+    $exampleHeading = $readme.IndexOf('## Connect to an open model')
+    $versionHeading = $readme.IndexOf('## Version')
+    if ($installHeading -lt 0 -or $exampleHeading -le $installHeading -or $versionHeading -le $exampleHeading) { throw 'Package installation and the first example must precede release history.' }
+    if (!$readme.Contains('https://img.shields.io/nuget/dt/StaadPro.Interop?style=flat-square&label=downloads&color=007EC6')) { throw 'Missing Framework download badge.' }
+    $quickStartCode = [regex]::Match($readme.Substring($exampleHeading), '(?s)```csharp\s*\r?\n(.*?)```').Groups[1].Value
+    if ([string]::IsNullOrWhiteSpace($quickStartCode)) { throw 'Missing Framework README quick start example.' }
     $compactEntry = $archive.GetEntry('images/logo-with-text-400.png')
     if ($null -eq $compactEntry -or $compactEntry.Length -lt 1) { throw 'Missing compact README banner.' }
     $compactStream = $compactEntry.Open()
@@ -132,7 +139,7 @@ try {
     if ([string]$metadata.authors -cne 'Srinivasa Rao Masanam') { throw 'Incorrect package author.' }
     if ([string]$metadata.copyright -cne 'Copyright (c) 2026 StruXllence') { throw 'Incorrect package copyright.' }
     if ($readme -notmatch 'Srinivasa Rao Masanam' -or $readme -notmatch 'StruXllence' -or $readme -notmatch 'Copyright \(c\) 2026 StruXllence') { throw 'Incorrect packaged README author/publisher metadata.' }
-    if ([string]$metadata.description -ne 'A strongly-typed .NET Framework wrapper for Bentley STAAD.Pro OpenSTAAD Developer resources include Marketplace installation links for the optional StruXllence VS Code dark and light themes in the packaged README.') { throw 'Incorrect package description.' }
+    if ([string]$metadata.description -ne 'C# OpenSTAAD wrapper for Bentley STAAD.Pro on Windows and .NET Framework 4.8.1. Automate geometry, load cases, member properties, supports, and analysis results through typed APIs with XML IntelliSense.') { throw 'Incorrect package description.' }
     if ([string]::IsNullOrWhiteSpace([string]$metadata.releaseNotes)) { throw 'Missing release notes in package metadata.' }
     if ($releaseNotes -notmatch '1.0.0-preview.20261012' -or $releaseNotes -notmatch 'GetLoadCasesFromIds') { throw 'Incomplete packaged release notes.' }
     if (!$readme.Contains('`GetApplicationVersion`') -or !$readme.Contains('`AddUptPropertyChannel`')) { throw 'README function references must retain inline-code styling.' }
@@ -1425,6 +1432,7 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/LoadInspectionFixture.
 [IO.File]::WriteAllText((Join-Path $consumerRoot 'ViewEntityGuideExample.cs'), 'using StaadPro.Interop.Models; internal static class ViewEntityGuideExample { static void Example() { using (var wrapper = new OpenStaadWrapper(new PackageVerification.ViewFoundationFixture.Root { View = new PackageVerification.ViewFoundationFixture.Native() })) {' + [Environment]::NewLine + $entityVisibilityCode + [Environment]::NewLine + '}}}')
 [IO.File]::WriteAllText((Join-Path $consumerRoot 'GeometryDiagnosticExample.cs'),'using System.Linq; internal static class GeometryDiagnosticExample{static void Example(){'+$diagnosticCode+'}}')
 [IO.File]::WriteAllText((Join-Path $consumerRoot 'InstallationExample.cs'), ('namespace GuideExamples {' + [Environment]::NewLine + $installationCode + [Environment]::NewLine + '}'))
+[IO.File]::WriteAllText((Join-Path $consumerRoot 'ReadmeExample.cs'), ('namespace ReadmeExample {' + [Environment]::NewLine + $quickStartCode + [Environment]::NewLine + '}'))
 
 Write-Host "Verifying package $version in $consumerRoot"
 & dotnet restore (Join-Path $consumerRoot 'Consumer.csproj') --configfile (Join-Path $consumerRoot 'NuGet.Config') --verbosity minimal

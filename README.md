@@ -2,55 +2,27 @@
 
 # StaadPro.Interop
 
-By **Srinivasa Rao Masanam**. Published by **StruXllence**.
+[![Build and Test](https://github.com/StruXllence/StaadPro.Interop/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/StruXllence/StaadPro.Interop/actions/workflows/build-and-test.yml) [![NuGet preview](https://img.shields.io/nuget/vpre/StaadPro.Interop?style=flat-square)](https://www.nuget.org/packages/StaadPro.Interop) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE) [![Runtime: .NET Framework 4.8.1](https://img.shields.io/badge/.NET_Framework-4.8.1-512BD4?style=flat-square)](docs/Installation.md) [![NuGet downloads](https://img.shields.io/nuget/dt/StaadPro.Interop?style=flat-square&label=downloads&color=007EC6)](https://www.nuget.org/packages/StaadPro.Interop)
 
-[![YouTube @StruXllence](https://img.shields.io/badge/YouTube-%40StruXllence-FF0000?style=flat-square&logo=youtube&logoColor=white)](https://www.youtube.com/@StruXllence) [![Website — live](https://img.shields.io/badge/Website-Live-16A34A?style=flat-square)](https://struxllence.com) [![Community forum](https://img.shields.io/badge/Community-Forum-0866C6?style=flat-square)](https://forum.struxllence.com) [![Revamp forum — preview](https://img.shields.io/badge/Revamp%20forum-Preview-7657B5?style=flat-square)](https://new-forum.struxllence.com)
+**Automate Bentley STAAD.Pro from C#.** Read or update analytical geometry, work with loads and supports, and retrieve analysis results through typed OpenSTAAD APIs with XML IntelliSense.
 
-The [StruXllence website](https://struxllence.com) is live. Join the community forum for structural-engineering discussions, explore the forum preview, or follow @StruXllence on YouTube. Report package defects through [GitHub Issues](https://github.com/StruXllence/StaadPro.Interop/issues).
+Use `StaadPro.Interop` for **.NET Framework 4.8.1** applications on Windows. For modern .NET applications on Windows, use [StaadPro.Interop.Core](https://github.com/StruXllence/StaadPro.Interop.Core). Live automation uses a separately installed and licensed STAAD.Pro session.
 
-**Automate STAAD.Pro from C# with strongly typed OpenSTAAD APIs.**
-
-[![Build and Test](https://github.com/StruXllence/StaadPro.Interop/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/StruXllence/StaadPro.Interop/actions/workflows/build-and-test.yml) [![NuGet preview](https://img.shields.io/nuget/vpre/StaadPro.Interop?style=flat-square)](https://www.nuget.org/packages/StaadPro.Interop) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE) [![Runtime: .NET Framework 4.8.1](https://img.shields.io/badge/.NET_Framework-4.8.1-512BD4?style=flat-square)](docs/Installation.md)
-
-A strongly-typed .NET Framework wrapper for Bentley STAAD.Pro OpenSTAAD. Work with geometry, loads, properties, supports, commands, design queries, report tables and analysis results through managed interfaces and structural entities.
-
-- **Build engineering tools in C#:** use typed nodes, beams, plates, load cases and result models.
-- **Start from documented workflows:** explore the API guides and packaged XML IntelliSense examples.
-- **Contribute without STAAD.Pro:** build the library and run offline unit tests without Bentley binaries or a STAAD license.
-
-## StruXllence themes for Visual Studio Code
-
-[![Install StruXllence Themes from Visual Studio Marketplace](https://img.shields.io/badge/StruXllence%20Themes-Install-007ACC?style=flat-square)](https://marketplace.visualstudio.com/items?itemName=StruXllence.struxllence-themes)
-
-Code your C# and OpenSTAAD tools with **StruXllence Themes**, a dark and light Visual Studio Code theme suite with matching file and product icons by Srinivasa Rao Masanam.
-
-[Install StruXllence Themes from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=StruXllence.struxllence-themes) or use the command line:
-
-~~~powershell
-code --install-extension StruXllence.struxllence-themes
-# For VS Code Insiders:
-code-insiders --install-extension StruXllence.struxllence-themes
-~~~
-
-After installation, run **Preferences: Color Theme** and select **StruXllence Dark** or **StruXllence Light**. See the [theme previews and icon setup](https://github.com/StruXllence/struxllence-themes). The editor theme is optional and is installed separately from the NuGet library.
-
-## Detached geometry diagnostics
-
-Use `GetBeamsWithinRadius(...)`, `GetBoundingBox(...)` and `IsConnectedToBeam(...)` for detached radial filtering, named bounds and endpoint connectivity. Nearest searches, duplicate-node groups and zero-length checks are also available. These helpers inspect supplied entities without native model changes. See [geometry diagnostics](docs/Geometry-Diagnostics.md) for identity, tolerance, materialization and error contracts.
+[NuGet](https://www.nuget.org/packages/StaadPro.Interop) · [API guides](#api-guides) · [Release notes](docs/Release-Notes.md) · [Report an issue](https://github.com/StruXllence/StaadPro.Interop/issues/new/choose)
 
 ## Installation and runtime
 
-Runtime requires **Windows, .NET Framework 4.8.1 (net481), and a licensed STAAD.Pro installation** exposing the APIs used by your application. The .NET SDK used to build the project is separate from the application's target framework.
+In Visual Studio, open **Tools → NuGet Package Manager → Package Manager Console**. Replace `YourApp` with the name of your .NET Framework 4.8.1 project and run:
 
-The latest locally prepared preview is **1.0.0-preview.20261206.1**. Check [NuGet](https://www.nuget.org/packages/StaadPro.Interop) for versions already published; the current prepared archive is available for manual upload. Follow [installation instructions](docs/Installation.md) for local-feed and exact public-version commands. No Bentley binaries are bundled.
+~~~powershell
+Install-Package StaadPro.Interop -ProjectName YourApp -IncludePrerelease
+~~~
 
-## Latest preview — 1.0.0-preview.20261206.1
+In the graphical NuGet Package Manager, select **Include prerelease** and search for `StaadPro.Interop`. The [installation guide](docs/Installation.md) covers SDK-style projects, exact versions and local feeds.
 
-`GetAllNodalSupports(IEnumerable<Node>)` matches supplied nodes against the native support inventory and groups ordinary nodal supports by their definition reference. Each group preserves its assigned nodes and the six reported restraint states and spring constants for each node. [Nodal support assignments](docs/Support-Foundations.md#read-ordinary-nodal-support-assignments).
+## Quick start
 
-## Quick start: read an open model
-
-Open a licensed STAAD.Pro model first. In a Windows application targeting net481 and referencing StaadPro.Interop:
+Open an analytical model in STAAD.Pro and run this console example to print its primary load cases.
 
 ~~~csharp
 using System;
@@ -73,7 +45,7 @@ internal static class Program
     }
 }
 ~~~
-This attaches to an existing instance and reads primary load-case metadata. It does not create or activate a load case. Wrapper disposal releases managed references without closing STAAD.Pro. Serialize COM access on the application's established apartment; see [connection and lifecycle guidance](docs/Installation.md#acquire-a-specific-model).
+Call OpenSTAAD on the application's established STA thread. For a specific model path or a different acquisition mode, see [connection and lifecycle guidance](docs/Installation.md#acquire-a-specific-model).
 
 ## API guides
 
@@ -86,16 +58,20 @@ This attaches to an existing instance and reads primary load-case metadata. It d
 | Analysis results and steel-design observations | [Output](docs/Output.md) |
 | Supports and analysis commands | [Support and Commands](docs/Commands-and-Support.md) |
 | Design briefs and assignments | [Design](docs/Design.md) |
-| Report tables and formatting | Table |
+| Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## View orientations
+## Latest preview — 1.0.0-preview.20261206.1
+
+`GetAllNodalSupports(IEnumerable<Node>)` matches supplied nodes against the native support inventory and groups ordinary nodal supports by their definition reference. Each group preserves its assigned nodes and the six reported restraint states and spring constants for each node. [Nodal support assignments](docs/Support-Foundations.md#read-ordinary-nodal-support-assignments).
+
+## Detached geometry diagnostics
+
+Use `GetBeamsWithinRadius(...)`, `GetBoundingBox(...)` and `IsConnectedToBeam(...)` for detached radial filtering, named bounds and endpoint connectivity. Nearest searches, duplicate-node groups and zero-length checks are also available. These helpers inspect supplied entities without native model changes. See [geometry diagnostics](docs/Geometry-Diagnostics.md) for identity, tolerance, materialization and error contracts.
 
 ## Compatibility and preview status
 
-The current source passed **7,955 offline tests**. The installed-package verifier runs **1,427 XML examples**, including **264 Output examples**. These checks validate managed behavior and distribution, not every native STAAD build, COM response or engineering-unit convention. Consult method-specific version, result-state, unit and side-effect contracts before using results in an engineering workflow.
-
-The package remains a preview. [Release notes](docs/Release-Notes.md) identify the API scope, and NuGet readiness records validation limits. Earlier public packages retain the license terms shipped with them.
+The package is a preview. The Windows build runs offline tests and verifies that a fresh NuGet consumer can install the package and use its XML IntelliSense. [Release notes](docs/Release-Notes.md) identify the implemented APIs and validation scope. Earlier public packages retain the license terms shipped with them.
 
 ## Contribute and get help
 
@@ -107,7 +83,31 @@ cd StaadPro.Interop
 dotnet build StaadPro.Interop.sln -c Release
 dotnet test tests/StaadPro.Interop.Tests/StaadPro.Interop.Tests.csproj -c Release --no-build
 ~~~
-Use the [primary forum](https://forum.struxllence.com) for engineering discussions and [GitHub Issues](https://github.com/StruXllence/StaadPro.Interop/issues) for package defects. Read the [code of conduct](CODE_OF_CONDUCT.md). If this library helps your workflow, star the repository to follow future work; useful examples and contributions help it grow.
+Use the [primary forum](https://forum.struxllence.com) for engineering discussions and [GitHub Issues](https://github.com/StruXllence/StaadPro.Interop/issues) for package defects. Read the [code of conduct](CODE_OF_CONDUCT.md).
+
+## StruXllence resources
+
+[![YouTube @StruXllence](https://img.shields.io/badge/YouTube-%40StruXllence-FF0000?style=flat-square&logo=youtube&logoColor=white)](https://www.youtube.com/@StruXllence) [![Website — live](https://img.shields.io/badge/Website-Live-16A34A?style=flat-square)](https://struxllence.com) [![Community forum](https://img.shields.io/badge/Community-Forum-0866C6?style=flat-square)](https://forum.struxllence.com) [![Revamp forum — preview](https://img.shields.io/badge/Revamp%20forum-Preview-7657B5?style=flat-square)](https://new-forum.struxllence.com)
+
+The [StruXllence website](https://struxllence.com) is live. Join the community forum for structural-engineering discussions, explore the forum preview, or follow @StruXllence on YouTube. Report package defects through [GitHub Issues](https://github.com/StruXllence/StaadPro.Interop/issues).
+
+By **Srinivasa Rao Masanam**. Published by **StruXllence**.
+
+## StruXllence themes for Visual Studio Code
+
+[![Install StruXllence Themes from Visual Studio Marketplace](https://img.shields.io/badge/StruXllence%20Themes-Install-007ACC?style=flat-square)](https://marketplace.visualstudio.com/items?itemName=StruXllence.struxllence-themes)
+
+Code your C# and OpenSTAAD tools with **StruXllence Themes**, a dark and light Visual Studio Code theme suite with matching file and product icons by Srinivasa Rao Masanam.
+
+[Install StruXllence Themes from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=StruXllence.struxllence-themes) or use the command line:
+
+~~~powershell
+code --install-extension StruXllence.struxllence-themes
+# For VS Code Insiders:
+code-insiders --install-extension StruXllence.struxllence-themes
+~~~
+
+After installation, run **Preferences: Color Theme** and select **StruXllence Dark** or **StruXllence Light**. See the [theme previews and icon setup](https://github.com/StruXllence/struxllence-themes). The editor theme is optional and is installed separately from the NuGet library.
 
 ## License and attribution
 
