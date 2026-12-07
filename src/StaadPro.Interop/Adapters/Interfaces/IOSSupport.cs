@@ -170,6 +170,29 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// </code></example>
         IEnumerable<ISupport> GetAllNodalSupports(IOSGeometry geometry);
 
+        /// <summary>Reads every plate mat support definition and matches its assigned plate IDs against supplied plates.</summary>
+        /// <param name="allPlates">Plate objects from the active model. The first object with each positive ID is kept. Null entries and nonpositive IDs are ignored.</param>
+        /// <returns>A new set of <see cref="PlateMatSupportSnapshot"/> instances, or an empty set when the model reports no plate mat definitions. Each instance includes every native assignment ID in order and its resolved plate references.</returns>
+        /// <remarks>
+        /// <para>Use this overload when the active model's plate objects are already available. An empty collection still reads definitions and assignment IDs. AssignedPlates omits IDs absent from the collection.</para>
+        /// <para>Reads zero-based definition indices, positive definition IDs, native direction and spring flags, and all three subgrade outputs. Subgrade values are returned as reported by the installed OpenSTAAD build in its model units. Bentley corrected subgrade unit conversions in STAAD.Pro 2026.0.1.</para>
+        /// <para>Enumerates the supplied plates once and reads synchronously on the caller's COM apartment. Compares definition data around assignment reads and checks the final definition count. External edits can occur between reads. Reacquire Support after a wrapper refresh.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="allPlates"/> is null.</exception>
+        /// <exception cref="ArgumentException">The supplied sequence exceeds 1,000,000 entries.</exception>
+        /// <exception cref="InvalidOperationException">The binding is stale, the native result is missing, inconsistent or malformed, or the scan exceeds its definition or assignment bounds.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD rejects a call. The original exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks a required plate mat function.</exception>
+        /// <example><code>
+        /// var plates = new[] { new StaadPro.Interop.Entities.Plate { Id = 11 } };
+        /// foreach (var item in support.GetAllPlateMatSupports(plates))
+        /// {
+        ///     var mat = (StaadPro.Interop.Models.Support.PlateMatSupportSnapshot)item;
+        ///     System.Console.WriteLine($"Plate mat {mat.Id} has {mat.AssignedPlateIds.Count} assignments");
+        /// }
+        /// </code></example>
+        HashSet<ISupport> GetAllPlateMatSupports(IEnumerable<Plate> allPlates);
+
         /// <summary>Counts analytical nodes with assigned supports.</summary>
         /// <returns>A qualified status/data result with owned payload and requested identity. Inspect IsSuccessful before Data; unsuccessful access throws. Counts, native type codes and Boolean flags are decoded independently.</returns>
         /// <remarks><para>When to use: This is the supported-node count used by GetSupportedNodeIds, not the number of distinct support definitions or any contiguous ID range. Zero is valid data. Exact nonnegative integral returns are required; Boolean success is never treated as count one. No node geometry is hydrated.</para><para>Reviewed declarations and non-example contracts match across STAAD.Pro 2024–2026; a shared internal service supplies these common routes. Calls run synchronously on the caller’s established COM apartment under the Support gate. Captured binding identity is checked before and after work; reacquire wrapper.Support after refresh. Other adapters, raw access and external edits are not excluded by this gate. Native units and signs are retained without conversion. No automatic analysis, save, rollback or retry occurs; partial native effects can precede a mutation failure or post-call lifetime exception. Managed tests do not certify live marshaling, result freshness or engineering behavior.</para></remarks>
@@ -495,7 +518,7 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// <summary>Removes a plate-mat definition by its support reference ID.</summary>
         /// <param name="supportId">Positive support definition/reference ID; not an analytical node, plate ID or zero-based list index.</param>
         /// <returns>A named SupportMutationResult receipt with actual native evidence and operation-specific status. No Data property, native reference output, fabricated identifier or analysis result is returned.</returns>
-        /// <remarks><para>When to use: Accepts an existing definition ID even though plate-mat creation/readback remain gated. This is not the unresolved two-argument RemovePlateMatFromPlate operation. Shared-assignment consequences are left to STAAD. Actual Boolean or integral 1/0 values implement the documented TRUE/FALSE return; negative values are rejected.</para><para>Runs synchronously on the caller's established COM apartment under the existing Support gate, with captured binding checks before and after work. No save, retry, rollback, automatic analysis, unit conversion, geometry hydration or effect verification occurs. Native changes, including partial assignments, may precede a failure or post-call exception. Other adapters, raw access and external edits are not excluded. Reviewed declarations and non-example contracts match across installed STAAD.Pro 2024, 2025 and 2026; one common internal service supplies these routes. Binding presence and managed tests do not certify live engineering behavior. Reacquire the adapter after wrapper refresh.</para></remarks>
+        /// <remarks><para>When to use: Use a definition ID from the plate mat support reader to remove the entire definition. STAAD determines the effect on shared assignments. The method accepts a native Boolean or integral 1/0 status. An undocumented status raises an exception.</para><para>Runs synchronously on the caller's established COM apartment under the existing Support gate, with captured binding checks before and after work. No save, retry, rollback, automatic analysis, unit conversion, geometry hydration or effect verification occurs. Native changes, including partial assignments, may precede a failure or post-call exception. Other adapters, raw access and external edits are not excluded. Reviewed declarations and non-example contracts match across installed STAAD.Pro 2024, 2025 and 2026; one common internal service supplies these routes. Binding presence and managed tests do not certify live engineering behavior. Reacquire the adapter after wrapper refresh.</para></remarks>
         /// <exception cref="ArgumentException">A required input is null, an identifier/enum/limit is invalid, or a numeric setting violates its documented finite/range requirements; no native mutation is invoked.</exception>
         /// <exception cref="InvalidOperationException">The binding is disposed/replaced, or native acknowledgement/identifier has an undocumented type or value. A post-call error can follow native changes.</exception>
         /// <exception cref="System.Runtime.InteropServices.COMException">The original native transport exception propagates; no retry or fallback mutation occurs.</exception>

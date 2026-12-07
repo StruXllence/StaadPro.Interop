@@ -14,6 +14,8 @@ namespace StaadPro.Interop.Enums
         /// <summary>Y Only direction; distinct native foundation behavior.</summary>
         YOnly = 4,
         /// <summary>Z Only direction; distinct native foundation behavior.</summary>
-        ZOnly = 5
+        ZOnly = 5,
+        /// <summary>All three global directions for a plate mat. The elastic mat and footing routes accept only values 0 through 5.</summary>
+        AllDirections = 6
     }
 }

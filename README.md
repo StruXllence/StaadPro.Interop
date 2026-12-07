@@ -61,9 +61,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261206.2
+## Latest preview — 1.0.0-preview.20261207
 
-`GetAllNodalSupports(IOSGeometry)` resolves ordinary nodal support assignments from the active model. Each definition snapshot includes detached nodes with global coordinates and the corresponding six native restraint and spring observations. [Nodal support assignments](docs/Support-Foundations.md#read-ordinary-nodal-support-assignments).
+`GetAllPlateMatSupports(IEnumerable<Plate>)` reads plate mat definitions, reported subgrade moduli and native assignment IDs. Supply your plate inventory to match those IDs against existing objects. [Plate mat support assignments](docs/Support-Foundations.md#read-plate-mat-support-assignments).
 
 ## Detached geometry diagnostics
 

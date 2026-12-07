@@ -1,6 +1,6 @@
 # Support discovery, foundation observations and explicit mutations
 
-**Current checkpoint:** Support exposes 36 managed operations covering 29/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts and remaining gates](Commands-and-Support.md). The nineteen-route increment below remains its historical record.
+**Current checkpoint:** Support exposes 37 managed operations covering 32/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts](Commands-and-Support.md).
 
 **Updated:** 26 October 2026
 
@@ -86,6 +86,14 @@ Call `GetAllNodalSupports(allNodesInModel)` when you already have the analytical
 Each `NodalSupportSnapshot` has the native definition ID, caller-owned `AssignedNodes` and the corresponding `NodeInformation` records in native order. Those records preserve the six restraint states and spring constants in the native support axes and model units. An inconsistent native type or an unwritten definition reference raises an exception before the set of observations is returned.
 
 Pass `wrapper.Geometry` to `GetAllNodalSupports` when you need the coordinates from the active model. The overload reads coordinates only for the ordinary nodal support assignments and returns detached nodes. The Support and Geometry adapters must belong to the same current wrapper. Reacquire both after a refresh.
+
+## Read plate mat support assignments
+
+Call `GetAllPlateMatSupports(allPlates)` with objects from the active model. Each `PlateMatSupportSnapshot` retains every assigned plate ID in native order and the first supplied object matching each ID. A definition can have assignments even when the supplied collection contains no matches. Use an empty plate collection to read the definition data and IDs alone.
+
+The scan reads `GetCountOfPlateMat`, the zero-based `GetPlateMatSupportId` inventory, `GetPlateMatDetail`, and `GetPlateMatAssignmentList`. It preserves all three reported moduli, the direction, and the print and spring flags. Subgrade data depends on the installed STAAD.Pro build and model units. Bentley corrected the plate mat subgrade unit conversions in STAAD.Pro 2026.0.1. [Bentley plate mat API overview](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v21/en/GUID-D8CD330B-DA6F-4063-9546-BC9A31D3410A.html). [STAAD.Pro 2026.0.1 revision history](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2026.0.1/ReadMe/en/topics/ReadMe/c-stpst_Revision_History_260001.html).
+
+Each definition supports up to 100,000 assignments, with a combined limit of 1,000,000 assignments across 100,000 definitions. Native failures, invalid IDs and detected changes to definition data or counts raise an exception before the set is returned.
 
 ## Implemented contracts
 

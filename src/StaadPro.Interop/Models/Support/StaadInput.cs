@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 using StaadPro.Interop.Enums;
 
@@ -171,6 +173,68 @@ namespace StaadPro.Interop.Models.Support
             if (missing.Length != 0)
                 throw new InvalidOperationException("Missing support template markers " + string.Join(", ", missing) + ".");
             return string.Join(newLine, result);
+        }
+
+        /// <summary>Creates a new STAAD input file by applying support commands to a source template.</summary>
+        /// <param name="templatePath">Path of the existing model text containing whole-line support template markers.</param>
+        /// <param name="outputPath">Path of the new model. Its parent directory must exist. Relative paths use the working directory.</param>
+        /// <param name="encoding">The input fallback encoding and the output encoding. A byte-order mark in the source can select its input encoding.</param>
+        /// <param name="supports">One or more detached command sets, in placement order. Each populated command section must have a unique marker.</param>
+        /// <remarks>Resolves the markers before writing. Stages the encoded text in the destination directory, then moves it into place. An existing destination, including the source file itself, is preserved. The operation performs no OpenSTAAD calls.</remarks>
+        /// <exception cref="ArgumentNullException">A path or the encoding is null.</exception>
+        /// <exception cref="ArgumentException">A path or command set is invalid.</exception>
+        /// <exception cref="InvalidOperationException">The template markers fail validation.</exception>
+        /// <exception cref="IOException">The destination exists or an input, output or directory operation fails.</exception>
+        /// <exception cref="UnauthorizedAccessException">The caller cannot read the source or write to the destination directory.</exception>
+        /// <exception cref="DecoderFallbackException">The encoding rejects bytes in the input.</exception>
+        /// <exception cref="EncoderFallbackException">The output encoding cannot represent part of the resulting text and is configured to throw.</exception>
+        /// <example><code>
+        /// var spring = StaadPro.Interop.Models.Support.SlotDofRestraint.Spring(2500.5);
+        /// var support = new StaadPro.Interop.Models.Support.SlotBaseRestraints(17, spring, default, default, default, default, default);
+        /// var commands = StaadPro.Interop.Models.Support.StaadInput.BuildZeroClearanceSpring(support, StaadPro.Interop.Enums.GlobalAxis.X, compressionOnly: true);
+        /// string directory = System.IO.Path.Combine(System.IO.Path.GetTempPath(), System.Guid.NewGuid().ToString("N"));
+        /// System.IO.Directory.CreateDirectory(directory);
+        /// string template = System.IO.Path.Combine(directory, "template.std");
+        /// string output = System.IO.Path.Combine(directory, "model.std");
+        /// try
+        /// {
+        ///     System.IO.File.WriteAllText(template, "SUPPORTS\n* {{SLOT:SUPPORT_LINES}}\n* {{SLOT:COMPRESSION_SPRING_BLOCK}}\nFINISH");
+        ///     StaadPro.Interop.Models.Support.StaadInput.WriteNewModel(template, output, new System.Text.UTF8Encoding(false), commands);
+        ///     System.Console.WriteLine(System.IO.File.ReadAllText(output));
+        /// }
+        /// finally
+        /// {
+        ///     System.IO.File.Delete(output);
+        ///     System.IO.File.Delete(template);
+        ///     System.IO.Directory.Delete(directory);
+        /// }
+        /// </code></example>
+        public static void WriteNewModel(string templatePath, string outputPath, Encoding encoding, params StaadSupportCommands[] supports)
+        {
+            if (encoding == null)
+                throw new ArgumentNullException(nameof(encoding));
+
+            string destination = Path.GetFullPath(outputPath);
+            string text = ApplyToTemplate(File.ReadAllText(templatePath, encoding), supports);
+            string scratch = Path.Combine(Path.GetDirectoryName(destination), "." + Guid.NewGuid().ToString("N") + ".tmp");
+            bool ownsScratch = false;
+            try
+            {
+                using (var stream = new FileStream(scratch, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    ownsScratch = true;
+                    using (var writer = new StreamWriter(stream, encoding))
+                        writer.Write(text);
+                }
+
+                File.Move(scratch, destination);
+                ownsScratch = false;
+            }
+            finally
+            {
+                if (ownsScratch)
+                    File.Delete(scratch);
+            }
         }
 
         private static string FormatStiffness(double value)

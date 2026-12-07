@@ -71,6 +71,29 @@ namespace PackageVerification
             public object GetSupportUniqueID(object support)=>R(nameof(GetSupportUniqueID),V("guid","DFE2CB8E-1B42-487F-A02C-953AC006D64A"),support);
             public object GetCountOfElasticMat()=>R(nameof(GetCountOfElasticMat),2);
             public object GetCountOfPlateMat()=>R(nameof(GetCountOfPlateMat),2);
+            public object GetPlateMatSupportId(object index) => R(nameof(GetPlateMatSupportId), (int)index == 0 ? 17 : 29, index);
+            public object GetPlateMatDetail(object id, ref object direction, ref object subgrade1, ref object subgrade2,
+                ref object subgrade3, ref object print, ref object springType, ref object count)
+            {
+                object status = R(nameof(GetPlateMatDetail), true, id);
+                if (WriteOutputs)
+                {
+                    direction = V("plateDirection", 6);
+                    subgrade1 = V("plateSubgrade1", 125.0);
+                    subgrade2 = V("plateSubgrade2", 250.0);
+                    subgrade3 = V("plateSubgrade3", 375.0);
+                    print = V("platePrint", 1);
+                    springType = V("plateSpringType", 2);
+                    count = V("plateAssignmentCount", AssignmentCount);
+                }
+                return status;
+            }
+            public object GetPlateMatAssignmentList(object id, ref object plates)
+            {
+                object status = R(nameof(GetPlateMatAssignmentList), true, id);
+                Fill(ref plates, "matPlates");
+                return status;
+            }
             public object GetCountOfElasticFooting()=>R(nameof(GetCountOfElasticFooting),2);
             public object GetElasticMatDetail(object id,ref object direction,ref object subgrade,ref object print,ref object springType,ref object count)
             {var r=R(nameof(GetElasticMatDetail),true,id);if(WriteOutputs){direction=V("direction",4);subgrade=V("subgrade",125.0);print=V("print",1);springType=V("springType",1);count=V("assignmentCount",AssignmentCount);}return r;}

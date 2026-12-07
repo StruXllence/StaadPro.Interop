@@ -146,6 +146,108 @@ namespace StaadPro.Interop.Services.Support
                 checkGeometry: () => CheckGeometryBinding(geometry, binding));
         }
 
+        internal HashSet<ISupport> GetAllPlateMatSupports(IEnumerable<Plate> allPlates)
+        {
+            if (allPlates == null)
+                throw new ArgumentNullException(nameof(allPlates));
+
+            const int maximumAssignments = 1_000_000;
+            var platesById = new Dictionary<int, Plate>();
+            int suppliedCount = 0;
+            foreach (Plate plate in allPlates)
+            {
+                if (++suppliedCount > maximumAssignments)
+                    throw new ArgumentException("Supply at most 1,000,000 plate entries.", nameof(allPlates));
+                int id = plate?.Id ?? 0;
+                if (id > 0 && !platesById.ContainsKey(id))
+                    platesById.Add(id, plate);
+            }
+
+            return Run(receiver =>
+            {
+                const string countOperation = "GetCountOfPlateMat";
+                const string idOperation = "GetPlateMatSupportId";
+                int count = Count((object)receiver.GetCountOfPlateMat(), countOperation);
+                if (count > 100_000)
+                    throw new InvalidOperationException("OpenSTAAD reported more than 100,000 plate mat definitions.");
+
+                var definitions = new HashSet<int>();
+                var snapshots = new HashSet<ISupport>();
+                int remaining = maximumAssignments;
+                for (int index = 0; index < count; index++)
+                {
+                    Binding();
+                    int id = Integer((object)receiver.GetPlateMatSupportId(index), idOperation);
+                    if (id <= 0 || !definitions.Add(id))
+                        throw new InvalidOperationException($"{idOperation} returned an invalid or repeated definition ID at index {index}.");
+
+                    var snapshot = ReadPlateMatSnapshot((object)receiver, id, platesById, remaining);
+                    remaining -= snapshot.AssignedPlateIds.Count;
+                    snapshots.Add(snapshot);
+                }
+
+                Binding();
+                if (Count((object)receiver.GetCountOfPlateMat(), countOperation) != count)
+                    throw new InvalidOperationException("The plate mat inventory changed during the read.");
+                return snapshots;
+            });
+        }
+
+        private static PlateMatSupportSnapshot ReadPlateMatSnapshot(object binding, int id,
+            Dictionary<int, Plate> platesById, int remaining)
+        {
+            const string operation = "GetPlateMatAssignmentList";
+            var detail = ReadPlateMatDetail(binding, id);
+            if (detail.Count > 100_000 || detail.Count > remaining)
+                throw new InvalidOperationException("The plate mat assignments exceed the supported inventory bounds.");
+
+            int[] plateIds = Array.Empty<int>();
+            if (detail.Count > 0)
+            {
+                dynamic receiver = binding;
+                object values = IdBuffer(detail.Count);
+                if (!Flag((object)receiver.GetPlateMatAssignmentList(id, ref values), operation, true))
+                    throw new InvalidOperationException($"{operation} failed for support {id}.");
+
+                plateIds = IntegerArray(values, detail.Count, operation);
+                if (plateIds.Any(plateId => plateId <= 0) || plateIds.Distinct().Count() != plateIds.Length)
+                    throw new InvalidOperationException($"{operation} returned invalid or repeated plate IDs for support {id}.");
+                if (ReadPlateMatDetail(binding, id) != detail)
+                    throw new InvalidOperationException($"Plate mat support {id} changed while its assignments were read.");
+            }
+
+            var plates = new List<Plate>();
+            foreach (int plateId in plateIds)
+                if (platesById.TryGetValue(plateId, out Plate plate))
+                    plates.Add(plate);
+
+            return new PlateMatSupportSnapshot(id, detail.Direction, detail.First, detail.Second, detail.Third,
+                detail.Print, detail.Spring, plateIds, plates.ToArray());
+        }
+
+        private static (FoundationSupportDirection Direction, double First, double Second, double Third,
+            bool Print, FoundationSpringType Spring, int Count) ReadPlateMatDetail(object binding, int id)
+        {
+            const string operation = "GetPlateMatDetail";
+            dynamic receiver = binding;
+            object direction = int.MinValue, subgrade1 = double.NaN, subgrade2 = double.NaN, subgrade3 = double.NaN;
+            object print = int.MinValue, spring = int.MinValue, count = int.MinValue;
+            object status = receiver.GetPlateMatDetail(id, ref direction, ref subgrade1, ref subgrade2, ref subgrade3,
+                ref print, ref spring, ref count);
+            if (!Flag(status, operation, true))
+                throw new InvalidOperationException($"{operation} failed for support {id}.");
+
+            int directionCode = Integer(direction, operation);
+            int printCode = Integer(print, operation);
+            int springCode = Integer(spring, operation);
+            if ((uint)directionCode > 6 || (uint)printCode > 1 || (uint)springCode > 2)
+                throw new InvalidOperationException($"{operation} returned an unknown direction, print or spring code for support {id}.");
+
+            return ((FoundationSupportDirection)directionCode, NonnegativeNumber(subgrade1, operation),
+                NonnegativeNumber(subgrade2, operation), NonnegativeNumber(subgrade3, operation), printCode == 1,
+                (FoundationSpringType)springCode, Count(count, operation));
+        }
+
         private IEnumerable<ISupport> ReadNodalSnapshots(Func<int, Node> readNode, Predicate<int> includeNode = null,
             Action checkGeometry = null)
         {
@@ -389,7 +491,7 @@ namespace StaadPro.Interop.Services.Support
                 return new SupportMutationResult(op,SupportMutationStatus.InvokedWithoutAcknowledgement,supportId:supportId,uniqueId:uniqueId);});
         }
         private static void FoundationInput(FoundationSupportDirection direction,double subgradeModulus)
-        {if(!Enum.IsDefined(typeof(FoundationSupportDirection),direction))throw new ArgumentOutOfRangeException(nameof(direction));if(double.IsNaN(subgradeModulus)||double.IsInfinity(subgradeModulus)||subgradeModulus<0)throw new ArgumentOutOfRangeException(nameof(subgradeModulus));}
+        {if((uint)direction>5)throw new ArgumentOutOfRangeException(nameof(direction));if(double.IsNaN(subgradeModulus)||double.IsInfinity(subgradeModulus)||subgradeModulus<0)throw new ArgumentOutOfRangeException(nameof(subgradeModulus));}
         private static SupportMutationResult FoundationCreation(string op,object raw)
         {int id=Integer(raw,op);if(id==0)return new SupportMutationResult(op,SupportMutationStatus.NativeFailure,raw);if(id<0)throw new InvalidOperationException(op+" returned an undocumented negative reference.");return new SupportMutationResult(op,SupportMutationStatus.Succeeded,raw,id);}
         internal SupportMutationResult CreateElasticMat(FoundationSupportDirection direction,double subgradeModulus,bool printInfluenceAreas,FoundationSpringType springType)
@@ -398,7 +500,7 @@ namespace StaadPro.Interop.Services.Support
         {FoundationInput(direction,subgradeModulus);if(double.IsNaN(length)||double.IsInfinity(length)||length<=0)throw new ArgumentOutOfRangeException(nameof(length));if(double.IsNaN(width)||double.IsInfinity(width)||width<=0)throw new ArgumentOutOfRangeException(nameof(width));return Run(p=>FoundationCreation("CreateElasticFooting",(object)p.CreateElasticFooting(length,width,(int)direction,subgradeModulus)));}
         internal SupportMutationResult CreatePlateMat(SupportCreation request)
         {
-            if (request.Direction.HasValue && !Enum.IsDefined(typeof(FoundationSupportDirection), request.Direction.Value))
+            if (request.Direction.HasValue && (uint)request.Direction.Value > 5)
                 throw new ArgumentOutOfRangeException(nameof(request), "The plate mat direction is undefined.");
             if (!Enum.IsDefined(typeof(FoundationSpringType), request.SpringType) ||
                 request.PlateModuli.Any(value => double.IsNaN(value) || double.IsInfinity(value) || value < 0))

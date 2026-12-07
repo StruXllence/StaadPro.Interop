@@ -237,7 +237,7 @@
       "parameters": "int supportId",
       "args": "supportId",
       "summary": "Removes a plate-mat definition by its support reference ID.",
-      "detail": "Accepts an existing definition ID even though plate-mat creation/readback remain gated. This is not the unresolved two-argument RemovePlateMatFromPlate operation. Shared-assignment consequences are left to STAAD. Actual Boolean or integral 1/0 values implement the documented TRUE/FALSE return; negative values are rejected.",
+      "detail": "Use a definition ID from the plate mat support reader to remove the entire definition. STAAD determines the effect on shared assignments. The method accepts a native Boolean or integral 1/0 status. An undocumented status raises an exception.",
       "example": "7",
       "domain": "Support",
       "returnType": "SupportMutationResult",

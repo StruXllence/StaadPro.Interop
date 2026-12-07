@@ -162,7 +162,7 @@ Removes the elastic-mat assignment from one analytical node. The argument is a n
 ~~~csharp
 SupportMutationResult RemovePlateMat(int supportId);
 ~~~
-Removes a plate-mat definition by its support reference ID. Accepts an existing definition ID even though plate-mat creation/readback remain gated. This is not the unresolved two-argument RemovePlateMatFromPlate operation. Shared-assignment consequences are left to STAAD. Actual Boolean or integral 1/0 values implement the documented TRUE/FALSE return; negative values are rejected.
+Removes a plate-mat definition by its support reference ID. Use a definition ID from the plate mat support reader to remove the entire definition. STAAD determines the effect on shared assignments. The method accepts a native Boolean or integral 1/0 status. An undocumented status raises an exception.
 
 ### RemoveElasticFooting
 
