@@ -230,6 +230,50 @@ namespace StaadPro.Interop.Tests.Adapter
         }
 
         [Test]
+        public void FilterPreservesMatchingSuppliedNodeObjectsAndComparer()
+        {
+            var native = new SupportFoundationFixture.Native();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                var first = new Node(11, 3, 5, 6);
+                var another = new Node(11, 4, 5, 6);
+                var supplied = new HashSet<Node>(new ByReference()) { first, another, new Node { Id = 22 }, new Node(), null };
+                var result = wrapper.Support.GetSupportedNodes(supplied, nThreads: 2);
+
+                Assert.That(result.Count, Is.EqualTo(2));
+                Assert.That(result.Contains(first) && result.Contains(another), Is.True);
+                Assert.That(result.Comparer, Is.SameAs(supplied.Comparer));
+                Assert.That(first.X, Is.EqualTo(3));
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportCount", "GetSupportNodes", "GetSupportCount" }));
+            }
+        }
+
+        [Test]
+        public void FilterValidatesRequestsAndRejectsAnUnstableNativeInventory()
+        {
+            var native = new SupportFoundationFixture.Native();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                var nodes = new HashSet<Node>();
+                Assert.Throws<ArgumentNullException>(() => wrapper.Support.GetSupportedNodes(null, 1));
+                Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Support.GetSupportedNodes(nodes, 0));
+                Assert.That(wrapper.Support.GetSupportedNodes(nodes, 1), Is.Empty);
+                Assert.That(native.Calls, Is.Empty);
+
+                nodes.Add(new Node { Id = 11 });
+                native.Returns["GetSupportCount"] = new Queue<object>(new object[] { 2, 3 });
+                var error = Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetSupportedNodes(nodes, 1));
+                Assert.That(error.Message, Does.Contain("StateChanged"));
+            }
+        }
+
+        private sealed class ByReference : IEqualityComparer<Node>
+        {
+            public bool Equals(Node x, Node y) => ReferenceEquals(x, y);
+            public int GetHashCode(Node value) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(value);
+        }
+
+        [Test]
         public void RejectsConflictingTypesForTheSameReportedDefinition()
         {
             var native = new SupportFoundationFixture.Native();

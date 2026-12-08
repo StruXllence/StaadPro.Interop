@@ -170,6 +170,27 @@ namespace StaadPro.Interop.Services.Support
         }
 
 
+        internal HashSet<Node> GetSupportedNodes(HashSet<Node> fromNodes, int nThreads)
+        {
+            if (fromNodes == null)
+                throw new ArgumentNullException(nameof(fromNodes));
+            if (nThreads < 1 || nThreads > 512)
+                throw new ArgumentOutOfRangeException(nameof(nThreads));
+
+            return Run(_ =>
+            {
+                if (fromNodes.Count == 0)
+                    return new HashSet<Node>(fromNodes.Comparer);
+
+                var inventory = GetSupportedNodeIds(100000);
+                if (!inventory.IsSuccessful)
+                    throw new InvalidOperationException($"OpenSTAAD could not qualify the supported-node inventory: {inventory.Status}.");
+
+                var ids = new HashSet<int>(inventory.Data);
+                return new HashSet<Node>(fromNodes.Where(node => node != null && ids.Contains(node.Id)), fromNodes.Comparer);
+            });
+        }
+
         private const int MaximumPlateMatAssignments = 1_000_000;
 
         internal HashSet<ISupport> GetAllPlateMatSupports(IEnumerable<Plate> allPlates)

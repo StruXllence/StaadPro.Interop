@@ -236,6 +236,30 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// </code></example>
         HashSet<Node> GetAllSupportNodes(IOSGeometry geometry, int nThreads);
 
+        /// <summary>Returns the supplied nodes whose IDs occur in the current native support inventory.</summary>
+        /// <param name="fromNodes">Nodes from the active model. Null entries and nonpositive IDs are ignored. Keep IDs stable during the call.</param>
+        /// <param name="nThreads">Compatibility value from 1 through 512. OpenSTAAD calls execute sequentially.</param>
+        /// <returns>A new set retaining the caller's comparer and each matching node object. Empty input returns an empty set.</returns>
+        /// <remarks>
+        /// <para>Use this method when node objects are already available. The query checks the reported supported-node count around the native array read. An empty supplied set requires no native reads.</para>
+        /// <para>Matches by analytical ID and preserves supplied coordinates and other data. Access the current Support adapter on the caller's established COM apartment. Reacquire the adapter after refreshing the wrapper. External model edits can occur between reads.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="fromNodes"/> is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The thread count is outside the supported range.</exception>
+        /// <exception cref="InvalidOperationException">The binding or native inventory is invalid, the support count changes, or more than 100,000 supported nodes are reported.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native call fails. Its exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native route is unavailable.</exception>
+        /// <example><code>
+        /// var nodes = new System.Collections.Generic.HashSet&lt;StaadPro.Interop.Entities.Node&gt;
+        /// {
+        ///     new StaadPro.Interop.Entities.Node { Id = 11 },
+        ///     new StaadPro.Interop.Entities.Node { Id = 21 }
+        /// };
+        /// foreach (var node in support.GetSupportedNodes(nodes, nThreads: 1))
+        ///     System.Console.WriteLine(node.Id);
+        /// </code></example>
+        HashSet<Node> GetSupportedNodes(HashSet<Node> fromNodes, int nThreads);
+
         /// <summary>Counts analytical nodes with assigned supports.</summary>
         /// <returns>A qualified status/data result with owned payload and requested identity. Inspect IsSuccessful before Data; unsuccessful access throws. Counts, native type codes and Boolean flags are decoded independently.</returns>
         /// <remarks><para>When to use: This is the supported-node count used by GetSupportedNodeIds, not the number of distinct support definitions or any contiguous ID range. Zero is valid data. Exact nonnegative integral returns are required; Boolean success is never treated as count one. No node geometry is hydrated.</para><para>Reviewed declarations and non-example contracts match across STAAD.Pro 2024–2026; a shared internal service supplies these common routes. Calls run synchronously on the caller’s established COM apartment under the Support gate. Captured binding identity is checked before and after work; reacquire wrapper.Support after refresh. Other adapters, raw access and external edits are not excluded by this gate. Native units and signs are retained without conversion. No automatic analysis, save, rollback or retry occurs; partial native effects can precede a mutation failure or post-call lifetime exception. Managed tests do not certify live marshaling, result freshness or engineering behavior.</para></remarks>

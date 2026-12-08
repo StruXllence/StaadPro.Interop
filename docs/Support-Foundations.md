@@ -1,6 +1,6 @@
 # Support discovery, foundation observations and explicit mutations
 
-**Current checkpoint:** Support exposes 39 managed operations covering 32/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts](Commands-and-Support.md).
+**Current checkpoint:** Support exposes 40 managed operations covering 32/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts](Commands-and-Support.md).
 
 **Updated:** 26 October 2026
 
@@ -473,3 +473,7 @@ var slider = fixedBut.WithReleasedTranslation(StaadPro.Interop.Enums.GlobalAxis.
 Call `GetAllSupportNodes(wrapper.Geometry, nThreads: 1)` to read and hydrate the unique node IDs reported by the native Support inventory. Use `GetSupportedNodeIds` when coordinates are unnecessary. The reader uses the current Geometry binding, reads only supported nodes, and returns no result if the inventory or coordinates cannot be verified.
 
 Use `FixedButSupportDefinition.FromSlotRestraints` to translate ordinary global restraints into a creation definition. To create an open slider, first use `SlotBaseRestraints.GuidedPin` or release the desired translation with `WithReleasedAxis`. The conversion preserves all six positions and their input stiffness units. Create the definition and assign it explicitly through the Support adapter. Check model stability before analysis.
+
+## Filter a supplied node set
+
+Call `GetSupportedNodes(fromNodes, nThreads: 1)` when you already have the model's nodes. The method checks the support inventory before matching by positive IDs. It returns a new set with the supplied comparer and node references, preserving their coordinates. An empty input set requires no native reads. A changed or unreadable support inventory raises an exception.

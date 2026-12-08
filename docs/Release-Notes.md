@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261208.2 - 8 December 2026
+
+Added `GetSupportedNodes` to filter a supplied node set using the active model's native support inventory. Matching nodes retain the caller's references and set comparer. [Supported node matching](Support-Foundations.md#filter-a-supplied-node-set).
+
 ## 1.0.0-preview.20261208.1 - 8 December 2026
 
 Added GetAllSupportNodes to hydrate the distinct native support nodes from the current Geometry adapter. Added FixedButSupportDefinition.FromSlotRestraints to prepare a managed creation definition from the six ordinary global restraints. [Supported nodes and sliding definitions](Support-Foundations.md#read-supported-nodes-and-prepare-a-sliding-definition).

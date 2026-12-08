@@ -61,9 +61,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261208.1
+## Latest preview — 1.0.0-preview.20261208.2
 
-`GetAllSupportNodes` hydrates the supported nodes from the active model. `FixedButSupportDefinition.FromSlotRestraints` converts six detached sliding-support restraints into a fixed-but creation definition. [Supported nodes and sliding definitions](docs/Support-Foundations.md#read-supported-nodes-and-prepare-a-sliding-definition).
+`GetSupportedNodes` matches supplied nodes by ID against the active model's support inventory while retaining the supplied objects and set comparer. [Supported node matching](docs/Support-Foundations.md#filter-a-supplied-node-set).
 
 ## Detached geometry diagnostics
 

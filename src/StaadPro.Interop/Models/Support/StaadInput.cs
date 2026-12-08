@@ -264,6 +264,31 @@ namespace StaadPro.Interop.Models.Support
             return BuildZeroClearanceSpring(support, axis, compressionOnly);
         }
 
+        /// <summary>Builds the ordinary STAAD support declaration for the open state of a defined slot.</summary>
+        /// <param name="slot">The sliding support with a released translation and one or two stops.</param>
+        /// <returns>A detached command set containing one SUPPORTS placement fragment for the original support node.</returns>
+        /// <remarks>Formats the slot's six open-state restraints exactly, preserving the transverse and rotational values and their stiffnesses. The support node is also the reaction node. The formatter performs no file, model or analysis operations.</remarks>
+        /// <exception cref="ArgumentNullException">The slot is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A retained stiffness field exceeds the supported command width.</exception>
+        /// <example><code>
+        /// var axis = StaadPro.Interop.Enums.GlobalAxis.X;
+        /// var pin = StaadPro.Interop.Models.Support.SlotBaseRestraints.GuidedPin(17, axis);
+        /// var slot = new StaadPro.Interop.Models.Support.SlotSupport(pin, axis, new StaadPro.Interop.Models.Support.SlotEnd(0.01), null);
+        /// var commands = StaadPro.Interop.Models.Support.StaadInput.BuildOpen(slot);
+        /// System.Console.WriteLine(commands.Sections[StaadPro.Interop.Models.Support.StaadInput.SupportLines]);
+        /// </code></example>
+        public static StaadSupportCommands BuildOpen(SlotSupport slot)
+        {
+            if (slot == null)
+                throw new ArgumentNullException(nameof(slot));
+
+            SlotBaseRestraints support = slot.OpenSupport;
+            return new StaadSupportCommands(new Dictionary<string, string>(1, StringComparer.Ordinal)
+            {
+                [SupportLines] = FormatLinearSupport(support)
+            }, support.Node);
+        }
+
         private static string FormatStiffness(double value)
         {
             string text = value.ToString("R", CultureInfo.InvariantCulture);
