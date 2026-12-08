@@ -15,8 +15,24 @@ namespace PackageVerification
         public sealed class NodeGeometry
         {
             public readonly List<int> Calls = new List<int>();
+            public readonly List<int> PlateCalls = new List<int>();
             public int? UnwrittenNode;
             public Action<int> OnCall;
+            public object PlateStatus = 0;
+            public int? UnwrittenPlate;
+            public Action<int> OnPlateCall;
+
+            public object GetPlateIncidence(int id, ref object a, ref object b, ref object c, ref object d)
+            {
+                PlateCalls.Add(id);
+                OnPlateCall?.Invoke(id);
+                a = 11;
+                b = 12;
+                c = 13;
+                if (id != UnwrittenPlate)
+                    d = id == 12 ? 14 : 0;
+                return PlateStatus;
+            }
 
             public void GetNodeCoordinates(int id, ref object x, ref object y, ref object z)
             {

@@ -237,6 +237,33 @@ namespace StaadPro.Interop.Models.Support
             }
         }
 
+        /// <summary>Builds an ordinary support and its one-way translational spring command at zero clearance.</summary>
+        /// <param name="support">The support node and its six global degrees. The selected translation must hold a positive finite spring in the model units.</param>
+        /// <param name="axis">The global X, Y or Z translation whose spring receives the attribute.</param>
+        /// <param name="behavior">Selects compression-only or tension-only behavior for the spring.</param>
+        /// <returns>A detached command set with the ordinary support line and the selected spring placement block. The original node is the reaction node.</returns>
+        /// <remarks>Preserves the other degrees and their stiffnesses. Emits invariant STAAD input text for a zero-clearance spring. This formatter performs no COM or file operations.</remarks>
+        /// <exception cref="ArgumentNullException">The support is null.</exception>
+        /// <exception cref="ArgumentException">The selected translation does not have an ordinary spring.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The axis or behavior is undefined, or a stiffness field exceeds the supported command width.</exception>
+        /// <example><code>
+        /// var spring = StaadPro.Interop.Models.Support.SlotDofRestraint.Spring(1250.5);
+        /// var restraint = new StaadPro.Interop.Models.Support.SlotBaseRestraints(17, default, spring, default, default, default, default);
+        /// var commands = StaadPro.Interop.Models.Support.StaadInput.BuildZeroClearanceSpring(restraint,
+        ///     StaadPro.Interop.Enums.GlobalAxis.Y, StaadPro.Interop.Models.Support.OneWaySpringBehavior.TensionOnly);
+        /// System.Console.WriteLine(commands.Sections[StaadPro.Interop.Models.Support.StaadInput.TensionSpringBlock]);
+        /// </code></example>
+        public static StaadSupportCommands BuildZeroClearanceSpring(SlotBaseRestraints support, GlobalAxis axis, OneWaySpringBehavior behavior)
+        {
+            bool compressionOnly = behavior switch
+            {
+                OneWaySpringBehavior.CompressionOnly => true,
+                OneWaySpringBehavior.TensionOnly => false,
+                _ => throw new ArgumentOutOfRangeException(nameof(behavior))
+            };
+            return BuildZeroClearanceSpring(support, axis, compressionOnly);
+        }
+
         private static string FormatStiffness(double value)
         {
             string text = value.ToString("R", CultureInfo.InvariantCulture);

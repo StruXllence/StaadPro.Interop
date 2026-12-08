@@ -293,6 +293,30 @@ namespace StaadPro.Interop.Adapters.Models
         public HashSet<ISupport> GetAllPlateMatSupports(IEnumerable<Plate> allPlates) =>
             service.GetAllPlateMatSupports(allPlates);
 
+        /// <summary>Reads plate mat support definitions and hydrates assigned plates through the active Geometry binding.</summary>
+        /// <param name="geometry">The current Geometry adapter from the same open wrapper as this Support adapter.</param>
+        /// <returns>A new set of <see cref="PlateMatSupportSnapshot"/> instances with their native assignment IDs and detached plate objects. An empty model returns an empty set.</returns>
+        /// <remarks>
+        /// <para>Use this overload when you need current plate incidence and global node coordinates. Within one query, a plate assigned to more than one definition shares the same detached object. Shared corner IDs also reuse their node objects.</para>
+        /// <para>Reads ordered plate incidence and finite coordinates in native units. A zero fourth ID produces a null fourth corner. A positive fourth ID keeps the corresponding node, including a repeated closing corner. Plate properties other than its ID and incidence retain their defaults.</para>
+        /// <para>Uses the same plate mat definition and assignment checks as the supplied-plate overload. The synchronous read checks both captured bindings on the caller's COM apartment. Reacquire both adapters after refreshing the wrapper. External edits can occur between native reads.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="geometry"/> is null.</exception>
+        /// <exception cref="ArgumentException">The Geometry adapter belongs to another wrapper.</exception>
+        /// <exception cref="InvalidOperationException">A binding is stale or native definitions, incidence or coordinates fail validation.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native call fails. Its exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native function is unavailable.</exception>
+        /// <example><code>
+        /// foreach (var item in support.GetAllPlateMatSupports(wrapper.Geometry))
+        /// {
+        ///     var mat = (StaadPro.Interop.Models.Support.PlateMatSupportSnapshot)item;
+        ///     foreach (var plate in mat.AssignedPlates)
+        ///         System.Console.WriteLine($"Plate {plate.Id} starts at node {plate.A.Id}");
+        /// }
+        /// </code></example>
+        public HashSet<ISupport> GetAllPlateMatSupports(IOSGeometry geometry) =>
+            service.GetAllPlateMatSupports(geometry);
+
         /// <summary>Counts analytical nodes with assigned supports.</summary>
         /// <returns>A qualified status/data result with owned payload and requested identity. Inspect IsSuccessful before Data; unsuccessful access throws. Counts, native type codes and Boolean flags are decoded independently.</returns>
         /// <remarks><para>When to use: This is the supported-node count used by GetSupportedNodeIds, not the number of distinct support definitions or any contiguous ID range. Zero is valid data. Exact nonnegative integral returns are required; Boolean success is never treated as count one. No node geometry is hydrated.</para><para>Reviewed declarations and non-example contracts match across STAAD.Pro 2024–2026; a shared internal service supplies these common routes. Calls run synchronously on the caller’s established COM apartment under the Support gate. Captured binding identity is checked before and after work; reacquire wrapper.Support after refresh. Other adapters, raw access and external edits are not excluded by this gate. Native units and signs are retained without conversion. No automatic analysis, save, rollback or retry occurs; partial native effects can precede a mutation failure or post-call lifetime exception. Managed tests do not certify live marshaling, result freshness or engineering behavior.</para></remarks>

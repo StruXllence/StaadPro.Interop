@@ -28,6 +28,20 @@ namespace StaadPro.Interop.Tests.Adapter
             Assert.Throws<NotSupportedException>(() => ((IDictionary<string, string>)commands.Sections)[key] = "changed");
         }
 
+        [TestCase(OneWaySpringBehavior.CompressionOnly, true, StaadInput.CompressionSpringBlock)]
+        [TestCase(OneWaySpringBehavior.TensionOnly, false, StaadInput.TensionSpringBlock)]
+        public void TypedBehaviorUsesTheSameCommandLayout(OneWaySpringBehavior behavior, bool compressionOnly, string section)
+        {
+            var restraints = new SlotBaseRestraints(17, SlotDofRestraint.Spring(1250.5), default, default, default, default, default);
+            var commands = StaadInput.BuildZeroClearanceSpring(restraints, GlobalAxis.X, behavior);
+            var equivalent = StaadInput.BuildZeroClearanceSpring(restraints, GlobalAxis.X, compressionOnly);
+            Assert.That(commands.Sections, Is.EquivalentTo(equivalent.Sections));
+            Assert.That(commands.Sections[section], Is.EqualTo("17 KFX"));
+            var invalid = Assert.Throws<ArgumentOutOfRangeException>(() =>
+                StaadInput.BuildZeroClearanceSpring(restraints, GlobalAxis.X, (OneWaySpringBehavior)99));
+            Assert.That(invalid.ParamName, Is.EqualTo("behavior"));
+        }
+
         [Test]
         public void RequiresTheSelectedAxisToHaveAnOrdinarySpring()
         {

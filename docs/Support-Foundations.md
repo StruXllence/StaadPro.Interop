@@ -1,6 +1,6 @@
 # Support discovery, foundation observations and explicit mutations
 
-**Current checkpoint:** Support exposes 37 managed operations covering 32/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts](Commands-and-Support.md).
+**Current checkpoint:** Support exposes 38 managed operations covering 32/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts](Commands-and-Support.md).
 
 **Updated:** 26 October 2026
 
@@ -94,6 +94,8 @@ Call `GetAllPlateMatSupports(allPlates)` with objects from the active model. Eac
 The scan reads `GetCountOfPlateMat`, the zero-based `GetPlateMatSupportId` inventory, `GetPlateMatDetail`, and `GetPlateMatAssignmentList`. It preserves all three reported moduli, the direction, and the print and spring flags. Subgrade data depends on the installed STAAD.Pro build and model units. Bentley corrected the plate mat subgrade unit conversions in STAAD.Pro 2026.0.1. [Bentley plate mat API overview](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v21/en/GUID-D8CD330B-DA6F-4063-9546-BC9A31D3410A.html). [STAAD.Pro 2026.0.1 revision history](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2026.0.1/ReadMe/en/topics/ReadMe/c-stpst_Revision_History_260001.html).
 
 Each definition supports up to 100,000 assignments, with a combined limit of 1,000,000 assignments across 100,000 definitions. Native failures, invalid IDs and detected changes to definition data or counts raise an exception before the set is returned.
+
+Pass `wrapper.Geometry` to `GetAllPlateMatSupports` to hydrate each assigned plate from the active model. The call checks native incidence and finite coordinates in the model's input length units. A zero fourth node gives a triangle with a null `D`. A reported positive fourth node remains in the fourth slot. Plates and nodes shared across assignments are hydrated once and reused within a call. Reacquire both adapters after refreshing the wrapper.
 
 ## Implemented contracts
 

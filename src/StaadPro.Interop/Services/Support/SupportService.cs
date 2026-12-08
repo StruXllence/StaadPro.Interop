@@ -146,25 +146,61 @@ namespace StaadPro.Interop.Services.Support
                 checkGeometry: () => CheckGeometryBinding(geometry, binding));
         }
 
+        private const int MaximumPlateMatAssignments = 1_000_000;
+
         internal HashSet<ISupport> GetAllPlateMatSupports(IEnumerable<Plate> allPlates)
         {
             if (allPlates == null)
                 throw new ArgumentNullException(nameof(allPlates));
 
-            const int maximumAssignments = 1_000_000;
             var platesById = new Dictionary<int, Plate>();
             int suppliedCount = 0;
             foreach (Plate plate in allPlates)
             {
-                if (++suppliedCount > maximumAssignments)
+                if (++suppliedCount > MaximumPlateMatAssignments)
                     throw new ArgumentException("Supply at most 1,000,000 plate entries.", nameof(allPlates));
                 int id = plate?.Id ?? 0;
                 if (id > 0 && !platesById.ContainsKey(id))
                     platesById.Add(id, plate);
             }
 
+            return ReadPlateMatSupports(id => platesById.TryGetValue(id, out Plate plate) ? plate : null);
+        }
+
+        internal HashSet<ISupport> GetAllPlateMatSupports(IOSGeometry geometry)
+        {
+            ValidateGeometryOwner(geometry);
+            object binding = geometry.ComObject;
+            var plates = new Dictionary<int, Plate>();
+            var nodes = new Dictionary<int, Node>();
+            return ReadPlateMatSupports(ResolvePlate, () => CheckGeometryBinding(geometry, binding));
+
+            Plate ResolvePlate(int id)
+            {
+                if (!plates.TryGetValue(id, out Plate plate))
+                {
+                    plate = ReadSupportPlate(geometry, binding, id, ResolveNode);
+                    plates.Add(id, plate);
+                }
+                return plate;
+            }
+
+            Node ResolveNode(int id)
+            {
+                if (!nodes.TryGetValue(id, out Node node))
+                {
+                    node = ReadSupportNode(geometry, binding, id);
+                    nodes.Add(id, node);
+                }
+                return node;
+            }
+        }
+
+        private HashSet<ISupport> ReadPlateMatSupports(Func<int, Plate> resolvePlate, Action checkGeometry = null)
+        {
             return Run(receiver =>
             {
+                checkGeometry?.Invoke();
                 const string countOperation = "GetCountOfPlateMat";
                 const string idOperation = "GetPlateMatSupportId";
                 int count = Count((object)receiver.GetCountOfPlateMat(), countOperation);
@@ -173,7 +209,7 @@ namespace StaadPro.Interop.Services.Support
 
                 var definitions = new HashSet<int>();
                 var snapshots = new HashSet<ISupport>();
-                int remaining = maximumAssignments;
+                int remaining = MaximumPlateMatAssignments;
                 for (int index = 0; index < count; index++)
                 {
                     Binding();
@@ -181,7 +217,8 @@ namespace StaadPro.Interop.Services.Support
                     if (id <= 0 || !definitions.Add(id))
                         throw new InvalidOperationException($"{idOperation} returned an invalid or repeated definition ID at index {index}.");
 
-                    var snapshot = ReadPlateMatSnapshot((object)receiver, id, platesById, remaining);
+                    var snapshot = ReadPlateMatSnapshot((object)receiver, id, resolvePlate, remaining);
+                    checkGeometry?.Invoke();
                     remaining -= snapshot.AssignedPlateIds.Count;
                     snapshots.Add(snapshot);
                 }
@@ -189,12 +226,13 @@ namespace StaadPro.Interop.Services.Support
                 Binding();
                 if (Count((object)receiver.GetCountOfPlateMat(), countOperation) != count)
                     throw new InvalidOperationException("The plate mat inventory changed during the read.");
+                checkGeometry?.Invoke();
                 return snapshots;
             });
         }
 
         private static PlateMatSupportSnapshot ReadPlateMatSnapshot(object binding, int id,
-            Dictionary<int, Plate> platesById, int remaining)
+            Func<int, Plate> resolvePlate, int remaining)
         {
             const string operation = "GetPlateMatAssignmentList";
             var detail = ReadPlateMatDetail(binding, id);
@@ -218,8 +256,11 @@ namespace StaadPro.Interop.Services.Support
 
             var plates = new List<Plate>();
             foreach (int plateId in plateIds)
-                if (platesById.TryGetValue(plateId, out Plate plate))
+            {
+                Plate plate = resolvePlate(plateId);
+                if (plate != null)
                     plates.Add(plate);
+            }
 
             return new PlateMatSupportSnapshot(id, detail.Direction, detail.First, detail.Second, detail.Third,
                 detail.Print, detail.Spring, plateIds, plates.ToArray());
@@ -378,6 +419,29 @@ namespace StaadPro.Interop.Services.Support
             CheckGeometryBinding(geometry, binding);
             return new Node(nodeId,
                 Number(x, "GetNodeCoordinates X"), Number(y, "GetNodeCoordinates Y"), Number(z, "GetNodeCoordinates Z"));
+        }
+
+        private Plate ReadSupportPlate(IOSGeometry geometry, object binding, int plateId, Func<int, Node> resolveNode)
+        {
+            const string operation = "GetPlateIncidence";
+            CheckGeometryBinding(geometry, binding);
+            object a = int.MinValue, b = int.MinValue, c = int.MinValue, d = int.MinValue;
+            object raw = ((dynamic)binding).GetPlateIncidence(plateId, ref a, ref b, ref c, ref d);
+            CheckGeometryBinding(geometry, binding);
+            int status = Integer(raw, operation);
+            if (status != 0)
+                throw new InvalidOperationException($"{operation} failed for plate {plateId} with status {status}.");
+
+            int first = Integer(a, operation);
+            int second = Integer(b, operation);
+            int third = Integer(c, operation);
+            int fourth = Integer(d, operation);
+            if (first <= 0 || second <= 0 || third <= 0 || fourth < 0 ||
+                first == second || first == third || second == third)
+                throw new InvalidOperationException($"{operation} returned invalid or incomplete incidence for plate {plateId}.");
+
+            return new Plate(plateId, resolveNode(first), resolveNode(second), resolveNode(third),
+                fourth == 0 ? null : resolveNode(fourth));
         }
 
         private static HashSet<ISupport> ReadElasticMatSnapshots(object receiver, int[] supportIds, Func<int, Node> readNode,

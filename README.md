@@ -61,9 +61,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261207
+## Latest preview — 1.0.0-preview.20261208
 
-`GetAllPlateMatSupports(IEnumerable<Plate>)` reads plate mat definitions, reported subgrade moduli and native assignment IDs. Supply your plate inventory to match those IDs against existing objects. [Plate mat support assignments](docs/Support-Foundations.md#read-plate-mat-support-assignments).
+`GetAllPlateMatSupports(IOSGeometry)` reads plate mat definitions and hydrates assigned plates from the active model. The result includes detached plates with global corner coordinates. [Plate mat support assignments](docs/Support-Foundations.md#read-plate-mat-support-assignments).
 
 ## Detached geometry diagnostics
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using PackageVerification;
+using StaadPro.Interop.Adapters.Interfaces;
 using StaadPro.Interop.Entities;
 using StaadPro.Interop.Enums;
 using StaadPro.Interop.Models;
@@ -53,7 +54,7 @@ namespace StaadPro.Interop.Tests.Adapter
             var native = new SupportFoundationFixture.Native { AssignmentCount = 0 };
             using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
             {
-                Assert.Throws<ArgumentNullException>(() => wrapper.Support.GetAllPlateMatSupports(null));
+                Assert.Throws<ArgumentNullException>(() => wrapper.Support.GetAllPlateMatSupports((IEnumerable<Plate>)null));
                 Assert.That(native.Calls, Is.Empty);
                 var mats = wrapper.Support.GetAllPlateMatSupports(Array.Empty<Plate>()).Cast<PlateMatSupportSnapshot>().ToArray();
                 Assert.That(mats, Has.Length.EqualTo(2));
@@ -88,6 +89,75 @@ namespace StaadPro.Interop.Tests.Adapter
                 native.OnCall = null;
                 native.ReplaceArray = (_, buffer) => new int[buffer.Length];
                 Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetAllPlateMatSupports(Array.Empty<Plate>()));
+            }
+        }
+
+        [Test]
+        public void ActiveGeometryReadsEachAssignedPlateAndCornerOnce()
+        {
+            var native = new SupportFoundationFixture.Native();
+            var geometry = new SupportFoundationFixture.NodeGeometry();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native, Geometry = geometry }))
+            {
+                var mats = wrapper.Support.GetAllPlateMatSupports(wrapper.Geometry).Cast<PlateMatSupportSnapshot>().ToArray();
+                Assert.That(mats, Has.Length.EqualTo(2));
+                Assert.That(mats[0].AssignedPlates.Select(p => p.Id), Is.EqualTo(new[] { 11, 12 }));
+                var triangle = mats[0].AssignedPlates[0];
+                var quadrilateral = mats[0].AssignedPlates[1];
+                Assert.That(triangle.D, Is.Null);
+                Assert.That(quadrilateral.D.Id, Is.EqualTo(14));
+                Assert.That(triangle.A, Is.SameAs(quadrilateral.A));
+                Assert.That(triangle.A.X, Is.EqualTo(11.25));
+                Assert.That(mats[1].AssignedPlates[0], Is.SameAs(triangle));
+                Assert.That(geometry.PlateCalls, Is.EqualTo(new[] { 11, 12 }));
+                Assert.That(geometry.Calls, Is.EqualTo(new[] { 11, 12, 13, 14 }));
+            }
+        }
+
+        [Test]
+        public void ActiveGeometryRejectsForeignAndReplacedAdaptersBeforeNativeReads()
+        {
+            var native = new SupportFoundationFixture.Native();
+            var geometry = new SupportFoundationFixture.NodeGeometry();
+            var root = new SupportFoundationFixture.Root { Support = native, Geometry = geometry };
+            using (var wrapper = new OpenStaadWrapper(root))
+            using (var other = new OpenStaadWrapper(root))
+            {
+                Assert.Throws<ArgumentNullException>(() => wrapper.Support.GetAllPlateMatSupports((IOSGeometry)null));
+                Assert.Throws<ArgumentException>(() => wrapper.Support.GetAllPlateMatSupports(other.Geometry));
+                var previous = wrapper.Geometry;
+                wrapper.RefreshComObjects();
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetAllPlateMatSupports(previous));
+                Assert.That(native.Calls, Is.Empty);
+                Assert.That(geometry.PlateCalls, Is.Empty);
+            }
+        }
+
+        [TestCase(-4001, false)]
+        [TestCase(0, true)]
+        public void ActiveGeometryRejectsMissingIncidenceBeforeReadingCorners(int status, bool incomplete)
+        {
+            var native = new SupportFoundationFixture.Native();
+            var geometry = new SupportFoundationFixture.NodeGeometry { PlateStatus = status };
+            if (incomplete)
+                geometry.UnwrittenPlate = 11;
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native, Geometry = geometry }))
+            {
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetAllPlateMatSupports(wrapper.Geometry));
+                Assert.That(geometry.Calls, Is.Empty);
+            }
+        }
+
+        [Test]
+        public void ActiveGeometryRejectsRefreshDuringIncidenceRead()
+        {
+            var native = new SupportFoundationFixture.Native();
+            var geometry = new SupportFoundationFixture.NodeGeometry();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native, Geometry = geometry }))
+            {
+                geometry.OnPlateCall = _ => wrapper.RefreshComObjects();
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetAllPlateMatSupports(wrapper.Geometry));
+                Assert.That(geometry.Calls, Is.Empty);
             }
         }
     }

@@ -353,7 +353,7 @@ try {
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 37) { throw "Expected 37 Support contracts for $owner." }
+        if ($entries.Count -ne 38) { throw "Expected 38 Support contracts for $owner." }
         $fluentAssignments = @{
             'AssignSupportToNode(StaadPro.Interop.Interfaces.ISupport,StaadPro.Interop.Entities.Node)' = 'supportInstance,node'
             'AssignSupportToNodes(StaadPro.Interop.Interfaces.ISupport,System.Collections.Generic.IEnumerable{System.Int32})' = 'supportInstance,nodeIds'
@@ -364,6 +364,7 @@ try {
             'GetAllNodalSupports(System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Node})' = 'allNodesInModel'
             'GetAllNodalSupports(StaadPro.Interop.Adapters.Interfaces.IOSGeometry)' = 'geometry'
             'GetAllPlateMatSupports(System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate})' = 'allPlates'
+            'GetAllPlateMatSupports(StaadPro.Interop.Adapters.Interfaces.IOSGeometry)' = 'geometry'
         }
         foreach ($signature in $fluentAssignments.Keys) {
             $contract = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.$owner.$signature']")
@@ -382,13 +383,13 @@ try {
             $binding = if ($owner.EndsWith('IOSSupport')) { 'IOSSupport support = wrapper.Support;' } else { 'var support = new StaadPro.Interop.Adapters.Models.OSSupportAdapter(wrapper);' }
             $example = $entry.SelectSingleNode('example/code').InnerText
             $supportFixture = if ($methodName -in @('CreateElasticMat', 'CreateElasticFooting', 'RemoveElasticMat', 'RemoveElasticMatFromNode', 'RemovePlateMat', 'RemoveElasticFooting', 'RemoveElasticFootingFromNode', 'AssignSupportToEntities')) { 'CommandsSupportFixture' } else { 'SupportFoundationFixture' }
-            $geometry = if ($entry.name -match '(GetAllElasticMatSupports|GetAllNodalSupports)\(StaadPro\.Interop\.Adapters\.Interfaces\.IOSGeometry[),]') {
+            $geometry = if ($entry.name -match '(GetAllElasticMatSupports|GetAllNodalSupports|GetAllPlateMatSupports)\(StaadPro\.Interop\.Adapters\.Interfaces\.IOSGeometry[),]') {
                 ', Geometry = new PackageVerification.SupportFoundationFixture.NodeGeometry()'
             } else { '' }
             $supportSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.' + $supportFixture + '.Root { Support = new PackageVerification.' + $supportFixture + '.Native()' + $geometry + ' })) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($supportSnippets.Count -ne 74) { throw 'Expected 74 Support adapter XML examples.' }
+    if ($supportSnippets.Count -ne 76) { throw 'Expected 76 Support adapter XML examples.' }
     $formatterId = 'M:StaadPro.Interop.Models.Support.StaadInput.FormatLinearSupport(StaadPro.Interop.Models.Support.SlotBaseRestraints)'
     $formatter = $xml.SelectSingleNode("//member[@name='$formatterId']")
     foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
@@ -403,6 +404,13 @@ try {
     }
     if ((@($oneWaySpring.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'support,axis,compressionOnly') { throw 'Incorrect spring formatter parameter names.' }
     $supportSnippets += '{' + $newLine + $oneWaySpring.SelectSingleNode('example/code').InnerText + $newLine + '}'
+    $typedSpringId = 'M:StaadPro.Interop.Models.Support.StaadInput.BuildZeroClearanceSpring(StaadPro.Interop.Models.Support.SlotBaseRestraints,StaadPro.Interop.Enums.GlobalAxis,StaadPro.Interop.Models.Support.OneWaySpringBehavior)'
+    $typedSpring = $xml.SelectSingleNode("//member[@name='$typedSpringId']")
+    foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
+        if ($null -eq $typedSpring -or $null -eq $typedSpring.SelectSingleNode($tag)) { throw "Incomplete $tag for $typedSpringId." }
+    }
+    if ((@($typedSpring.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'support,axis,behavior') { throw 'Incorrect typed spring formatter parameters.' }
+    $supportSnippets += '{' + $newLine + $typedSpring.SelectSingleNode('example/code').InnerText + $newLine + '}'
     $templateId = 'M:StaadPro.Interop.Models.Support.StaadInput.ApplyToTemplate(System.String,StaadPro.Interop.Models.Support.StaadSupportCommands[])'
     $templateContract = $xml.SelectSingleNode("//member[@name='$templateId']")
     foreach ($tag in @('summary','returns','remarks','exception','example/code')) {

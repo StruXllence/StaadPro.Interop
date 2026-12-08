@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261208 - 8 December 2026
+
+Added `GetAllPlateMatSupports(IOSGeometry)`. Read plate mat definitions and native assignment IDs with detached assigned plates and their global corner coordinates. [Plate mat support assignments](Support-Foundations.md#read-plate-mat-support-assignments).
+
 ## 1.0.0-preview.20261207 - 7 December 2026
 
 Added `GetAllPlateMatSupports(IEnumerable<Plate>)` for plate mat definition and assignment snapshots. Each snapshot includes native direction, subgrade values, spring flags, assigned plate IDs and corresponding supplied plate objects. [Plate mat support assignments](Support-Foundations.md#read-plate-mat-support-assignments).

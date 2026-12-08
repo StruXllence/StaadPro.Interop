@@ -48,8 +48,8 @@ namespace StaadPro.Interop.Models.Support
         /// <summary>Gets all assigned plate IDs in native order, including IDs without a supplied plate object.</summary>
         public IReadOnlyList<int> AssignedPlateIds { get; }
 
-        /// <summary>Gets the resolved caller-owned plate objects in native assignment order.</summary>
-        /// <remarks>The list is read-only. The original plate references are retained.</remarks>
+        /// <summary>Gets the resolved plate objects in native assignment order.</summary>
+        /// <remarks>The list is read-only. The supplied-plate overload retains caller-owned references. The Geometry overload returns detached plates.</remarks>
         public IReadOnlyList<Plate> AssignedPlates { get; }
     }
 }
