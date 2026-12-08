@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261208.3 - 8 December 2026
+
+Added `GetAllSupports` to read ordinary nodal and plate mat definitions matched to supplied selections. Plate mat snapshots preserve every native assignment ID and include the matching objects from the supplied plate catalog. [Combined support queries](Support-Foundations.md#read-supports-for-node-and-plate-selections).
+
 ## 1.0.0-preview.20261208.2 - 8 December 2026
 
 Added `GetSupportedNodes` to filter a supplied node set using the active model's native support inventory. Matching nodes retain the caller's references and set comparer. [Supported node matching](Support-Foundations.md#filter-a-supplied-node-set).

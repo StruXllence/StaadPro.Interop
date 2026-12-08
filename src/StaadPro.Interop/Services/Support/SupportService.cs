@@ -191,6 +191,38 @@ namespace StaadPro.Interop.Services.Support
             });
         }
 
+        internal IEnumerable<ISupport> GetAllSupports(IEnumerable<Node> forNodes, IEnumerable<Plate> forPlates,
+            IEnumerable<Plate> allPlates)
+        {
+            if (forNodes == null)
+                throw new ArgumentNullException(nameof(forNodes));
+            if (forPlates == null)
+                throw new ArgumentNullException(nameof(forPlates));
+            if (allPlates == null)
+                throw new ArgumentNullException(nameof(allPlates));
+
+            var nodes = MapSuppliedNodes(forNodes);
+            var selected = MapSuppliedPlates(forPlates, nameof(forPlates));
+            Dictionary<int, Plate> catalog = null;
+            if (selected.Count != 0)
+                catalog = ReferenceEquals(forPlates, allPlates) ? selected : MapSuppliedPlates(allPlates, nameof(allPlates));
+
+            return Run<IEnumerable<ISupport>>(_ =>
+            {
+                var snapshots = new List<ISupport>();
+                if (nodes.Count != 0)
+                    snapshots.AddRange(ReadNodalSnapshots(id => nodes[id], nodes.ContainsKey));
+                if (catalog != null)
+                {
+                    var mats = ReadPlateMatSupports(id => catalog.TryGetValue(id, out Plate plate) ? plate : null);
+                    foreach (var mat in mats.Cast<PlateMatSupportSnapshot>())
+                        if (mat.AssignedPlateIds.Any(selected.ContainsKey))
+                            snapshots.Add(mat);
+                }
+                return snapshots.AsReadOnly();
+            });
+        }
+
         private const int MaximumPlateMatAssignments = 1_000_000;
 
         internal HashSet<ISupport> GetAllPlateMatSupports(IEnumerable<Plate> allPlates)
@@ -198,18 +230,24 @@ namespace StaadPro.Interop.Services.Support
             if (allPlates == null)
                 throw new ArgumentNullException(nameof(allPlates));
 
+            var platesById = MapSuppliedPlates(allPlates, nameof(allPlates));
+            return ReadPlateMatSupports(id => platesById.TryGetValue(id, out Plate plate) ? plate : null);
+        }
+
+        private static Dictionary<int, Plate> MapSuppliedPlates(IEnumerable<Plate> plates, string parameter)
+        {
             var platesById = new Dictionary<int, Plate>();
             int suppliedCount = 0;
-            foreach (Plate plate in allPlates)
+            foreach (Plate plate in plates)
             {
                 if (++suppliedCount > MaximumPlateMatAssignments)
-                    throw new ArgumentException("Supply at most 1,000,000 plate entries.", nameof(allPlates));
+                    throw new ArgumentException("Supply at most 1,000,000 plate entries.", parameter);
                 int id = plate?.Id ?? 0;
                 if (id > 0 && !platesById.ContainsKey(id))
                     platesById.Add(id, plate);
             }
 
-            return ReadPlateMatSupports(id => platesById.TryGetValue(id, out Plate plate) ? plate : null);
+            return platesById;
         }
 
         internal HashSet<ISupport> GetAllPlateMatSupports(IOSGeometry geometry)

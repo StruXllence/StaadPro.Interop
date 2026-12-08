@@ -363,6 +363,29 @@ namespace StaadPro.Interop.Adapters.Models
         public HashSet<Node> GetSupportedNodes(HashSet<Node> fromNodes, int nThreads) =>
             service.GetSupportedNodes(fromNodes, nThreads);
 
+        /// <summary>Reads ordinary nodal and plate mat support definitions matched to the selected entities.</summary>
+        /// <param name="forNodes">Nodes from the current model to match against the native supported-node inventory.</param>
+        /// <param name="forPlates">Plates from the current model whose positive IDs select plate mat definitions.</param>
+        /// <param name="allPlates">A plate catalog from the same model used to resolve each selected definition's native assignment IDs.</param>
+        /// <returns>A materialized, read-only sequence with nodal support snapshots followed by plate mat support snapshots. Nodal definition references and plate mat references remain separate.</returns>
+        /// <remarks>
+        /// <para>Use this method when both node and plate selections are already available. It retains the first supplied object for each positive ID and ignores null entries and nonpositive IDs. Nodal snapshots include the matched nodes. Plate mat snapshots retain the full native assignment IDs and the plate objects available in the catalog.</para>
+        /// <para>A selection with no positive IDs skips its native inventory. The method reads synchronously on the caller's established COM apartment and checks the captured Support binding. The result represents consecutive reads, and external STAAD edits can occur between them.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">A required sequence is null.</exception>
+        /// <exception cref="ArgumentException">A plate sequence exceeds the supported input limit.</exception>
+        /// <exception cref="InvalidOperationException">The binding or native inventory is invalid, a checked inventory changes, or a native read exceeds its supported limit.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The native call failed. Its exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native route is unavailable.</exception>
+        /// <example><code>
+        /// var selectedNodes = new[] { new StaadPro.Interop.Entities.Node { Id = 11 } };
+        /// var selectedPlates = new[] { new StaadPro.Interop.Entities.Plate { Id = 12 } };
+        /// foreach (var item in support.GetAllSupports(selectedNodes, selectedPlates, selectedPlates))
+        ///     System.Console.WriteLine(item.Id);
+        /// </code></example>
+        public IEnumerable<ISupport> GetAllSupports(IEnumerable<Node> forNodes, IEnumerable<Plate> forPlates, IEnumerable<Plate> allPlates) =>
+            service.GetAllSupports(forNodes, forPlates, allPlates);
+
         /// <summary>Counts analytical nodes with assigned supports.</summary>
         /// <returns>A qualified status/data result with owned payload and requested identity. Inspect IsSuccessful before Data; unsuccessful access throws. Counts, native type codes and Boolean flags are decoded independently.</returns>
         /// <remarks><para>When to use: This is the supported-node count used by GetSupportedNodeIds, not the number of distinct support definitions or any contiguous ID range. Zero is valid data. Exact nonnegative integral returns are required; Boolean success is never treated as count one. No node geometry is hydrated.</para><para>Reviewed declarations and non-example contracts match across STAAD.Pro 2024–2026; a shared internal service supplies these common routes. Calls run synchronously on the caller’s established COM apartment under the Support gate. Captured binding identity is checked before and after work; reacquire wrapper.Support after refresh. Other adapters, raw access and external edits are not excluded by this gate. Native units and signs are retained without conversion. No automatic analysis, save, rollback or retry occurs; partial native effects can precede a mutation failure or post-call lifetime exception. Managed tests do not certify live marshaling, result freshness or engineering behavior.</para></remarks>

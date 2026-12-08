@@ -61,9 +61,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261208.2
+## Latest preview — 1.0.0-preview.20261208.3
 
-`GetSupportedNodes` matches supplied nodes by ID against the active model's support inventory while retaining the supplied objects and set comparer. [Supported node matching](docs/Support-Foundations.md#filter-a-supplied-node-set).
+`GetAllSupports` reads ordinary nodal and plate mat definitions for supplied selections. Each returned plate mat includes every native assignment ID and the corresponding objects available in the plate catalog. [Combined support queries](docs/Support-Foundations.md#read-supports-for-node-and-plate-selections).
 
 ## Detached geometry diagnostics
 

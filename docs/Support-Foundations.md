@@ -1,6 +1,6 @@
 # Support discovery, foundation observations and explicit mutations
 
-**Current checkpoint:** Support exposes 40 managed operations covering 32/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts](Commands-and-Support.md).
+**Current checkpoint:** Support exposes 41 managed operations covering 32/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts](Commands-and-Support.md).
 
 **Updated:** 26 October 2026
 
@@ -477,3 +477,9 @@ Use `FixedButSupportDefinition.FromSlotRestraints` to translate ordinary global 
 ## Filter a supplied node set
 
 Call `GetSupportedNodes(fromNodes, nThreads: 1)` when you already have the model's nodes. The method checks the support inventory before matching by positive IDs. It returns a new set with the supplied comparer and node references, preserving their coordinates. An empty input set requires no native reads. A changed or unreadable support inventory raises an exception.
+
+## Read supports for node and plate selections
+
+`GetAllSupports(forNodes, forPlates, allPlates)` returns ordinary nodal snapshots for the selected nodes followed by plate mat snapshots for definitions assigned to any selected plate ID. Supply all model plates in `allPlates` to resolve the assignments for each matching definition. An ID absent from the plate catalog remains available in the native assignment list.
+
+The method completes both reads before returning an owned snapshot. The returned groups retain the caller's node and plate references. An empty selection skips the corresponding native inventory. Use `GetAllNodalSupports` and `GetAllPlateMatSupports` for the individual inventories.
