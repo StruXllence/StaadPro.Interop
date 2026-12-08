@@ -1,5 +1,10 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261208.1 - 8 December 2026
+
+Added GetAllSupportNodes to hydrate the distinct native support nodes from the current Geometry adapter. Added FixedButSupportDefinition.FromSlotRestraints to prepare a managed creation definition from the six ordinary global restraints. [Supported nodes and sliding definitions](Support-Foundations.md#read-supported-nodes-and-prepare-a-sliding-definition).
+
+
 ## 1.0.0-preview.20261208 - 8 December 2026
 
 Added `GetAllPlateMatSupports(IOSGeometry)`. Read plate mat definitions and native assignment IDs with detached assigned plates and their global corner coordinates. [Plate mat support assignments](Support-Foundations.md#read-plate-mat-support-assignments).

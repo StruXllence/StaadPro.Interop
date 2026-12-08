@@ -66,6 +66,42 @@ namespace StaadPro.Interop.Models.Support
             return new FixedButSupportDefinition(releaseCopy, springCopy);
         }
 
+        /// <summary>Converts six ordinary global sliding-support restraints to a fixed-but creation definition.</summary>
+        /// <param name="restraints">The open-state or other ordinary restraints, in FX, FY, FZ, MX, MY and MZ order.</param>
+        /// <returns>A detached definition with the six release flags and six spring stiffness values in native creation order.</returns>
+        /// <remarks>
+        /// Releases set the corresponding flag and leave its stiffness at zero. Springs keep their supplied stiffness and leave the release flag clear.
+        /// Fixed degrees have zero flags and stiffnesses. Use WithReleasedAxis on the restraint value first if a translation should be free.
+        /// Pass the result to CreateFixedButSupport to create a native support definition, then assign it explicitly.
+        /// The original node identity belongs to the restraint value. This managed conversion performs no COM calls or unit conversion.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The restraint value is null.</exception>
+        /// <example><code>
+        /// var pin = StaadPro.Interop.Models.Support.SlotBaseRestraints.GuidedPin(17, StaadPro.Interop.Enums.GlobalAxis.X);
+        /// var definition = StaadPro.Interop.Models.Support.FixedButSupportDefinition.FromSlotRestraints(pin);
+        /// System.Console.WriteLine(definition.ToReleaseFlags().Fx);
+        /// </code></example>
+        public static FixedButSupportDefinition FromSlotRestraints(SlotBaseRestraints restraints)
+        {
+            if (restraints == null)
+                throw new ArgumentNullException(nameof(restraints));
+
+            var degrees = restraints.Degrees;
+            var releaseFlags = new double[degrees.Count];
+            var stiffnesses = new double[degrees.Count];
+            for (int i = 0; i < degrees.Count; i++)
+            {
+                var degree = degrees[i];
+                if (degree.Kind == SlotDofKind.Released)
+                    releaseFlags[i] = 1;
+                else if (degree.Kind == SlotDofKind.Spring)
+                    stiffnesses[i] = degree.Stiffness;
+            }
+
+            return new FixedButSupportDefinition(releaseFlags, stiffnesses);
+        }
+
+
         internal double[] NativeReleases()=>(double[])releases.Clone();
         internal double[] NativeSprings()=>(double[])springs.Clone();
     }

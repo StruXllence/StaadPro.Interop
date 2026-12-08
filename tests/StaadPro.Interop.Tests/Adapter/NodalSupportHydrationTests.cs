@@ -16,6 +16,86 @@ namespace StaadPro.Interop.Tests.Adapter
     public sealed class NodalSupportHydrationTests
     {
         [Test]
+        public void SupportNodeReaderHydratesDistinctAssignmentsWithoutReadingSupportDefinitions()
+        {
+            var support = new SupportFoundationFixture.Native
+            {
+                NodeCount = 3,
+                ReplaceArray = (key, buffer) => key == "nodes" ? new[] { 11, 11, 13 } : buffer
+            };
+            var geometry = new SupportFoundationFixture.NodeGeometry();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = support, Geometry = geometry }))
+            {
+                var nodes = wrapper.Support.GetAllSupportNodes(wrapper.Geometry, 1);
+                Assert.That(nodes.Select(node => node.Id), Is.EquivalentTo(new[] { 11, 13 }));
+                Assert.That(nodes.Single(node => node.Id == 13).X, Is.EqualTo(13.25));
+                Assert.That(geometry.Calls, Is.EqualTo(new[] { 11, 13 }));
+                Assert.That(support.Calls, Is.EqualTo(new[] { "GetSupportCount", "GetSupportNodes", "GetSupportCount" }));
+                Assert.That(support.Threads, Is.All.EqualTo(System.Threading.Thread.CurrentThread.ManagedThreadId));
+            }
+        }
+
+        [Test]
+        public void SupportNodeReaderRejectsInvalidArgumentsBeforeNativeCalls()
+        {
+            var support = new SupportFoundationFixture.Native();
+            var geometry = new SupportFoundationFixture.NodeGeometry();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = support, Geometry = geometry }))
+            using (var other = new OpenStaadWrapper(new SupportFoundationFixture.Root { Geometry = geometry }))
+            {
+                Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Support.GetAllSupportNodes(wrapper.Geometry, 0));
+                Assert.Throws<ArgumentNullException>(() => wrapper.Support.GetAllSupportNodes(null, 1));
+                Assert.Throws<ArgumentException>(() => wrapper.Support.GetAllSupportNodes(other.Geometry, 1));
+                Assert.That(support.Calls, Is.Empty);
+                Assert.That(geometry.Calls, Is.Empty);
+            }
+        }
+
+        [Test]
+        public void SupportNodeReaderStopsOnUnwrittenCoordinatesAndReturnsEmptyForNoAssignments()
+        {
+            var support = new SupportFoundationFixture.Native { NodeCount = 1 };
+            var geometry = new SupportFoundationFixture.NodeGeometry { UnwrittenNode = 11 };
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = support, Geometry = geometry }))
+            {
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetAllSupportNodes(wrapper.Geometry, 1));
+                Assert.That(geometry.Calls, Is.EqualTo(new[] { 11 }));
+                geometry.Calls.Clear();
+                support.NodeCount = 0;
+                Assert.That(wrapper.Support.GetAllSupportNodes(wrapper.Geometry, 1), Is.Empty);
+                Assert.That(geometry.Calls, Is.Empty);
+            }
+        }
+
+        [Test]
+        public void SupportNodeReaderRejectsAChangingInventoryBeforeHydration()
+        {
+            var support = new SupportFoundationFixture.Native();
+            support.Returns["GetSupportCount"] = new Queue<object>(new object[] { 2, 1 });
+            var geometry = new SupportFoundationFixture.NodeGeometry();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = support, Geometry = geometry }))
+            {
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetAllSupportNodes(wrapper.Geometry, 1));
+                Assert.That(geometry.Calls, Is.Empty);
+            }
+        }
+
+        [Test]
+        public void SlotRestraintConversionPreservesAllSixDegreePositions()
+        {
+            var restraints = new SlotBaseRestraints(17, SlotDofRestraint.Released, SlotDofRestraint.Spring(12.25),
+                SlotDofRestraint.Fixed, SlotDofRestraint.Spring(14.5), SlotDofRestraint.Fixed, SlotDofRestraint.Released);
+            var definition = FixedButSupportDefinition.FromSlotRestraints(restraints);
+            Assert.That(definition.ToReleaseFlags().ToDoubleArray(), Is.EqualTo(new[] { 1d, 0, 0, 0, 0, 1 }));
+            Assert.That(definition.ToSpringConstants().ToArray(), Is.EqualTo(new[] { 0d, 12.25, 0, 14.5, 0, 0 }));
+            var copy = definition.ToReleaseFlags();
+            copy.Mz = false;
+            Assert.That(definition.ToReleaseFlags().Mz, Is.True);
+            Assert.Throws<ArgumentNullException>(() => FixedButSupportDefinition.FromSlotRestraints(null));
+        }
+
+
+        [Test]
         public void GroupsByWrittenReferenceAndPreservesNativeAssignmentOrder()
         {
             var native = new SupportFoundationFixture.Native { NodeCount = 5 };

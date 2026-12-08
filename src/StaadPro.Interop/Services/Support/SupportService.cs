@@ -146,6 +146,30 @@ namespace StaadPro.Interop.Services.Support
                 checkGeometry: () => CheckGeometryBinding(geometry, binding));
         }
 
+        internal HashSet<Node> GetAllSupportNodes(IOSGeometry geometry, int nThreads)
+        {
+            ValidateGeometryOwner(geometry);
+            if (nThreads < 1 || nThreads > 512)
+                throw new ArgumentOutOfRangeException(nameof(nThreads));
+
+            object geometryBinding = geometry.ComObject;
+            return Run(_ =>
+            {
+                CheckGeometryBinding(geometry, geometryBinding);
+                var inventory = GetSupportedNodeIds(100000);
+                CheckGeometryBinding(geometry, geometryBinding);
+                if (!inventory.IsSuccessful)
+                    throw new InvalidOperationException($"OpenSTAAD could not qualify the supported-node inventory: {inventory.Status}.");
+
+                var nodes = new HashSet<Node>();
+                foreach (int id in inventory.Data.Distinct())
+                    nodes.Add(ReadSupportNode(geometry, geometryBinding, id));
+
+                return nodes;
+            });
+        }
+
+
         private const int MaximumPlateMatAssignments = 1_000_000;
 
         internal HashSet<ISupport> GetAllPlateMatSupports(IEnumerable<Plate> allPlates)

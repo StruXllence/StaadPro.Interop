@@ -353,7 +353,7 @@ try {
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 38) { throw "Expected 38 Support contracts for $owner." }
+        if ($entries.Count -ne 39) { throw "Expected 39 Support contracts for $owner." }
         $fluentAssignments = @{
             'AssignSupportToNode(StaadPro.Interop.Interfaces.ISupport,StaadPro.Interop.Entities.Node)' = 'supportInstance,node'
             'AssignSupportToNodes(StaadPro.Interop.Interfaces.ISupport,System.Collections.Generic.IEnumerable{System.Int32})' = 'supportInstance,nodeIds'
@@ -365,6 +365,7 @@ try {
             'GetAllNodalSupports(StaadPro.Interop.Adapters.Interfaces.IOSGeometry)' = 'geometry'
             'GetAllPlateMatSupports(System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate})' = 'allPlates'
             'GetAllPlateMatSupports(StaadPro.Interop.Adapters.Interfaces.IOSGeometry)' = 'geometry'
+            'GetAllSupportNodes(StaadPro.Interop.Adapters.Interfaces.IOSGeometry,System.Int32)' = 'geometry,nThreads'
         }
         foreach ($signature in $fluentAssignments.Keys) {
             $contract = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.$owner.$signature']")
@@ -383,13 +384,13 @@ try {
             $binding = if ($owner.EndsWith('IOSSupport')) { 'IOSSupport support = wrapper.Support;' } else { 'var support = new StaadPro.Interop.Adapters.Models.OSSupportAdapter(wrapper);' }
             $example = $entry.SelectSingleNode('example/code').InnerText
             $supportFixture = if ($methodName -in @('CreateElasticMat', 'CreateElasticFooting', 'RemoveElasticMat', 'RemoveElasticMatFromNode', 'RemovePlateMat', 'RemoveElasticFooting', 'RemoveElasticFootingFromNode', 'AssignSupportToEntities')) { 'CommandsSupportFixture' } else { 'SupportFoundationFixture' }
-            $geometry = if ($entry.name -match '(GetAllElasticMatSupports|GetAllNodalSupports|GetAllPlateMatSupports)\(StaadPro\.Interop\.Adapters\.Interfaces\.IOSGeometry[),]') {
+            $geometry = if ($entry.name -match '(GetAllElasticMatSupports|GetAllNodalSupports|GetAllPlateMatSupports|GetAllSupportNodes)\(StaadPro\.Interop\.Adapters\.Interfaces\.IOSGeometry[),]') {
                 ', Geometry = new PackageVerification.SupportFoundationFixture.NodeGeometry()'
             } else { '' }
             $supportSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.' + $supportFixture + '.Root { Support = new PackageVerification.' + $supportFixture + '.Native()' + $geometry + ' })) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($supportSnippets.Count -ne 76) { throw 'Expected 76 Support adapter XML examples.' }
+    if ($supportSnippets.Count -ne 78) { throw 'Expected 78 Support adapter XML examples.' }
     $formatterId = 'M:StaadPro.Interop.Models.Support.StaadInput.FormatLinearSupport(StaadPro.Interop.Models.Support.SlotBaseRestraints)'
     $formatter = $xml.SelectSingleNode("//member[@name='$formatterId']")
     foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
@@ -425,6 +426,13 @@ try {
     }
     if ((@($writeModelContract.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'templatePath,outputPath,encoding,supports') { throw 'Incorrect model writer parameter names.' }
     $supportSnippets += '{' + $newLine + $writeModelContract.SelectSingleNode('example/code').InnerText + $newLine + '}'
+    $slotDefinitionId = 'M:StaadPro.Interop.Models.Support.FixedButSupportDefinition.FromSlotRestraints(StaadPro.Interop.Models.Support.SlotBaseRestraints)'
+    $slotDefinition = $xml.SelectSingleNode("//member[@name='$slotDefinitionId']")
+    if ($null -eq $slotDefinition -or $supportGuide -notmatch 'FromSlotRestraints') { throw 'Missing slot restraint conversion contract or usage guide.' }
+    foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
+        if ($null -eq $slotDefinition.SelectSingleNode($tag)) { throw "Incomplete $tag for $slotDefinitionId." }
+    }
+    $supportSnippets += '{' + $newLine + $slotDefinition.SelectSingleNode('example/code').InnerText + $newLine + '}'
     $slidingId = 'M:StaadPro.Interop.Models.Support.FixedButSupportDefinition.WithReleasedTranslation(StaadPro.Interop.Enums.GlobalAxis)'
     $slidingContract = $xml.SelectSingleNode("//member[@name='$slidingId']")
     if ($null -eq $slidingContract -or $supportGuide -notmatch 'WithReleasedTranslation') { throw 'Missing guided translation release contract or usage guide.' }

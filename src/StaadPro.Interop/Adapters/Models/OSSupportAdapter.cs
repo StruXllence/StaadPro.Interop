@@ -317,6 +317,27 @@ namespace StaadPro.Interop.Adapters.Models
         public HashSet<ISupport> GetAllPlateMatSupports(IOSGeometry geometry) =>
             service.GetAllPlateMatSupports(geometry);
 
+        /// <summary>Reads the model nodes that OpenSTAAD reports as supported, with their global coordinates.</summary>
+        /// <param name="geometry">The current Geometry adapter from this Support adapter's wrapper.</param>
+        /// <param name="nThreads">A compatibility value from 1 through 512. Calls run sequentially on the caller's established COM apartment.</param>
+        /// <returns>A new set of detached nodes with positive native IDs and finite coordinates in the model's input length units. An empty inventory gives an empty set.</returns>
+        /// <remarks>
+        /// <para>Use this overload when you need the supported nodes and their coordinates. Use GetSupportedNodeIds for IDs only or GetAllNodalSupports for ordinary nodal restraint definitions and assignments.</para>
+        /// <para>Reads the qualified Support inventory and hydrates each distinct reported node once without scanning all model nodes. Reacquire both adapters after refreshing the wrapper. External model edits can occur between reads.</para>
+        /// </remarks>
+        /// <exception cref="System.ArgumentNullException">The Geometry adapter is null.</exception>
+        /// <exception cref="System.ArgumentException">The Geometry adapter belongs to another wrapper.</exception>
+        /// <exception cref="System.ArgumentOutOfRangeException">The thread count is outside the supported range.</exception>
+        /// <exception cref="System.InvalidOperationException">A binding is stale, a native result is invalid, or the support inventory cannot be qualified.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native call fails. The original exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable.</exception>
+        /// <example><code>
+        /// foreach (var node in support.GetAllSupportNodes(wrapper.Geometry, nThreads: 1))
+        ///     System.Console.WriteLine($"{node.Id}: {node.X}, {node.Y}, {node.Z}");
+        /// </code></example>
+        public HashSet<Node> GetAllSupportNodes(IOSGeometry geometry, int nThreads) =>
+            service.GetAllSupportNodes(geometry, nThreads);
+
         /// <summary>Counts analytical nodes with assigned supports.</summary>
         /// <returns>A qualified status/data result with owned payload and requested identity. Inspect IsSuccessful before Data; unsuccessful access throws. Counts, native type codes and Boolean flags are decoded independently.</returns>
         /// <remarks><para>When to use: This is the supported-node count used by GetSupportedNodeIds, not the number of distinct support definitions or any contiguous ID range. Zero is valid data. Exact nonnegative integral returns are required; Boolean success is never treated as count one. No node geometry is hydrated.</para><para>Reviewed declarations and non-example contracts match across STAAD.Pro 2024–2026; a shared internal service supplies these common routes. Calls run synchronously on the caller’s established COM apartment under the Support gate. Captured binding identity is checked before and after work; reacquire wrapper.Support after refresh. Other adapters, raw access and external edits are not excluded by this gate. Native units and signs are retained without conversion. No automatic analysis, save, rollback or retry occurs; partial native effects can precede a mutation failure or post-call lifetime exception. Managed tests do not certify live marshaling, result freshness or engineering behavior.</para></remarks>

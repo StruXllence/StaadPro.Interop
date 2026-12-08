@@ -61,9 +61,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261208
+## Latest preview — 1.0.0-preview.20261208.1
 
-`GetAllPlateMatSupports(IOSGeometry)` reads plate mat definitions and hydrates assigned plates from the active model. The result includes detached plates with global corner coordinates. [Plate mat support assignments](docs/Support-Foundations.md#read-plate-mat-support-assignments).
+`GetAllSupportNodes` hydrates the supported nodes from the active model. `FixedButSupportDefinition.FromSlotRestraints` converts six detached sliding-support restraints into a fixed-but creation definition. [Supported nodes and sliding definitions](docs/Support-Foundations.md#read-supported-nodes-and-prepare-a-sliding-definition).
 
 ## Detached geometry diagnostics
 
