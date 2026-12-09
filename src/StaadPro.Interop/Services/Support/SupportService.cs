@@ -569,39 +569,69 @@ namespace StaadPro.Interop.Services.Support
         internal ElasticMatSupportSnapshot GetElasticMatSupport(int supportId, Func<int, Node> getNodeById)
         {
             Positive(supportId, nameof(supportId));
+            return ResolveElasticMatSnapshots(new[] { supportId }, getNodeById)[0];
+        }
+
+        internal HashSet<ISupport> GetElasticMatSupports(IEnumerable<int> emSupportIds, Func<int, Node> getNodeById)
+        {
+            int[] supportIds = Nodes(emSupportIds, MaximumElasticMatSelection, nameof(emSupportIds)).Distinct().ToArray();
+            return new HashSet<ISupport>(ResolveElasticMatSnapshots(supportIds, getNodeById));
+        }
+
+        private ElasticMatSupportSnapshot[] ResolveElasticMatSnapshots(int[] supportIds, Func<int, Node> getNodeById)
+        {
             if (getNodeById == null)
                 throw new ArgumentNullException(nameof(getNodeById));
 
             IOSSupport currentSupport = wrapper.Support;
-            ElasticMatObservation definition = null;
-            var assignments = Run(receiver =>
-                ReadAssignments((object)receiver, supportId, MaximumElasticMatSelection, true, out definition));
-            CheckCurrentSupport();
-            if (!assignments.IsSuccessful)
-                throw new InvalidOperationException($"OpenSTAAD could not qualify elastic mat {supportId}: {assignments.Status}.");
-
-            if (assignments.Data.Count == 0)
-                return new ElasticMatSupportSnapshot(definition, assignments.Data, Array.Empty<Node>());
-
-            var nodes = new List<Node>();
-            var resolved = new Dictionary<int, Node>();
-            foreach (int id in assignments.Data)
+            var observations = Run(receiver =>
             {
-                if (!resolved.TryGetValue(id, out Node node))
+                const int maximumBatchAssignments = 1000000;
+                int assignmentCount = 0;
+                var definitions = new (ElasticMatObservation Definition, IReadOnlyList<int> NodeIds)[supportIds.Length];
+                for (int index = 0; index < supportIds.Length; index++)
                 {
-                    node = getNodeById(id);
                     CheckCurrentSupport();
-                    if (node != null && node.Id != id)
-                        throw new InvalidOperationException($"The node resolver returned ID {node.Id} for requested node {id}.");
+                    int supportId = supportIds[index];
+                    var assignments = ReadAssignments((object)receiver, supportId, MaximumElasticMatSelection, true, out var definition);
+                    CheckCurrentSupport();
+                    if (!assignments.IsSuccessful)
+                        throw new InvalidOperationException($"OpenSTAAD could not qualify elastic mat {supportId}: {assignments.Status}.");
 
-                    resolved.Add(id, node);
+                    assignmentCount += assignments.Data.Count;
+                    if (assignmentCount > maximumBatchAssignments)
+                        throw new InvalidOperationException($"The elastic mat batch exceeds {maximumBatchAssignments} node assignments.");
+
+                    definitions[index] = (definition, assignments.Data);
                 }
+                return definitions;
+            });
+            CheckCurrentSupport();
 
-                if (node != null)
-                    nodes.Add(node);
+            var snapshots = new ElasticMatSupportSnapshot[observations.Length];
+            var resolved = new Dictionary<int, Node>();
+            for (int index = 0; index < observations.Length; index++)
+            {
+                var observation = observations[index];
+                var nodes = new List<Node>();
+                foreach (int id in observation.NodeIds)
+                {
+                    if (!resolved.TryGetValue(id, out Node node))
+                    {
+                        CheckCurrentSupport();
+                        node = getNodeById(id);
+                        CheckCurrentSupport();
+                        if (node != null && node.Id != id)
+                            throw new InvalidOperationException($"The node resolver returned ID {node.Id} for requested node {id}.");
+
+                        resolved.Add(id, node);
+                    }
+                    if (node != null)
+                        nodes.Add(node);
+                }
+                snapshots[index] = new ElasticMatSupportSnapshot(observation.Definition, observation.NodeIds, nodes.ToArray());
             }
-
-            return new ElasticMatSupportSnapshot(definition, assignments.Data, nodes.ToArray());
+            return snapshots;
 
             void CheckCurrentSupport()
             {
@@ -610,7 +640,6 @@ namespace StaadPro.Interop.Services.Support
                     throw new InvalidOperationException("The Support adapter changed during the elastic mat lookup. Reacquire wrapper.Support.");
             }
         }
-
 
         private static HashSet<ISupport> ReadElasticMatSnapshots(object receiver, int[] supportIds, Func<int, Node> readNode,
             Action checkBindings = null)

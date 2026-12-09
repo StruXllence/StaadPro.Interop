@@ -257,6 +257,28 @@ namespace StaadPro.Interop.Adapters.Models
         public ElasticMatSupportSnapshot GetElasticMatSupport(int supportId, Func<int, Node> getNodeById) =>
             service.GetElasticMatSupport(supportId, getNodeById);
 
+        /// <summary>Reads selected elastic mat definitions and resolves their assigned nodes using one caller-supplied lookup.</summary>
+        /// <param name="emSupportIds">Up to 100,000 positive native elastic mat definition IDs. Duplicate IDs are read once in first occurrence order.</param>
+        /// <param name="getNodeById">Resolves a positive assigned node ID to the matching node from the same model. Return null when the node is unavailable.</param>
+        /// <returns>A set containing one <see cref="ElasticMatSupportSnapshot"/> per requested definition, or an empty set for an empty selection. Each snapshot preserves all assignment IDs and the native order of matching node references.</returns>
+        /// <remarks>
+        /// <para>Use this method when you have the elastic mat definition IDs and a shared node lookup. It qualifies every definition and assignment list on the calling COM apartment, then invokes the lookup outside the native read scope at most once per distinct assigned ID across the whole batch.</para>
+        /// <para>Native values retain their model units. The batch supports up to 100,000 assignments per definition and 1,000,000 assignments overall. The lookup must keep the returned node IDs stable. Resolver exceptions propagate. Model changes between native reads can affect the snapshots.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The definition ID sequence or node lookup is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A supplied definition ID is nonpositive.</exception>
+        /// <exception cref="ArgumentException">The supplied sequence exceeds 100,000 IDs.</exception>
+        /// <exception cref="InvalidOperationException">The binding changed, native data could not be qualified, an assignment limit was exceeded, or the resolver returned a different node ID.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native request failed. The original exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable.</exception>
+        /// <example><code>
+        /// var node = new StaadPro.Interop.Entities.Node { Id = 11 };
+        /// var mats = support.GetElasticMatSupports(new[] { 4, 7 }, id => id == node.Id ? node : null);
+        /// System.Console.WriteLine(mats.Count);
+        /// </code></example>
+        public HashSet<ISupport> GetElasticMatSupports(IEnumerable<int> emSupportIds, Func<int, Node> getNodeById) =>
+            service.GetElasticMatSupports(emSupportIds, getNodeById);
+
         /// <summary>Groups supplied nodes by their current ordinary nodal support definition.</summary>
         /// <param name="allNodesInModel">Available analytical nodes. The first node for each positive ID is used. Null and unnumbered entries are skipped.</param>
         /// <returns>A detached read-only sequence of <see cref="NodalSupportSnapshot"/> results, in the order each native definition was first observed. Assigned nodes keep the caller's references in native supported-node order.</returns>

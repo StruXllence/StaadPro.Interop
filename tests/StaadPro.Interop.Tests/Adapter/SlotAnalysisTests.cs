@@ -8,6 +8,37 @@ namespace StaadPro.Interop.Tests.Adapter
     [TestFixture]
     public sealed class SlotAnalysisTests
     {
+        [TestCase(SlotAnalysisKind.FirstOrderStatic, SupportRoute.MultilinearStatic)]
+        [TestCase(SlotAnalysisKind.PDeltaStatic, SupportRoute.StaticContactStates)]
+        [TestCase(SlotAnalysisKind.MovingLoadStatic, SupportRoute.StaticContactStates)]
+        [TestCase(SlotAnalysisKind.DirectStatic, SupportRoute.ContactSolver)]
+        [TestCase(SlotAnalysisKind.GeometricNonlinearStatic, SupportRoute.ContactSolver)]
+        [TestCase(SlotAnalysisKind.LinearDynamic, SupportRoute.ContactSolver)]
+        [TestCase(SlotAnalysisKind.NonlinearDynamic, SupportRoute.ContactSolver)]
+        [TestCase(SlotAnalysisKind.Buckling, SupportRoute.ContactSolver)]
+        public void SelectsTheDefaultRouteForEachAnalysis(SlotAnalysisKind analysis, SupportRoute expected)
+        {
+            var pin = SlotBaseRestraints.GuidedPin(17, GlobalAxis.X);
+            var slot = new SlotSupport(pin, GlobalAxis.X, null, new SlotEnd(1, 2500));
+            Assert.That(SlotAnalysis.SelectRoute(slot, analysis), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void AppliesContactRequirementsAndChecksArguments()
+        {
+            var pin = SlotBaseRestraints.GuidedPin(17, GlobalAxis.X);
+            var slot = new SlotSupport(pin, GlobalAxis.X, null, new SlotEnd(1, 2500));
+            var rigid = new SlotSupport(pin, GlobalAxis.X, null, new SlotEnd(1));
+            Assert.That(SlotAnalysis.SelectRoute(slot, SlotAnalysisKind.FirstOrderStatic, preferMultilinear: false), Is.EqualTo(SupportRoute.StaticContactStates));
+            Assert.That(SlotAnalysis.SelectRoute(rigid, SlotAnalysisKind.FirstOrderStatic), Is.EqualTo(SupportRoute.StaticContactStates));
+            Assert.That(SlotAnalysis.SelectRoute(slot, SlotAnalysisKind.Buckling, contactStateCanChange: false), Is.EqualTo(SupportRoute.FixedStateScreening));
+            Assert.That(SlotAnalysis.SelectRoute(slot, SlotAnalysisKind.LinearDynamic, contactStateCanChange: false), Is.EqualTo(SupportRoute.FixedStateScreening));
+            Assert.That(SlotAnalysis.SelectRoute(slot, SlotAnalysisKind.FirstOrderStatic, requiresFriction: true), Is.EqualTo(SupportRoute.ContactSolver));
+            Assert.That(SlotAnalysis.SelectRoute(slot, SlotAnalysisKind.Buckling, movingOrObliqueReference: true, contactStateCanChange: false), Is.EqualTo(SupportRoute.ContactSolver));
+            Assert.Throws<ArgumentNullException>(() => SlotAnalysis.SelectRoute(null, SlotAnalysisKind.FirstOrderStatic));
+            Assert.Throws<ArgumentOutOfRangeException>(() => SlotAnalysis.SelectRoute(slot, (SlotAnalysisKind)99));
+        }
+
         [Test]
         public void AllowsElasticStopsAndFreeTravelOnEitherSide()
         {

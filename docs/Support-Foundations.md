@@ -1,6 +1,6 @@
 # Support discovery, foundation observations and explicit mutations
 
-**Current checkpoint:** Support exposes 43 managed operations covering 32/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts](Commands-and-Support.md).
+**Current checkpoint:** Support exposes 44 managed operations covering 32/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts](Commands-and-Support.md).
 
 **Updated:** 26 October 2026
 
@@ -492,6 +492,22 @@ This dictionary covers definitions observed on supported nodes. Use `GetAllPlate
 
 ## Read a single elastic mat and import fixed-but restraints
 
-Use `GetElasticMatSupport(4, getNodeById)` when you have an elastic mat definition ID and a lookup for nodes from the same model. The method qualifies the definition and assignments before invoking the lookup. A lookup may return null to leave an assignment unresolved. The snapshot keeps the native assignment IDs and all matching objects in their reported order. Use `GetAllElasticMatSupports` for several definitions.
+Use `GetElasticMatSupport(4, getNodeById)` when you have an elastic mat definition ID and a lookup for nodes from the same model. The method qualifies the definition and assignments before invoking the lookup. A lookup may return null to leave an assignment unresolved. The snapshot keeps the native assignment IDs and all matching objects in their reported order. Use [the shared-resolver overload](#read-elastic-mats-with-a-shared-node-resolver) for several definitions.
 
 `SlotBaseRestraints.FromFixedBut(nodeId, definition)` imports all six ordinary global degrees, including their input spring stiffnesses. A release flag with a positive spring on the same degree is ambiguous and the converter rejects it. Use `WithReleasedAxis` on the result to prepare an open sliding axis.
+
+## Read elastic mats with a shared node resolver
+
+Use `GetElasticMatSupports(emSupportIds, getNodeById)` when you already have definition IDs and a lookup for nodes from the same STAAD model.
+
+```csharp
+var snapshots = wrapper.Support.GetElasticMatSupports(
+    new[] { 4, 7 },
+    id => nodesById.TryGetValue(id, out var node) ? node : null);
+foreach (var mat in snapshots.OfType<ElasticMatSupportSnapshot>())
+{
+    Console.WriteLine($"Definition {mat.Id}, {mat.AssignedNodeIds.Count} assignments");
+}
+```
+
+The adapter qualifies the definitions and assignment lists before invoking the resolver and calls it once per distinct assigned ID. A missing node leaves its ID in the snapshot and omits the object from `AssignedNodes`. Duplicate definition IDs are read once. Use the calling model's established COM apartment. Keep resolved node IDs stable and use `System.Linq` and `StaadPro.Interop.Models.Support` for the example.

@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261209.2 - 9 December 2026
+
+Added `GetElasticMatSupports(IEnumerable<int>, Func<int, Node>)` to qualify multiple elastic mat definitions before resolving nodes through a shared lookup. Each distinct assignment is resolved once across the batch, and snapshots keep all native assignment IDs. [Support examples](Support-Foundations.md#read-elastic-mats-with-a-shared-node-resolver).
+
 ## 1.0.0-preview.20261209.1 - 9 December 2026
 
 Added `GetElasticMatSupport` to qualify one definition and preserve its assignment IDs when resolving nodes from a caller's lookup. Added `SlotBaseRestraints.FromFixedBut` to import all six ordinary global restraints while rejecting conflicting releases and springs. [Support examples](Support-Foundations.md#read-a-single-elastic-mat-and-import-fixed-but-restraints).

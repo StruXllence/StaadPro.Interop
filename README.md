@@ -61,9 +61,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261209.1
+## Latest preview — 1.0.0-preview.20261209.2
 
-`GetElasticMatSupport` resolves one elastic mat definition through a caller-supplied node lookup. `SlotBaseRestraints.FromFixedBut` imports all six restraints from an existing fixed-but definition. [Support examples](docs/Support-Foundations.md#read-a-single-elastic-mat-and-import-fixed-but-restraints).
+The `GetElasticMatSupports` overload reads selected elastic mat definitions and uses one node lookup across the batch. Each snapshot preserves native assignment IDs and matching node references. [Support examples](docs/Support-Foundations.md#read-elastic-mats-with-a-shared-node-resolver).
 
 ## Detached geometry diagnostics
 

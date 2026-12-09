@@ -146,6 +146,64 @@ namespace StaadPro.Interop.Tests.Adapter
         }
 
         [Test]
+        public void BatchQualifiesEveryDefinitionAndResolvesEachAssignedNodeOnce()
+        {
+            var native = new SupportFoundationFixture.Native { AssignmentCount = 3 };
+            native.ReplaceArray = (key, buffer) => key == "matNodes" ? new[] { 11, 11, 12 } : buffer;
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                var node = new Node { Id = 11 };
+                var visits = new List<int>();
+                var mats = wrapper.Support.GetElasticMatSupports(new[] { 7, 4, 7 }, id =>
+                {
+                    Assert.That(native.Calls, Is.EqualTo(new[]
+                    {
+                        "GetElasticMatDetail", "GetElasticMatAssignmentList", "GetElasticMatDetail",
+                        "GetElasticMatDetail", "GetElasticMatAssignmentList", "GetElasticMatDetail"
+                    }));
+                    visits.Add(id);
+                    return id == 11 ? node : null;
+                });
+                Assert.That(mats.Select(mat => mat.Id), Is.EquivalentTo(new[] { 7, 4 }));
+                Assert.That(visits, Is.EqualTo(new[] { 11, 12 }));
+                foreach (var mat in mats.Cast<ElasticMatSupportSnapshot>())
+                {
+                    Assert.That(mat.AssignedNodeIds, Is.EqualTo(new[] { 11, 11, 12 }));
+                    Assert.That(mat.AssignedNodes, Is.EqualTo(new[] { node, node }));
+                }
+            }
+        }
+
+        [Test]
+        public void BatchRejectsInvalidArgumentsBeforeMakingNativeRequests()
+        {
+            var native = new SupportFoundationFixture.Native();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                Func<int, Node> resolve = _ => throw new AssertionException("Unexpected lookup.");
+                Assert.That(wrapper.Support.GetElasticMatSupports(Array.Empty<int>(), resolve), Is.Empty);
+                Assert.Throws<ArgumentNullException>(() => wrapper.Support.GetElasticMatSupports(null, resolve));
+                Assert.Throws<ArgumentNullException>(() => wrapper.Support.GetElasticMatSupports(new[] { 4 }, null));
+                Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Support.GetElasticMatSupports(new[] { 4, 0 }, resolve));
+                Assert.Throws<ArgumentException>(() => wrapper.Support.GetElasticMatSupports(Enumerable.Repeat(4, 100001), resolve));
+                Assert.That(native.Calls, Is.Empty);
+            }
+        }
+
+        [Test]
+        public void BatchSkipsResolutionIfALaterDefinitionFails()
+        {
+            var native = new SupportFoundationFixture.Native();
+            native.Returns["GetElasticMatAssignmentList"] = new Queue<object>(new object[] { true, false });
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                var exception = Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetElasticMatSupports(
+                    new[] { 4, 7 }, _ => throw new AssertionException("Unexpected lookup.")));
+                Assert.That(exception.Message, Does.Contain("elastic mat 7"));
+            }
+        }
+
+        [Test]
         public void SingleMatQualifiesNativeDataBeforeResolvingDistinctAssignedNodes()
         {
             var native = new SupportFoundationFixture.Native { AssignmentCount = 3 };
