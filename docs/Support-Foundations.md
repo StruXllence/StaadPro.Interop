@@ -1,6 +1,6 @@
 # Support discovery, foundation observations and explicit mutations
 
-**Current checkpoint:** Support exposes 42 managed operations covering 32/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts](Commands-and-Support.md).
+**Current checkpoint:** Support exposes 43 managed operations covering 32/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts](Commands-and-Support.md).
 
 **Updated:** 26 October 2026
 
@@ -489,3 +489,9 @@ The method completes both reads before returning an owned snapshot. The returned
 `GetDistinctSupports()` returns a dictionary from native support reference to `SupportType`. It checks the supported-node inventory, reads each distinct node's support type, and verifies the definition reference and type returned by `GetSupportInformationEx`. Multiple nodes assigned to the same definition contribute one entry. A reference with conflicting types raises an exception.
 
 This dictionary covers definitions observed on supported nodes. Use `GetAllPlateMatSupports` to read plate mat definitions through the plate-mat inventory.
+
+## Read a single elastic mat and import fixed-but restraints
+
+Use `GetElasticMatSupport(4, getNodeById)` when you have an elastic mat definition ID and a lookup for nodes from the same model. The method qualifies the definition and assignments before invoking the lookup. A lookup may return null to leave an assignment unresolved. The snapshot keeps the native assignment IDs and all matching objects in their reported order. Use `GetAllElasticMatSupports` for several definitions.
+
+`SlotBaseRestraints.FromFixedBut(nodeId, definition)` imports all six ordinary global degrees, including their input spring stiffnesses. A release flag with a positive spring on the same degree is ambiguous and the converter rejects it. Use `WithReleasedAxis` on the result to prepare an open sliding axis.

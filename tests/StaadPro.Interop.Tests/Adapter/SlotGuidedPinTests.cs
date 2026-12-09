@@ -44,5 +44,36 @@ namespace StaadPro.Interop.Tests
             Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => SlotBaseRestraints.GuidedPin(17, (GlobalAxis)99)).ParamName,
                 Is.EqualTo("axis"));
         }
+
+        [Test]
+        public void ImportsFixedButRestraintsAndPreservesEachDegreeOnRoundTrip()
+        {
+            var source = new FixedButSupportDefinition(
+                new StaadPro.Interop.Entities.Releases { Fx = true, Mz = true },
+                new StaadPro.Interop.Entities.Springs { KFy = 125.25, KMx = 60.5 });
+            var restraints = SlotBaseRestraints.FromFixedBut(17, source);
+
+            Assert.That(restraints.Node, Is.EqualTo(17));
+            Assert.That(restraints.Degrees.Select(item => item.Kind), Is.EqualTo(new[]
+            {
+                SlotDofKind.Released, SlotDofKind.Spring, SlotDofKind.Fixed,
+                SlotDofKind.Spring, SlotDofKind.Fixed, SlotDofKind.Released
+            }));
+            var roundTrip = FixedButSupportDefinition.FromSlotRestraints(restraints);
+            Assert.That(roundTrip.ToReleaseFlags().ToDoubleArray(), Is.EqualTo(source.ToReleaseFlags().ToDoubleArray()));
+            Assert.That(roundTrip.ToSpringConstants().ToArray(), Is.EqualTo(source.ToSpringConstants().ToArray()));
+        }
+
+        [Test]
+        public void ImportsRejectAmbiguousDegreesMissingDefinitionsAndInvalidNodeIds()
+        {
+            var ambiguous = new FixedButSupportDefinition(
+                new StaadPro.Interop.Entities.Releases { Fy = true },
+                new StaadPro.Interop.Entities.Springs { KFy = 1 });
+            Assert.Throws<ArgumentException>(() => SlotBaseRestraints.FromFixedBut(17, ambiguous));
+            Assert.Throws<ArgumentNullException>(() => SlotBaseRestraints.FromFixedBut(17, null));
+            Assert.Throws<ArgumentOutOfRangeException>(() => SlotBaseRestraints.FromFixedBut(0, ambiguous));
+        }
+
     }
 }

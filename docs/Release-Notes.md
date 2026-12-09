@@ -1,5 +1,10 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261209.1 - 9 December 2026
+
+Added `GetElasticMatSupport` to qualify one definition and preserve its assignment IDs when resolving nodes from a caller's lookup. Added `SlotBaseRestraints.FromFixedBut` to import all six ordinary global restraints while rejecting conflicting releases and springs. [Support examples](Support-Foundations.md#read-a-single-elastic-mat-and-import-fixed-but-restraints).
+
+
 ## 1.0.0-preview.20261209 - 9 December 2026
 
 Added `GetDistinctSupports` to read definition references and types from the active model's supported-node inventory. [Support definition discovery](Support-Foundations.md#read-distinct-support-definitions).

@@ -136,6 +136,29 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// </code></example>
         HashSet<ISupport> GetAllElasticMatSupports(IOSGeometry geometry, IEnumerable<int> emSupportIds);
 
+        /// <summary>Reads one elastic mat support definition and resolves its assigned nodes using a caller-supplied lookup.</summary>
+        /// <param name="supportId">Positive native elastic mat definition ID.</param>
+        /// <param name="getNodeById">Resolves a positive assigned node ID to the matching node from the same model. Return null when the node is unavailable.</param>
+        /// <returns>A snapshot with qualified definition data, all native assignment IDs, and resolved node references in native order.</returns>
+        /// <remarks>
+        /// <para>Use this method when you need one definition and already have a node lookup. For multiple definitions or hydration from the current Geometry binding, use GetAllElasticMatSupports.</para>
+        /// <para>Finishes the native detail and assignment checks on the calling COM apartment before calling the resolver, at most once per distinct ID. The lookup runs outside the native read scope. It must return the requested ID and keep the returned IDs stable. Resolver exceptions propagate. Native values retain their model units.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The node lookup is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The support ID is nonpositive.</exception>
+        /// <exception cref="InvalidOperationException">The native binding changed, the definition or assignment list could not be qualified, or the resolver returned a different node ID.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native request failed. The original exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable.</exception>
+        /// <example><code>
+        /// var nodes = new System.Collections.Generic.Dictionary&lt;int, StaadPro.Interop.Entities.Node&gt;
+        /// {
+        ///     [11] = new StaadPro.Interop.Entities.Node { Id = 11 }
+        /// };
+        /// var mat = support.GetElasticMatSupport(4, id => nodes.TryGetValue(id, out var node) ? node : null);
+        /// System.Console.WriteLine(mat.AssignedNodeIds.Count);
+        /// </code></example>
+        ElasticMatSupportSnapshot GetElasticMatSupport(int supportId, Func<int, Node> getNodeById);
+
         /// <summary>Groups supplied nodes by their current ordinary nodal support definition.</summary>
         /// <param name="allNodesInModel">Available analytical nodes. The first node for each positive ID is used. Null and unnumbered entries are skipped.</param>
         /// <returns>A detached read-only sequence of <see cref="NodalSupportSnapshot"/> results, in the order each native definition was first observed. Assigned nodes keep the caller's references in native supported-node order.</returns>

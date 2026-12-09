@@ -30,7 +30,7 @@ For a pinned SDK-style project reference, use a [published version](https://www.
   <TargetFramework>net481</TargetFramework>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261209" />
+  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261209.1" />
 </ItemGroup>
 ```
 Enable prerelease packages when searching in Visual Studio. The [installation guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md) covers runtime requirements, public and local feeds, and consumer setup.
@@ -62,9 +62,9 @@ internal static class Program
 ```
 Call OpenSTAAD on the application's established STA thread. For a specific model path or a different acquisition mode, see [connection and lifecycle guidance](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md#acquire-a-specific-model).
 
-## Version 1.0.0-preview.20261209
+## Version 1.0.0-preview.20261209.1
 
-`GetDistinctSupports` reads support definition references and their native types from the active model's supported-node inventory. [Support definition discovery](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#read-distinct-support-definitions).
+`GetElasticMatSupport` resolves one elastic mat definition through a caller-supplied node lookup. `SlotBaseRestraints.FromFixedBut` imports all six restraints from an existing fixed-but definition. [Support examples](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#read-a-single-elastic-mat-and-import-fixed-but-restraints).
 
 ## Geometry and connectivity
 

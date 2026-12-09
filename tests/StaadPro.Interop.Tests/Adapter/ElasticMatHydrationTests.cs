@@ -144,5 +144,70 @@ namespace StaadPro.Interop.Tests.Adapter
                 Assert.That(error.Message, Does.Contain("StateChanged"));
             }
         }
+
+        [Test]
+        public void SingleMatQualifiesNativeDataBeforeResolvingDistinctAssignedNodes()
+        {
+            var native = new SupportFoundationFixture.Native { AssignmentCount = 3 };
+            native.ReplaceArray = (key, buffer) => key == "matNodes" ? new[] { 11, 11, 12 } : buffer;
+            var first = new Node { Id = 11 };
+            var resolved = new List<int>();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                var mat = wrapper.Support.GetElasticMatSupport(4, id =>
+                {
+                    Assert.That(native.Calls, Is.EqualTo(new[] { "GetElasticMatDetail", "GetElasticMatAssignmentList", "GetElasticMatDetail" }));
+                    resolved.Add(id);
+                    return id == 11 ? first : null;
+                });
+                Assert.That(mat.Id, Is.EqualTo(4));
+                Assert.That(mat.AssignedNodeIds, Is.EqualTo(new[] { 11, 11, 12 }));
+                Assert.That(resolved, Is.EqualTo(new[] { 11, 12 }));
+                Assert.That(mat.AssignedNodes, Is.EqualTo(new[] { first, first }));
+            }
+        }
+
+        [Test]
+        public void SingleMatRejectsInvalidArgumentsAndResolverResults()
+        {
+            var native = new SupportFoundationFixture.Native();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Support.GetElasticMatSupport(0, _ => null));
+                Assert.Throws<ArgumentNullException>(() => wrapper.Support.GetElasticMatSupport(4, null));
+                Assert.That(native.Calls, Is.Empty);
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetElasticMatSupport(4, id => new Node { Id = id + 1 }));
+
+                var failure = new InvalidOperationException("Lookup failed.");
+                Assert.That(Assert.Throws<InvalidOperationException>(() =>
+                    wrapper.Support.GetElasticMatSupport(4, _ => throw failure)), Is.SameAs(failure));
+            }
+        }
+
+        [Test]
+        public void SingleMatSkipsResolutionForNativeRejectionAndStopsAfterRebinding()
+        {
+            var native = new SupportFoundationFixture.Native();
+            native.Returns["GetElasticMatAssignmentList"] = new Queue<object>(new object[] { false });
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                var visits = new List<int>();
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetElasticMatSupport(4, id =>
+                {
+                    visits.Add(id);
+                    return null;
+                }));
+                Assert.That(visits, Is.Empty);
+
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetElasticMatSupport(4, id =>
+                {
+                    visits.Add(id);
+                    wrapper.RefreshComObjects();
+                    return new Node { Id = id };
+                }));
+                Assert.That(visits, Is.EqualTo(new[] { 11 }));
+            }
+        }
+
     }
 }

@@ -56,6 +56,49 @@ namespace StaadPro.Interop.Models.Support
             return new SlotBaseRestraints(Node, degrees);
         }
 
+        /// <summary>Imports one ordinary global fixed-but definition as six detached sliding-support restraints.</summary>
+        /// <param name="nodeId">The positive analytical node ID to associate with the separate restraint value.</param>
+        /// <param name="definition">The ordinary fixed-but definition in global axes and native model units.</param>
+        /// <returns>Six fixed, released or elastic degrees in FX, FY, FZ, MX, MY and MZ order, with spring stiffness values preserved.</returns>
+        /// <remarks>Use this to prepare an existing definition for a sliding-support workflow. This conversion retains every supplied degree. Use WithReleasedAxis to leave the desired translation free and FromSlotRestraints for the inverse conversion. This operation performs no unit conversion, changes to the source definition, or native calls.</remarks>
+        /// <exception cref="ArgumentNullException">The definition is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The node number is nonpositive.</exception>
+        /// <exception cref="ArgumentException">A degree has both a release flag and a positive spring stiffness. Resolve that ambiguity before conversion.</exception>
+        /// <example><code>
+        /// var definition = new StaadPro.Interop.Models.Support.FixedButSupportDefinition(
+        ///     new StaadPro.Interop.Entities.Releases { Fx = true }, new StaadPro.Interop.Entities.Springs { KFy = 250 });
+        /// var restraints = StaadPro.Interop.Models.Support.SlotBaseRestraints.FromFixedBut(17, definition);
+        /// System.Console.WriteLine(restraints.Degrees[1].Stiffness);
+        /// </code></example>
+        public static SlotBaseRestraints FromFixedBut(int nodeId, FixedButSupportDefinition definition)
+        {
+            if (definition == null)
+                throw new ArgumentNullException(nameof(definition));
+            if (nodeId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(nodeId));
+
+            double[] releases = definition.NativeReleases();
+            double[] springs = definition.NativeSprings();
+            var degrees = new SlotDofRestraint[6];
+            for (int index = 0; index < degrees.Length; index++)
+            {
+                if (releases[index] == 1)
+                {
+                    if (springs[index] > 0)
+                        throw new ArgumentException("A released degree also has a positive spring stiffness.", nameof(definition));
+
+                    degrees[index] = SlotDofRestraint.Released;
+                }
+                else if (springs[index] > 0)
+                {
+                    degrees[index] = SlotDofRestraint.Spring(springs[index]);
+                }
+            }
+
+            return new SlotBaseRestraints(nodeId, degrees);
+        }
+
+
         private static int TranslationIndex(GlobalAxis axis)
         {
             if (axis != GlobalAxis.X && axis != GlobalAxis.Y && axis != GlobalAxis.Z)

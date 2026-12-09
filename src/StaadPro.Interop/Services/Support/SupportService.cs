@@ -566,6 +566,52 @@ namespace StaadPro.Interop.Services.Support
                 fourth == 0 ? null : resolveNode(fourth));
         }
 
+        internal ElasticMatSupportSnapshot GetElasticMatSupport(int supportId, Func<int, Node> getNodeById)
+        {
+            Positive(supportId, nameof(supportId));
+            if (getNodeById == null)
+                throw new ArgumentNullException(nameof(getNodeById));
+
+            IOSSupport currentSupport = wrapper.Support;
+            ElasticMatObservation definition = null;
+            var assignments = Run(receiver =>
+                ReadAssignments((object)receiver, supportId, MaximumElasticMatSelection, true, out definition));
+            CheckCurrentSupport();
+            if (!assignments.IsSuccessful)
+                throw new InvalidOperationException($"OpenSTAAD could not qualify elastic mat {supportId}: {assignments.Status}.");
+
+            if (assignments.Data.Count == 0)
+                return new ElasticMatSupportSnapshot(definition, assignments.Data, Array.Empty<Node>());
+
+            var nodes = new List<Node>();
+            var resolved = new Dictionary<int, Node>();
+            foreach (int id in assignments.Data)
+            {
+                if (!resolved.TryGetValue(id, out Node node))
+                {
+                    node = getNodeById(id);
+                    CheckCurrentSupport();
+                    if (node != null && node.Id != id)
+                        throw new InvalidOperationException($"The node resolver returned ID {node.Id} for requested node {id}.");
+
+                    resolved.Add(id, node);
+                }
+
+                if (node != null)
+                    nodes.Add(node);
+            }
+
+            return new ElasticMatSupportSnapshot(definition, assignments.Data, nodes.ToArray());
+
+            void CheckCurrentSupport()
+            {
+                Binding();
+                if (!ReferenceEquals(currentSupport, wrapper.Support))
+                    throw new InvalidOperationException("The Support adapter changed during the elastic mat lookup. Reacquire wrapper.Support.");
+            }
+        }
+
+
         private static HashSet<ISupport> ReadElasticMatSnapshots(object receiver, int[] supportIds, Func<int, Node> readNode,
             Action checkBindings = null)
         {

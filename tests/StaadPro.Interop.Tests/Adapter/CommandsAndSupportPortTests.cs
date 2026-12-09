@@ -248,7 +248,7 @@ namespace StaadPro.Interop.Tests.Adapter
         {
             Assert.That(Contracts.Count, Is.EqualTo(25));
             Assert.That(typeof(IOSCommands).GetMethods().Count(m => !m.IsSpecialName), Is.EqualTo(17));
-            Assert.That(typeof(IOSSupport).GetMethods().Count(m => !m.IsSpecialName), Is.EqualTo(42));
+            Assert.That(typeof(IOSSupport).GetMethods().Count(m => !m.IsSpecialName), Is.EqualTo(43));
             foreach (string name in new[]
             {
                 "PerformPDeltaAnalysisConverge",
