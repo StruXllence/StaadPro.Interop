@@ -92,6 +92,9 @@ namespace StaadPro.Interop.Models.Support
         }
 
         private static readonly Regex TemplateMarker = new Regex(@"^\s*\*\s*\{\{SLOT:([A-Z_]+)\}\}\s*$", RegexOptions.CultureInvariant);
+        /// <summary>Placement key for the displacement and stiffness pairs below MULTILINEAR SPRINGS.</summary>
+        public const string MultilinearBlock = "MULTILINEAR_BLOCK";
+
         private static readonly Dictionary<string, string> TemplateSections = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             [SupportLines] = null,
@@ -100,7 +103,7 @@ namespace StaadPro.Interop.Models.Support
             ["PROPERTY_LINES"] = null,
             ["CONSTANT_LINES"] = null,
             ["TRUSS_BLOCK"] = "MEMBER TRUSS",
-            ["MULTILINEAR_BLOCK"] = "MULTILINEAR SPRINGS",
+            [MultilinearBlock] = "MULTILINEAR SPRINGS",
             ["CASE_DISPLACEMENT_BLOCK"] = "SUPPORT DISPL",
             [CompressionSpringBlock] = "SPRING COMPRESSION",
             [TensionSpringBlock] = "SPRING TENSION"
@@ -141,7 +144,7 @@ namespace StaadPro.Interop.Models.Support
             }
 
             var sections = commands.SelectMany(item => item.Sections).ToLookup(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
-            if (sections.Contains("MULTILINEAR_BLOCK") && (sections.Contains("CASE_DISPLACEMENT_BLOCK") ||
+            if (sections.Contains(MultilinearBlock) && (sections.Contains("CASE_DISPLACEMENT_BLOCK") ||
                 sections.Contains(CompressionSpringBlock) || sections.Contains(TensionSpringBlock)))
                 throw new ArgumentException("Use a separate model for multilinear spring analysis.", nameof(supports));
 
@@ -289,6 +292,61 @@ namespace StaadPro.Interop.Models.Support
             }, support.Node);
         }
 
+        /// <summary>Builds the support line and multilinear spring command for a single sliding translation.</summary>
+        /// <param name="slot">A validated slot with elastic stops and no open-state springs. An absent stop allows free travel in its direction.</param>
+        /// <param name="initialStiffness">Positive finite stiffness for the solver's first cycle, in the model's force per length units.</param>
+        /// <returns>A detached command set for the original support node containing the SUPPORTS and MULTILINEAR SPRINGS fragments.</returns>
+        /// <remarks>
+        /// <para>The support line applies the initial stiffness along the sliding axis and preserves the other degrees. The spring block emits ascending signed displacement breakpoints in model length units. Stiffness is zero across the open travel range. Coincident zero-clearance stops share one breakpoint.</para>
+        /// <para>Place the fragments using ApplyToTemplate or the corresponding STAAD input sections. This method formats commands without changing a model or running analysis. STAAD requires compatible analysis commands, separate analysis for each load case and a stable initial stiffness.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The slot is null.</exception>
+        /// <exception cref="ArgumentException">The slot contains a rigid stop or an open-state spring.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The initial stiffness is invalid, the leading breakpoint overflows, or a numeric field exceeds the supported width.</exception>
+        /// <example><code>
+        /// var axis = StaadPro.Interop.Enums.GlobalAxis.X;
+        /// var pin = StaadPro.Interop.Models.Support.SlotBaseRestraints.GuidedPin(17, axis);
+        /// var stop = new StaadPro.Interop.Models.Support.SlotEnd(0.01, 2500);
+        /// var slot = new StaadPro.Interop.Models.Support.SlotSupport(pin, axis, stop, stop);
+        /// var commands = StaadPro.Interop.Models.Support.StaadInput.BuildMultilinear(slot, initialStiffness: 500);
+        /// System.Console.WriteLine(commands.Sections[StaadPro.Interop.Models.Support.StaadInput.MultilinearBlock]);
+        /// </code></example>
+        public static StaadSupportCommands BuildMultilinear(SlotSupport slot, double initialStiffness)
+        {
+            if (!SlotAnalysis.CanUseMultilinear(slot))
+                throw new ArgumentException("Use elastic stops and an open support without springs.", nameof(slot));
+            if (double.IsNaN(initialStiffness) || double.IsInfinity(initialStiffness) || initialStiffness <= 0)
+                throw new ArgumentOutOfRangeException(nameof(initialStiffness));
+
+            double firstBreak = slot.Negative != null ? -slot.Negative.Clearance : slot.Positive.Clearance;
+            double leadingPoint = firstBreak - Math.Max(0.001, Math.Abs(firstBreak) * 0.5);
+            if (double.IsInfinity(leadingPoint))
+                throw new ArgumentOutOfRangeException(nameof(slot), "The leading displacement exceeds the supported range.");
+
+            var pairs = new List<string> { FormatPair(leadingPoint, slot.Negative?.Stiffness ?? 0) };
+            if (slot.Negative != null && (slot.Positive == null || firstBreak < slot.Positive.Clearance))
+                pairs.Add(FormatPair(firstBreak, 0));
+            if (slot.Positive != null)
+                pairs.Add(FormatPair(slot.Positive.Clearance, slot.Positive.Stiffness.Value));
+
+            var degrees = slot.OpenSupport.Degrees.ToArray();
+            degrees[(int)slot.Axis] = SlotDofRestraint.Spring(initialStiffness);
+            int node = slot.OpenSupport.Node;
+            var support = new SlotBaseRestraints(node, degrees[0], degrees[1], degrees[2], degrees[3], degrees[4], degrees[5]);
+            var sections = new Dictionary<string, string>(2, StringComparer.Ordinal)
+            {
+                [SupportLines] = FormatLinearSupport(support),
+                [MultilinearBlock] = FormatLines(node.ToString(CultureInfo.InvariantCulture) + " SPRINGS", pairs, nameof(slot))
+            };
+            return new StaadSupportCommands(sections, node);
+        }
+
+        private static string FormatPair(double displacement, double stiffness)
+        {
+            string sign = displacement < 0 ? "-" : "";
+            return sign + FormatStiffness(Math.Abs(displacement)) + " " + FormatStiffness(stiffness);
+        }
+
         private static string FormatStiffness(double value)
         {
             string text = value.ToString("R", CultureInfo.InvariantCulture);
@@ -308,14 +366,14 @@ namespace StaadPro.Interop.Models.Support
             return digits.Insert(position, ".");
         }
 
-        private static string FormatLines(string prefix, IEnumerable<string> fields)
+        private static string FormatLines(string prefix, IEnumerable<string> fields, string parameterName = "support")
         {
             var lines = new List<string>();
             string line = prefix;
             foreach (string field in fields)
             {
                 if (field.Length > CommandWidth - 2)
-                    throw new ArgumentOutOfRangeException("support", "A spring stiffness field exceeds the STAAD command width.");
+                    throw new ArgumentOutOfRangeException(parameterName, "A numeric field exceeds the STAAD command width.");
                 if (line.Length + 1 + field.Length > CommandWidth - 2)
                 {
                     lines.Add(line + " -");

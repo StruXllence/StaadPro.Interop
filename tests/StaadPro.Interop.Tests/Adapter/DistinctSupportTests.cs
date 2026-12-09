@@ -1,0 +1,68 @@
+using System;
+using System.Linq;
+using NUnit.Framework;
+using PackageVerification;
+using StaadPro.Interop.Enums;
+using StaadPro.Interop.Models;
+
+namespace StaadPro.Interop.Tests.Adapter
+{
+    [TestFixture]
+    public sealed class DistinctSupportTests
+    {
+        [Test]
+        public void CollapsesSharedReferencesAndKeepsKnownFoundationTypes()
+        {
+            var native = new SupportFoundationFixture.Native { NodeCount = 4 };
+            native.NodalTypes[13] = (int)SupportType.ElasticMat;
+            native.NodalTypes[14] = (int)SupportType.NoSupport;
+            native.NodalDefinitions[13] = 21;
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                var results = wrapper.Support.GetDistinctSupports();
+                Assert.That(results.Count, Is.EqualTo(2));
+                Assert.That(results[4], Is.EqualTo(SupportType.FixedBut));
+                Assert.That(results[21], Is.EqualTo(SupportType.ElasticMat));
+                Assert.That(native.Calls.Count(call => call == "GetSupportInformationEx"), Is.EqualTo(3));
+                results.Clear();
+                Assert.That(wrapper.Support.GetDistinctSupports().Count, Is.EqualTo(2));
+            }
+        }
+
+        [Test]
+        public void SkipsAnEmptyInventoryAndRejectsConflictingDefinitionTypes()
+        {
+            var native = new SupportFoundationFixture.Native { NodeCount = 0 };
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                Assert.That(wrapper.Support.GetDistinctSupports(), Is.Empty);
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportCount", "GetSupportCount" }));
+                native.NodeCount = 2;
+                native.NodalTypes[12] = (int)SupportType.Fixed;
+                var error = Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetDistinctSupports());
+                Assert.That(error.Message, Does.Contain("conflicting types"));
+            }
+        }
+
+        [TestCase("nodalReference", 0)]
+        [TestCase("nodalTypeOutput", 2)]
+        public void RejectsMissingReferencesAndContradictoryTypeOutputs(string field, int value)
+        {
+            var native = new SupportFoundationFixture.Native();
+            native.Values[field] = value;
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetDistinctSupports());
+        }
+
+        [Test]
+        public void RefusesUnrecognizedNativeTypes()
+        {
+            var native = new SupportFoundationFixture.Native { TypeCode = 14 };
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetDistinctSupports());
+                Assert.That(native.Calls, Has.No.Member("GetSupportInformationEx"));
+            }
+        }
+    }
+}

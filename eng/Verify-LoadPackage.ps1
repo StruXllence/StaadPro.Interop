@@ -353,7 +353,7 @@ try {
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 41) { throw "Expected 41 Support contracts for $owner." }
+        if ($entries.Count -ne 42) { throw "Expected 42 Support contracts for $owner." }
         $fluentAssignments = @{
             'AssignSupportToNode(StaadPro.Interop.Interfaces.ISupport,StaadPro.Interop.Entities.Node)' = 'supportInstance,node'
             'AssignSupportToNodes(StaadPro.Interop.Interfaces.ISupport,System.Collections.Generic.IEnumerable{System.Int32})' = 'supportInstance,nodeIds'
@@ -368,6 +368,7 @@ try {
             'GetAllSupportNodes(StaadPro.Interop.Adapters.Interfaces.IOSGeometry,System.Int32)' = 'geometry,nThreads'
             'GetSupportedNodes(System.Collections.Generic.HashSet{StaadPro.Interop.Entities.Node},System.Int32)' = 'fromNodes,nThreads'
             'GetAllSupports(System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Node},System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate},System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate})' = 'forNodes,forPlates,allPlates'
+            'GetDistinctSupports' = ''
         }
         foreach ($signature in $fluentAssignments.Keys) {
             $contract = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.$owner.$signature']")
@@ -392,7 +393,7 @@ try {
             $supportSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.' + $supportFixture + '.Root { Support = new PackageVerification.' + $supportFixture + '.Native()' + $geometry + ' })) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($supportSnippets.Count -ne 82) { throw 'Expected 82 Support adapter XML examples.' }
+    if ($supportSnippets.Count -ne 84) { throw 'Expected 84 Support adapter XML examples.' }
     $formatterId = 'M:StaadPro.Interop.Models.Support.StaadInput.FormatLinearSupport(StaadPro.Interop.Models.Support.SlotBaseRestraints)'
     $formatter = $xml.SelectSingleNode("//member[@name='$formatterId']")
     foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
@@ -428,6 +429,13 @@ try {
     }
     if ($slotEligibility.SelectSingleNode('param').name -cne 'slot') { throw 'Incorrect slot eligibility parameter name.' }
     $supportSnippets += '{' + $newLine + $slotEligibility.SelectSingleNode('example/code').InnerText + $newLine + '}'
+    $multilinearId = 'M:StaadPro.Interop.Models.Support.StaadInput.BuildMultilinear(StaadPro.Interop.Models.Support.SlotSupport,System.Double)'
+    $multilinear = $xml.SelectSingleNode("//member[@name='$multilinearId']")
+    foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
+        if ($null -eq $multilinear -or $null -eq $multilinear.SelectSingleNode($tag)) { throw "Incomplete $tag for $multilinearId." }
+    }
+    if ((@($multilinear.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'slot,initialStiffness') { throw 'Incorrect multilinear formatter parameters.' }
+    $supportSnippets += '{' + $newLine + $multilinear.SelectSingleNode('example/code').InnerText + $newLine + '}'
     $templateId = 'M:StaadPro.Interop.Models.Support.StaadInput.ApplyToTemplate(System.String,StaadPro.Interop.Models.Support.StaadSupportCommands[])'
     $templateContract = $xml.SelectSingleNode("//member[@name='$templateId']")
     foreach ($tag in @('summary','returns','remarks','exception','example/code')) {

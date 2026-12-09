@@ -1,6 +1,6 @@
 # Support discovery, foundation observations and explicit mutations
 
-**Current checkpoint:** Support exposes 41 managed operations covering 32/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts](Commands-and-Support.md).
+**Current checkpoint:** Support exposes 42 managed operations covering 32/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts](Commands-and-Support.md).
 
 **Updated:** 26 October 2026
 
@@ -483,3 +483,9 @@ Call `GetSupportedNodes(fromNodes, nThreads: 1)` when you already have the model
 `GetAllSupports(forNodes, forPlates, allPlates)` returns ordinary nodal snapshots for the selected nodes followed by plate mat snapshots for definitions assigned to any selected plate ID. Supply all model plates in `allPlates` to resolve the assignments for each matching definition. An ID absent from the plate catalog remains available in the native assignment list.
 
 The method completes both reads before returning an owned snapshot. The returned groups retain the caller's node and plate references. An empty selection skips the corresponding native inventory. Use `GetAllNodalSupports` and `GetAllPlateMatSupports` for the individual inventories.
+
+## Read distinct support definitions
+
+`GetDistinctSupports()` returns a dictionary from native support reference to `SupportType`. It checks the supported-node inventory, reads each distinct node's support type, and verifies the definition reference and type returned by `GetSupportInformationEx`. Multiple nodes assigned to the same definition contribute one entry. A reference with conflicting types raises an exception.
+
+This dictionary covers definitions observed on supported nodes. Use `GetAllPlateMatSupports` to read plate mat definitions through the plate-mat inventory.

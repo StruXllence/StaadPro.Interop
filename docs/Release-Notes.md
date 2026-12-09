@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261209 - 9 December 2026
+
+Added `GetDistinctSupports` to read definition references and types from the active model's supported-node inventory. [Support definition discovery](Support-Foundations.md#read-distinct-support-definitions).
+
 ## 1.0.0-preview.20261208.3 - 8 December 2026
 
 Added `GetAllSupports` to read ordinary nodal and plate mat definitions matched to supplied selections. Plate mat snapshots preserve every native assignment ID and include the matching objects from the supplied plate catalog. [Combined support queries](Support-Foundations.md#read-supports-for-node-and-plate-selections).

@@ -372,6 +372,56 @@ namespace StaadPro.Interop.Services.Support
                 (FoundationSpringType)springCode, Count(count, operation));
         }
 
+        internal Dictionary<int, SupportType> GetDistinctSupports()
+        {
+            return Run(receiver =>
+            {
+                var inventory = GetSupportedNodeIds(100000);
+                if (!inventory.IsSuccessful)
+                    throw new InvalidOperationException($"OpenSTAAD could not qualify the supported-node inventory: {inventory.Status}.");
+
+                var definitions = new Dictionary<int, SupportType>();
+                foreach (int nodeId in inventory.Data.Distinct())
+                {
+                    var observed = GetSupportType(nodeId);
+                    if (!observed.IsSuccessful || !observed.Data.KnownType.HasValue)
+                        throw new InvalidOperationException($"OpenSTAAD could not qualify the support type for node {nodeId}.");
+
+                    SupportType type = observed.Data.KnownType.Value;
+                    if (type == SupportType.NoSupport)
+                        continue;
+
+                    int reference = ReadSupportReference((object)receiver, nodeId, (int)type, out _, out _);
+                    if (definitions.TryGetValue(reference, out SupportType recorded) && recorded != type)
+                        throw new InvalidOperationException($"Support definition {reference} was reported with conflicting types.");
+                    definitions[reference] = type;
+                }
+                return definitions;
+            });
+        }
+
+        private const string SupportInformationEx = "GetSupportInformationEx";
+
+        private int ReadSupportReference(object binding, int nodeId, int code, out object states, out object springs,
+            Action checkGeometry = null)
+        {
+            dynamic receiver = binding;
+            object reference = 0, reportedType = code;
+            states = IdBuffer(6);
+            springs = Buffer(6);
+            object reply = receiver.GetSupportInformationEx(nodeId, ref reference, ref reportedType, ref states, ref springs);
+            Binding();
+            checkGeometry?.Invoke();
+            if (Integer(reply, SupportInformationEx + " type result") != code ||
+                Integer(reportedType, SupportInformationEx + " type output") != code)
+                throw new InvalidOperationException($"{SupportInformationEx} disagreed with the observed support type for node {nodeId}.");
+
+            int definitionId = Integer(reference, SupportInformationEx + " reference");
+            if (definitionId <= 0)
+                throw new InvalidOperationException($"{SupportInformationEx} did not report a positive definition reference for node {nodeId}.");
+            return definitionId;
+        }
+
         private IEnumerable<ISupport> ReadNodalSnapshots(Func<int, Node> readNode, Predicate<int> includeNode = null,
             Action checkGeometry = null)
         {
@@ -397,19 +447,8 @@ namespace StaadPro.Interop.Services.Support
                     if (code < (int)SupportType.Pinned || code > (int)SupportType.EnforcedBut)
                         continue;
 
-                    const string operation = "GetSupportInformationEx";
-                    object reference = 0, reportedType = code, states = IdBuffer(6), springs = Buffer(6);
-                    object reply = receiver.GetSupportInformationEx(nodeId, ref reference, ref reportedType, ref states, ref springs);
-                    Binding();
-                    checkGeometry?.Invoke();
-                    if (Integer(reply, operation + " type result") != code ||
-                        Integer(reportedType, operation + " type output") != code)
-                        throw new InvalidOperationException($"{operation} disagreed with the observed support type for node {nodeId}.");
-                    int definitionId = Integer(reference, operation + " reference");
-                    if (definitionId <= 0)
-                        throw new InvalidOperationException($"{operation} did not report a positive definition reference for node {nodeId}.");
-
-                    var information = DecodeSupportInformation(nodeId, (SupportType)code, states, springs, operation);
+                    int definitionId = ReadSupportReference((object)receiver, nodeId, code, out object states, out object springs, checkGeometry);
+                    var information = DecodeSupportInformation(nodeId, (SupportType)code, states, springs, SupportInformationEx);
                     observations.Add((definitionId, readNode(nodeId), information));
                 }
 

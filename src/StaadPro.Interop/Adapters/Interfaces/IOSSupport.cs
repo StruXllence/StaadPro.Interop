@@ -282,6 +282,21 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// </code></example>
         IEnumerable<ISupport> GetAllSupports(IEnumerable<Node> forNodes, IEnumerable<Plate> forPlates, IEnumerable<Plate> allPlates);
 
+        /// <summary>Reads distinct support definition references reported for nodes in the active model.</summary>
+        /// <returns>A new dictionary keyed by positive native definition reference, with the corresponding <see cref="SupportType"/>. An empty inventory produces an empty dictionary.</returns>
+        /// <remarks>
+        /// <para>Use this method when you need definition IDs and types for supported nodes. It reads the native supported-node inventory, then compares the returned and reported support types for each distinct node. A repeated reference with the same type contributes one entry. No-support observations are omitted.</para>
+        /// <para>Unassigned and plate-only definitions are outside the supported-node inventory. The query completes synchronously on the caller's established COM apartment. External edits can occur between native reads. Reacquire the adapter after a wrapper refresh.</para>
+        /// </remarks>
+        /// <exception cref="InvalidOperationException">The binding, inventory, type or definition reference is invalid, the count exceeds 100,000, or a checked native result changes or disagrees.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native operation fails. Its exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native route is unavailable.</exception>
+        /// <example><code>
+        /// foreach (var definition in support.GetDistinctSupports())
+        ///     System.Console.WriteLine($"{definition.Key}: {definition.Value}");
+        /// </code></example>
+        Dictionary<int, SupportType> GetDistinctSupports();
+
         /// <summary>Counts analytical nodes with assigned supports.</summary>
         /// <returns>A qualified status/data result with owned payload and requested identity. Inspect IsSuccessful before Data; unsuccessful access throws. Counts, native type codes and Boolean flags are decoded independently.</returns>
         /// <remarks><para>When to use: This is the supported-node count used by GetSupportedNodeIds, not the number of distinct support definitions or any contiguous ID range. Zero is valid data. Exact nonnegative integral returns are required; Boolean success is never treated as count one. No node geometry is hydrated.</para><para>Reviewed declarations and non-example contracts match across STAAD.Pro 2024–2026; a shared internal service supplies these common routes. Calls run synchronously on the caller’s established COM apartment under the Support gate. Captured binding identity is checked before and after work; reacquire wrapper.Support after refresh. Other adapters, raw access and external edits are not excluded by this gate. Native units and signs are retained without conversion. No automatic analysis, save, rollback or retry occurs; partial native effects can precede a mutation failure or post-call lifetime exception. Managed tests do not certify live marshaling, result freshness or engineering behavior.</para></remarks>
