@@ -12,6 +12,14 @@ namespace StaadPro.Interop.Models.Support
         internal PlateMatSupportSnapshot(int id, FoundationSupportDirection direction, double subgradeModulus,
             double subgradeModulus2, double subgradeModulus3, bool printInfluence, FoundationSpringType springType,
             int[] plateIds, Plate[] plates)
+            : this(id, direction, subgradeModulus, subgradeModulus2, subgradeModulus3, printInfluence,
+                springType, Array.AsReadOnly(plateIds), plates)
+        {
+        }
+
+        private PlateMatSupportSnapshot(int id, FoundationSupportDirection direction, double subgradeModulus,
+            double subgradeModulus2, double subgradeModulus3, bool printInfluence, FoundationSpringType springType,
+            IReadOnlyList<int> plateIds, Plate[] plates)
         {
             Id = id;
             Direction = direction;
@@ -20,7 +28,7 @@ namespace StaadPro.Interop.Models.Support
             SubgradeModulus3 = subgradeModulus3;
             PrintInfluence = printInfluence;
             SpringType = springType;
-            AssignedPlateIds = Array.AsReadOnly(plateIds);
+            AssignedPlateIds = plateIds;
             AssignedPlates = Array.AsReadOnly(plates);
         }
 
@@ -51,5 +59,10 @@ namespace StaadPro.Interop.Models.Support
         /// <summary>Gets the resolved plate objects in native assignment order.</summary>
         /// <remarks>The list is read-only. The supplied-plate overload retains caller-owned references. The Geometry overload returns detached plates.</remarks>
         public IReadOnlyList<Plate> AssignedPlates { get; }
+
+        internal PlateMatSupportSnapshot WithResolvedPlates(Plate[] plates) =>
+            new PlateMatSupportSnapshot(Id, Direction, SubgradeModulus, SubgradeModulus2, SubgradeModulus3,
+                PrintInfluence, SpringType, AssignedPlateIds, plates);
+
     }
 }

@@ -314,6 +314,44 @@ namespace StaadPro.Interop.Services.Support
             });
         }
 
+        internal PlateMatSupportSnapshot GetPlateMatSupport(int supportId, Func<int, Plate> getPlateById)
+        {
+            Positive(supportId, nameof(supportId));
+            if (getPlateById == null)
+                throw new ArgumentNullException(nameof(getPlateById));
+
+            IOSSupport current = wrapper.Support;
+            PlateMatSupportSnapshot snapshot = Run(receiver =>
+                ReadPlateMatSnapshot((object)receiver, supportId, null, MaximumPlateMatAssignments));
+            CheckCurrentSupport();
+
+            if (snapshot.AssignedPlateIds.Count == 0)
+                return snapshot;
+
+            var plates = new List<Plate>();
+            foreach (int id in snapshot.AssignedPlateIds)
+            {
+                Plate plate = getPlateById(id);
+                CheckCurrentSupport();
+                if (plate == null)
+                    continue;
+                if (plate.Id != id)
+                    throw new InvalidOperationException($"The plate resolver returned ID {plate.Id} for requested plate {id}.");
+
+                plates.Add(plate);
+            }
+
+            return plates.Count == 0 ? snapshot : snapshot.WithResolvedPlates(plates.ToArray());
+
+            void CheckCurrentSupport()
+            {
+                Binding();
+                if (!ReferenceEquals(current, wrapper.Support))
+                    throw new InvalidOperationException("The Support adapter changed during the plate mat lookup. Reacquire wrapper.Support.");
+            }
+        }
+
+
         private static PlateMatSupportSnapshot ReadPlateMatSnapshot(object binding, int id,
             Func<int, Plate> resolvePlate, int remaining)
         {
@@ -338,11 +376,14 @@ namespace StaadPro.Interop.Services.Support
             }
 
             var plates = new List<Plate>();
-            foreach (int plateId in plateIds)
+            if (resolvePlate != null)
             {
-                Plate plate = resolvePlate(plateId);
-                if (plate != null)
-                    plates.Add(plate);
+                foreach (int plateId in plateIds)
+                {
+                    Plate plate = resolvePlate(plateId);
+                    if (plate != null)
+                        plates.Add(plate);
+                }
             }
 
             return new PlateMatSupportSnapshot(id, detail.Direction, detail.First, detail.Second, detail.Third,

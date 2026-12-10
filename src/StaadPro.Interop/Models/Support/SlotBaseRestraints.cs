@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using StaadPro.Interop.Enums;
+using StaadPro.Interop.Enums.Support;
 
 namespace StaadPro.Interop.Models.Support
 {
@@ -96,6 +97,52 @@ namespace StaadPro.Interop.Models.Support
             }
 
             return new SlotBaseRestraints(nodeId, degrees);
+        }
+
+
+        /// <summary>Imports a support observation already verified to represent ordinary global restraints.</summary>
+        /// <param name="support">A successful fixed, pinned or fixed-but observation. Verify that its axes are global and that it has no directional spring overlays. Use consistent model units.</param>
+        /// <returns>A detached six-degree restraint with its node ID, releases and positive spring stiffnesses preserved.</returns>
+        /// <remarks>Use this to prepare an observed support for a sliding-support workflow. The observation's type and every degree are validated. Axes and spring overlays must be verified by the caller, since the observation alone cannot establish them. Use WithReleasedAxis to free the sliding direction. The conversion performs no native calls, unit conversion or model edits.</remarks>
+        /// <exception cref="ArgumentNullException">The observation is null.</exception>
+        /// <exception cref="ArgumentException">The support type or a degree's state and stiffness cannot describe an ordinary global restraint, or the node ID is invalid.</exception>
+        /// <example><code>
+        /// // Use a support whose axes and spring behavior you have verified.
+        /// var observation = wrapper.Support.GetSupportInformation(11);
+        /// if (observation.IsSuccessful)
+        /// {
+        ///     var restraints = StaadPro.Interop.Models.Support.SlotBaseRestraints.FromVerifiedPlainGlobalObservation(observation.Data);
+        ///     System.Console.WriteLine(restraints.Node);
+        /// }
+        /// </code></example>
+        public static SlotBaseRestraints FromVerifiedPlainGlobalObservation(SupportInformation support)
+        {
+            if (support == null)
+                throw new ArgumentNullException(nameof(support));
+            if (support.NodeId <= 0 ||
+                (support.Type != SupportType.Fixed && support.Type != SupportType.Pinned && support.Type != SupportType.FixedBut))
+                throw new ArgumentException("Supply an ordinary fixed, pinned or fixed-but support at a positive node ID.", nameof(support));
+
+            return new SlotBaseRestraints(support.NodeId,
+                Import(support.Fx), Import(support.Fy), Import(support.Fz),
+                Import(support.Mx), Import(support.My), Import(support.Mz));
+
+            SlotDofRestraint Import(SupportDof degree)
+            {
+                if (degree != null)
+                {
+                    double stiffness = degree.SpringStiffness;
+                    switch (degree.State)
+                    {
+                        case SupportDofState.Fixed when stiffness == 0: return SlotDofRestraint.Fixed;
+                        case SupportDofState.Released when stiffness == 0: return SlotDofRestraint.Released;
+                        case SupportDofState.Spring when stiffness > 0 && !double.IsInfinity(stiffness):
+                            return SlotDofRestraint.Spring(stiffness);
+                    }
+                }
+
+                throw new ArgumentException("An observed degree has an incompatible state or spring stiffness.", nameof(support));
+            }
         }
 
 

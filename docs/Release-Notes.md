@@ -1,5 +1,10 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261210.1 - 10 December 2026
+
+Added GetPlateMatSupport for one plate mat definition and its native assignment list, with a caller-supplied plate resolver. Added SlotBaseRestraints.FromVerifiedPlainGlobalObservation to import an ordinary global support and validate its six observed degrees. [Support examples](Support-Foundations.md#read-a-single-plate-mat-and-convert-an-observed-support).
+
+
 ## 1.0.0-preview.20261210 - 10 December 2026
 
 Added `GetNodalSupports` for supplied node selections and `ReadDisplacements` for six owned translation and rotation values. [Support selection](Support-Foundations.md#read-nodal-supports-for-a-selection) ? [Nodal displacements](Output.md#read-nodal-displacements).

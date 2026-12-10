@@ -75,5 +75,43 @@ namespace StaadPro.Interop.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => SlotBaseRestraints.FromFixedBut(0, ambiguous));
         }
 
+
+        [Test]
+        public void ImportsQualifiedObservedDegreesWithoutChangingValues()
+        {
+            using (var wrapper = ObservationWith((int)SupportType.FixedBut, new[] { 100d, 0, 0, 0, 0, 0 }))
+            {
+                var data = wrapper.Support.GetSupportInformation(11).Data;
+                var restraints = SlotBaseRestraints.FromVerifiedPlainGlobalObservation(data);
+                Assert.That(restraints.Node, Is.EqualTo(11));
+                Assert.That(restraints.Degrees[0].Kind, Is.EqualTo(SlotDofKind.Spring));
+                Assert.That(restraints.Degrees[0].Stiffness, Is.EqualTo(100));
+                Assert.That(restraints.Degrees[1].Kind, Is.EqualTo(SlotDofKind.Fixed));
+                Assert.That(restraints.Degrees[2].Kind, Is.EqualTo(SlotDofKind.Released));
+            }
+        }
+
+        [TestCase((int)SupportType.FixedBut, 0d)]
+        [TestCase((int)SupportType.ElasticMat, 100d)]
+        public void RejectsAnUnsupportedSupportTypeOrAnUnqualifiedSpring(int type, double stiffness)
+        {
+            using (var wrapper = ObservationWith(type, new[] { stiffness, 0, 0, 0, 0, 0 }))
+            {
+                Assert.Throws<ArgumentException>(() =>
+                    SlotBaseRestraints.FromVerifiedPlainGlobalObservation(wrapper.Support.GetSupportInformation(11).Data));
+            }
+            Assert.Throws<ArgumentNullException>(() => SlotBaseRestraints.FromVerifiedPlainGlobalObservation(null));
+        }
+
+        private static StaadPro.Interop.Models.OpenStaadWrapper ObservationWith(int type, double[] stiffnesses)
+        {
+            var fixture = new PackageVerification.SupportFoundationFixture.Native
+            {
+                TypeCode = type,
+                ReplaceArray = (role, buffer) => role == "springs" ? stiffnesses : new[] { -1, 0, 1, 0, 1, 0 }
+            };
+            return new StaadPro.Interop.Models.OpenStaadWrapper(new PackageVerification.SupportFoundationFixture.Root { Support = fixture });
+        }
+
     }
 }

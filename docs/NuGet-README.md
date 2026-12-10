@@ -30,7 +30,7 @@ For a pinned SDK-style project reference, use a [published version](https://www.
   <TargetFramework>net481</TargetFramework>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261210" />
+  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261210.1" />
 </ItemGroup>
 ```
 Enable prerelease packages when searching in Visual Studio. The [installation guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md) covers runtime requirements, public and local feeds, and consumer setup.
@@ -62,9 +62,9 @@ internal static class Program
 ```
 Call OpenSTAAD on the application's established STA thread. For a specific model path or a different acquisition mode, see [connection and lifecycle guidance](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md#acquire-a-specific-model).
 
-## Version 1.0.0-preview.20261210
+## Version 1.0.0-preview.20261210.1
 
-Use `GetNodalSupports` to group a supplied node selection by support definition. `ReadDisplacements` returns an owned six-component array of existing node results in global axis order. [Support examples](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#read-nodal-supports-for-a-selection) / [Nodal displacements](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Output.md#read-nodal-displacements).
+`GetPlateMatSupport` reads one qualified plate mat definition and resolves its assignments from your plate lookup. `SlotBaseRestraints.FromVerifiedPlainGlobalObservation` imports a verified ordinary global support into a detached restraint value. [Support examples](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#read-a-single-plate-mat-and-convert-an-observed-support).
 
 ## Geometry and connectivity
 

@@ -160,5 +160,64 @@ namespace StaadPro.Interop.Tests.Adapter
                 Assert.That(geometry.Calls, Is.Empty);
             }
         }
+
+        [Test]
+        public void SinglePlateMatQualifiesAssignmentsBeforeResolvingCallerObjects()
+        {
+            var native = new SupportFoundationFixture.Native();
+            var plate = new Plate { Id = 12 };
+            var resolved = new List<int>();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                var mat = wrapper.Support.GetPlateMatSupport(17, id =>
+                {
+                    Assert.That(native.Calls, Is.EqualTo(new[] { "GetPlateMatDetail", "GetPlateMatAssignmentList", "GetPlateMatDetail" }));
+                    resolved.Add(id);
+                    return id == 12 ? plate : null;
+                });
+                Assert.That(mat.Id, Is.EqualTo(17));
+                Assert.That(mat.AssignedPlateIds, Is.EqualTo(new[] { 11, 12 }));
+                Assert.That(resolved, Is.EqualTo(new[] { 11, 12 }));
+                Assert.That(mat.AssignedPlates.Single(), Is.SameAs(plate));
+            }
+        }
+
+        [Test]
+        public void SinglePlateMatRejectsBadArgumentsAndStopsAfterRebinding()
+        {
+            var native = new SupportFoundationFixture.Native();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Support.GetPlateMatSupport(0, _ => null));
+                Assert.Throws<ArgumentNullException>(() => wrapper.Support.GetPlateMatSupport(17, null));
+                Assert.That(native.Calls, Is.Empty);
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetPlateMatSupport(17, id => new Plate { Id = id + 1 }));
+
+                int count = 0;
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetPlateMatSupport(17, id =>
+                {
+                    count++;
+                    wrapper.RefreshComObjects();
+                    return new Plate { Id = id };
+                }));
+                Assert.That(count, Is.EqualTo(1));
+            }
+        }
+
+        [Test]
+        public void SinglePlateMatNeverResolvesAnInvalidOrEmptyAssignmentList()
+        {
+            var native = new SupportFoundationFixture.Native();
+            native.ReplaceArray = (role, buffer) => role == "matPlates" ? new[] { 11, 11 } : buffer;
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetPlateMatSupport(17, _ => throw new Exception("Lookup must not run.")));
+                native.AssignmentCount = 0;
+                var mat = wrapper.Support.GetPlateMatSupport(17, _ => throw new Exception("Lookup must not run."));
+                Assert.That(mat.AssignedPlateIds, Is.Empty);
+                Assert.That(mat.AssignedPlates, Is.Empty);
+            }
+        }
+
     }
 }

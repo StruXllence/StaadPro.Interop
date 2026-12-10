@@ -357,7 +357,7 @@ try {
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 45) { throw "Expected 45 Support contracts for $owner." }
+        if ($entries.Count -ne 46) { throw "Expected 46 Support contracts for $owner." }
         $fluentAssignments = @{
             'AssignSupportToNode(StaadPro.Interop.Interfaces.ISupport,StaadPro.Interop.Entities.Node)' = 'supportInstance,node'
             'AssignSupportToNodes(StaadPro.Interop.Interfaces.ISupport,System.Collections.Generic.IEnumerable{System.Int32})' = 'supportInstance,nodeIds'
@@ -375,6 +375,7 @@ try {
             'GetDistinctSupports' = ''
             'GetNodalSupports(System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Node})' = 'forNodes'
             'GetElasticMatSupport(System.Int32,System.Func{System.Int32,StaadPro.Interop.Entities.Node})' = 'supportId,getNodeById'
+            'GetPlateMatSupport(System.Int32,System.Func{System.Int32,StaadPro.Interop.Entities.Plate})' = 'supportId,getPlateById'
             'GetElasticMatSupports(System.Collections.Generic.IEnumerable{System.Int32},System.Func{System.Int32,StaadPro.Interop.Entities.Node})' = 'emSupportIds,getNodeById'
         }
         foreach ($signature in $fluentAssignments.Keys) {
@@ -400,7 +401,14 @@ try {
             $supportSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.' + $supportFixture + '.Root { Support = new PackageVerification.' + $supportFixture + '.Native()' + $geometry + ' })) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($supportSnippets.Count -ne 90) { throw 'Expected 90 Support adapter XML examples.' }
+    if ($supportSnippets.Count -ne 92) { throw 'Expected 92 Support adapter XML examples.' }
+    $fromObservationId = 'M:StaadPro.Interop.Models.Support.SlotBaseRestraints.FromVerifiedPlainGlobalObservation(StaadPro.Interop.Models.Support.SupportInformation)'
+    $fromObservation = $xml.SelectSingleNode("//member[@name='$fromObservationId']")
+    foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
+        if ($null -eq $fromObservation -or $null -eq $fromObservation.SelectSingleNode($tag)) { throw "Incomplete $tag for $fromObservationId." }
+    }
+    if ($supportGuide -notmatch 'FromVerifiedPlainGlobalObservation') { throw 'Missing observation import guide.' }
+    $supportSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.SupportFoundationFixture.Root { Support = new PackageVerification.SupportFoundationFixture.Native { ReplaceArray = (role, buffer) => role == "springs" ? (object)new double[] { 125, 0, 0, 0, 0, 0 } : new int[] { -1, 0, 1, 0, 1, 0 } } })) {' + $newLine + $fromObservation.SelectSingleNode('example/code').InnerText + $newLine + '}'
     $fromFixedId = 'M:StaadPro.Interop.Models.Support.SlotBaseRestraints.FromFixedBut(System.Int32,StaadPro.Interop.Models.Support.FixedButSupportDefinition)'
     $fromFixed = $xml.SelectSingleNode("//member[@name='$fromFixedId']")
     foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {

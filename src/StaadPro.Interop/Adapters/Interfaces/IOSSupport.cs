@@ -275,6 +275,29 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// </code></example>
         HashSet<ISupport> GetAllPlateMatSupports(IOSGeometry geometry);
 
+        /// <summary>Reads one plate mat definition and resolves its assigned plates with a caller-supplied lookup.</summary>
+        /// <param name="supportId">Positive native plate mat definition ID.</param>
+        /// <param name="getPlateById">Lookup for a plate with the requested ID from the same model. Return null when a plate is unavailable.</param>
+        /// <returns>A snapshot with the verified definition, every assigned plate ID and the resolved caller-owned plates in native assignment order.</returns>
+        /// <remarks>
+        /// <para>Use this method when you know the definition ID and already have a plate lookup. Use GetAllPlateMatSupports to read the definition inventory or hydrate plate geometry through the current wrapper.</para>
+        /// <para>The native read finishes on the calling COM apartment before the resolver is invoked. Missing plates are omitted from AssignedPlates and retained in AssignedPlateIds. A resolver may run other managed work. Keep returned IDs stable and use the same model. The original resolver exception propagates. Native moduli retain model units.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The lookup is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The definition ID is nonpositive.</exception>
+        /// <exception cref="InvalidOperationException">The binding is stale or changes during the call, native data cannot be qualified, or the resolver returns a different plate ID.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native request fails. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable.</exception>
+        /// <example><code>
+        /// var available = new System.Collections.Generic.Dictionary&lt;int, StaadPro.Interop.Entities.Plate&gt;
+        /// {
+        ///     [11] = new StaadPro.Interop.Entities.Plate { Id = 11 }
+        /// };
+        /// var mat = support.GetPlateMatSupport(17, id => available.TryGetValue(id, out var plate) ? plate : null);
+        /// System.Console.WriteLine(mat.AssignedPlateIds.Count);
+        /// </code></example>
+        PlateMatSupportSnapshot GetPlateMatSupport(int supportId, Func<int, Plate> getPlateById);
+
         /// <summary>Reads the model nodes that OpenSTAAD reports as supported, with their global coordinates.</summary>
         /// <param name="geometry">The current Geometry adapter from this Support adapter's wrapper.</param>
         /// <param name="nThreads">A compatibility value from 1 through 512. Calls run sequentially on the caller's established COM apartment.</param>
