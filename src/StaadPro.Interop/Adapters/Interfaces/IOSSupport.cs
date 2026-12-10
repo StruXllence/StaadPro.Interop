@@ -298,6 +298,24 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// </code></example>
         PlateMatSupportSnapshot GetPlateMatSupport(int supportId, Func<int, Plate> getPlateById);
 
+        /// <summary>Reads all plate mat support definitions and resolves their assigned plates with a caller-supplied lookup.</summary>
+        /// <param name="getPlateById">Resolves a positive plate ID from the same model. Return null when the object is unavailable.</param>
+        /// <returns>A new set with one <see cref="PlateMatSupportSnapshot"/> per native definition. Each snapshot preserves all native assignment IDs and the order of the resolved plate references. An empty inventory yields an empty set.</returns>
+        /// <remarks>
+        /// <para>Use this method when you have a resolver and need the complete plate mat inventory. It qualifies the native definitions, assignment lists and final definition count on the caller's COM apartment before invoking the resolver. The resolver runs outside the native read scope once per distinct assigned plate ID across the scan.</para>
+        /// <para>Unresolved IDs remain in AssignedPlateIds. Keep each returned plate's ID stable. The resolver must use the same model and exceptions from the resolver propagate. Native values retain their model units. The scan permits 100,000 definitions, 100,000 assignments per definition and 1,000,000 assignments in total. External edits can affect observations between calls.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The plate resolver is null.</exception>
+        /// <exception cref="InvalidOperationException">The Support binding changed, a native result could not be qualified, the scan exceeded a bound, or the resolver returned a mismatched plate ID.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native request fails. The original exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable.</exception>
+        /// <example><code>
+        /// var plate = new StaadPro.Interop.Entities.Plate { Id = 11 };
+        /// var mats = support.GetPlateMatSupports(id => id == plate.Id ? plate : null);
+        /// System.Console.WriteLine(mats.Count);
+        /// </code></example>
+        HashSet<ISupport> GetPlateMatSupports(Func<int, Plate> getPlateById);
+
         /// <summary>Reads the model nodes that OpenSTAAD reports as supported, with their global coordinates.</summary>
         /// <param name="geometry">The current Geometry adapter from this Support adapter's wrapper.</param>
         /// <param name="nThreads">A compatibility value from 1 through 512. Calls run sequentially on the caller's established COM apartment.</param>

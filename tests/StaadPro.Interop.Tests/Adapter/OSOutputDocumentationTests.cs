@@ -41,6 +41,7 @@ namespace StaadPro.Interop.Tests.Adapter
                     {
                         nameof(IOSOutput.GetPlateStressAtPoint) => "stress.TopMax",
                         nameof(IOSOutput.ReadDisplacements) => "components[0]",
+                        nameof(IOSOutput.ReadReactions) => "reactions[1]",
                         nameof(IOSOutput.GetMemberLocalCoordinateSystem) => "XAxis",
                         nameof(IOSOutput.GetResultantForceAlongLineForPlateList) or
                         nameof(IOSOutput.GetResultantForceAlongLineForPlateListAsync) => "forces.Fx",

@@ -315,10 +315,12 @@ try {
     $newLine = [Environment]::NewLine
     foreach ($owner in @('Adapters.Interfaces.IOSOutput', 'Adapters.Models.OSOutputAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 135) { throw "Expected 135 documented Output queries for $owner." }
-        $displacements = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.$owner.ReadDisplacements(System.Int32,System.Int32)']")
-        if ($null -eq $displacements -or (@($displacements.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'node,loadCase') {
-            throw "Missing displacement array signature or IntelliSense for $owner."
+        if ($entries.Count -ne 136) { throw "Expected 136 documented Output queries for $owner." }
+        foreach ($name in @('ReadDisplacements','ReadReactions')) {
+            $contract = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.$owner.$name(System.Int32,System.Int32)']")
+            if ($null -eq $contract -or (@($contract.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'node,loadCase') {
+                throw "Missing $name array signature or IntelliSense for $owner."
+            }
         }
         foreach ($entry in $entries) {
             foreach ($tag in @('summary', 'returns', 'remarks', 'example/code')) {
@@ -352,12 +354,12 @@ try {
             $outputSnippets += 'using (var wrapper = new OpenStaadWrapper(' + $rootExpression + ')) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($outputSnippets.Count -ne 270) { throw 'Expected 270 Output XML examples.' }
+    if ($outputSnippets.Count -ne 272) { throw 'Expected 272 Output XML examples.' }
     $supportSnippets = @()
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 46) { throw "Expected 46 Support contracts for $owner." }
+        if ($entries.Count -ne 47) { throw "Expected 47 Support contracts for $owner." }
         $fluentAssignments = @{
             'AssignSupportToNode(StaadPro.Interop.Interfaces.ISupport,StaadPro.Interop.Entities.Node)' = 'supportInstance,node'
             'AssignSupportToNodes(StaadPro.Interop.Interfaces.ISupport,System.Collections.Generic.IEnumerable{System.Int32})' = 'supportInstance,nodeIds'
@@ -376,6 +378,7 @@ try {
             'GetNodalSupports(System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Node})' = 'forNodes'
             'GetElasticMatSupport(System.Int32,System.Func{System.Int32,StaadPro.Interop.Entities.Node})' = 'supportId,getNodeById'
             'GetPlateMatSupport(System.Int32,System.Func{System.Int32,StaadPro.Interop.Entities.Plate})' = 'supportId,getPlateById'
+            'GetPlateMatSupports(System.Func{System.Int32,StaadPro.Interop.Entities.Plate})' = 'getPlateById'
             'GetElasticMatSupports(System.Collections.Generic.IEnumerable{System.Int32},System.Func{System.Int32,StaadPro.Interop.Entities.Node})' = 'emSupportIds,getNodeById'
         }
         foreach ($signature in $fluentAssignments.Keys) {
@@ -401,7 +404,7 @@ try {
             $supportSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.' + $supportFixture + '.Root { Support = new PackageVerification.' + $supportFixture + '.Native()' + $geometry + ' })) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($supportSnippets.Count -ne 92) { throw 'Expected 92 Support adapter XML examples.' }
+    if ($supportSnippets.Count -ne 94) { throw 'Expected 94 Support adapter XML examples.' }
     $fromObservationId = 'M:StaadPro.Interop.Models.Support.SlotBaseRestraints.FromVerifiedPlainGlobalObservation(StaadPro.Interop.Models.Support.SupportInformation)'
     $fromObservation = $xml.SelectSingleNode("//member[@name='$fromObservationId']")
     foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
@@ -1032,10 +1035,12 @@ public static class Program
         using (var wrapper = new OpenStaadWrapper(new FakeOutputRoot()))
         {
             var output = wrapper.Output;
-            Check(typeof(IOSOutput).GetMethods().Count(m => !m.IsSpecialName) == 135, "installed Output query count");
+            Check(typeof(IOSOutput).GetMethods().Count(m => !m.IsSpecialName) == 136, "installed Output query count");
             Check(output.GetMemberEndForces(17, MemberEnd.Start, 1).Data.Fx == 1.25, "installed local end actions");
             var displacements = output.ReadDisplacements(17, 1);
             Check(displacements.Length == 6 && displacements[0] == 1.25, "installed nodal displacement array");
+            var reactionArray = output.ReadReactions(17, 1);
+            Check(reactionArray.Length == 6 && reactionArray[5] == 6.25, "installed support reaction array");
             var reactions = output.GetSupportReactionsAsync(17, 1).GetAwaiter().GetResult();
             Check(reactions.IsSuccessful && reactions.EntityId == 17 && reactions.LoadCaseId == 1 && reactions.Data.Fx == 1.25, "installed support reaction retains native signs");
             var fixedBut = new StaadPro.Interop.Models.Support.FixedButSupportDefinition(

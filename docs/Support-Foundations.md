@@ -1,6 +1,6 @@
 # Support discovery, foundation observations and explicit mutations
 
-**Current checkpoint:** Support exposes 46 managed operations covering 32/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts](Commands-and-Support.md).
+**Current checkpoint:** Support exposes 47 managed operations covering 32/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts](Commands-and-Support.md).
 
 **Updated:** 26 October 2026
 
@@ -521,3 +521,7 @@ Use `wrapper.Support.GetNodalSupports(forNodes)` to match supplied node objects 
 Call `GetPlateMatSupport(supportId, getPlateById)` for one plate mat definition. It verifies the native assignment list before calling the lookup. The lookup can return null for an unavailable plate. The snapshot keeps all native assignment IDs and the matched caller-owned objects. Use `GetAllPlateMatSupports` for the definition inventory.
 
 `SlotBaseRestraints.FromVerifiedPlainGlobalObservation` imports a fixed, pinned or fixed-but support after you verify that its axes are global, its units are consistent and no directional spring overlays apply. The conversion checks the observed state and stiffness of each degree. Release the desired translation with `WithReleasedAxis` when preparing an open sliding state.
+
+## Read plate mat definitions with a resolver
+
+`GetPlateMatSupports(getPlateById)` reads all plate mat definitions and assignment IDs before calling your lookup. The lookup runs once for each distinct assigned plate ID across the inventory. Return a plate from the same model with that ID, or null if you cannot supply its object. Unresolved IDs remain in `AssignedPlateIds`. These snapshots retain the native units and the supplied plate references.

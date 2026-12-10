@@ -80,6 +80,20 @@ namespace StaadPro.Interop.Adapters.Models
         public double[] ReadDisplacements(int node, int loadCase) =>
             queries.ReadDisplacements(node, loadCase);
 
+        /// <summary>Reads the global reaction forces and moments at a support node for an existing load case.</summary>
+        /// <param name="node">Positive supported analytical node number.</param>
+        /// <param name="loadCase">Positive load case number.</param>
+        /// <returns>A new six-element array in FX, FY, FZ, MX, MY, MZ order, using the units and signs reported by OpenSTAAD.</returns>
+        /// <remarks>Use this method when downstream calculations need raw reactions as a six-component array. The existing Output binding reads results synchronously on the caller's COM apartment. It requires native success and six written finite doubles in native units. Reacquire Output after refreshing the wrapper. Use GetSupportReactions for named values and explicit status.</remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The node or load case number is nonpositive.</exception>
+        /// <exception cref="InvalidOperationException">The binding is stale or disposed, OpenSTAAD rejects the request, or a return value or component is malformed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD raises a COM error.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native query is unavailable.</exception>
+        /// <example><code>double[] reactions = wrapper.Output.ReadReactions(17, 1);
+        /// System.Console.WriteLine(reactions[1]);</code></example>
+        public double[] ReadReactions(int node, int loadCase) =>
+            queries.ReadReactions(node, loadCase);
+
         /// <summary>Retrieves the six global support-reaction components at one node.</summary>
         /// <param name="nodeId">Positive supported-node number in the acquired model.</param>
         /// <param name="loadCaseId">Positive native result load-case number.</param>

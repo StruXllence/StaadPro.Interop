@@ -43,11 +43,17 @@ namespace StaadPro.Interop.Services.Output
         internal OutputQueryResult<NodeDisplacements> GetNodeDisplacements(int nodeId, int loadCaseId) =>
             ReadArray("GetNodeDisplacements", nodeId, loadCaseId, 6, v => new NodeDisplacements(v));
 
-        internal double[] ReadDisplacements(int node, int loadCase)
+        internal double[] ReadDisplacements(int node, int loadCase) =>
+            ReadComponents("GetNodeDisplacements", node, loadCase);
+
+        internal double[] ReadReactions(int node, int loadCase) =>
+            ReadComponents("GetSupportReactions", node, loadCase);
+
+        private double[] ReadComponents(string operation, int node, int loadCase)
         {
             Positive(node, nameof(node));
             Positive(loadCase, nameof(loadCase));
-            return WithBinding(_ => ReadArray("GetNodeDisplacements", node, loadCase, 6, values => values).Data);
+            return WithBinding(_ => ReadArray(operation, node, loadCase, 6, values => values).Data);
         }
 
         internal OutputQueryResult<ForceComponents> GetSupportReactions(int nodeId, int loadCaseId) =>

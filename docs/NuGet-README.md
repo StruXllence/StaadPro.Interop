@@ -30,7 +30,7 @@ For a pinned SDK-style project reference, use a [published version](https://www.
   <TargetFramework>net481</TargetFramework>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261210.1" />
+  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261210.2" />
 </ItemGroup>
 ```
 Enable prerelease packages when searching in Visual Studio. The [installation guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md) covers runtime requirements, public and local feeds, and consumer setup.
@@ -62,9 +62,9 @@ internal static class Program
 ```
 Call OpenSTAAD on the application's established STA thread. For a specific model path or a different acquisition mode, see [connection and lifecycle guidance](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md#acquire-a-specific-model).
 
-## Version 1.0.0-preview.20261210.1
+## Version 1.0.0-preview.20261210.2
 
-`GetPlateMatSupport` reads one qualified plate mat definition and resolves its assignments from your plate lookup. `SlotBaseRestraints.FromVerifiedPlainGlobalObservation` imports a verified ordinary global support into a detached restraint value. [Support examples](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#read-a-single-plate-mat-and-convert-an-observed-support).
+Use `GetPlateMatSupports` to resolve every plate mat definition with a single plate lookup. `ReadReactions` returns six global reaction components with their original signs. [Plate mat inventory](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#read-plate-mat-definitions-with-a-resolver) ? [Support reaction arrays](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Output.md#read-support-reaction-arrays).
 
 ## Geometry and connectivity
 
@@ -127,7 +127,7 @@ See the [root guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/d
 
 ## IntelliSense and included documentation
 
-Expanded XML IntelliSense is included for **143 Geometry overloads, 171 Load overloads, 249 common Property overloads plus five optional catalog queries, 135 Output overloads, 45 Support operations, seventeen Commands methods, ten Design methods, twenty-nine Table methods, twenty-one View methods, 53 common Root operations and three optional Root operation interfaces**, on both interfaces and concrete adapters. Keep `StaadPro.Interop.xml` beside the library when distributing assemblies outside normal NuGet restore.
+Expanded XML IntelliSense is included for **143 Geometry overloads, 171 Load overloads, 249 common Property overloads plus five optional catalog queries, 136 Output overloads, 47 Support operations, seventeen Commands methods, ten Design methods, twenty-nine Table methods, twenty-one View methods, 53 common Root operations and three optional Root operation interfaces**, on both interfaces and concrete adapters. Keep `StaadPro.Interop.xml` beside the library when distributing assemblies outside normal NuGet restore.
 
 The archive includes Property, Geometry, Load, Output and Root guides, installation and publishing instructions, and the release history.
 

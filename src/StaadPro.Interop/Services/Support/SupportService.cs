@@ -215,7 +215,7 @@ namespace StaadPro.Interop.Services.Support
                 if (catalog != null)
                 {
                     var mats = ReadPlateMatSupports(id => catalog.TryGetValue(id, out Plate plate) ? plate : null);
-                    foreach (var mat in mats.Cast<PlateMatSupportSnapshot>())
+                    foreach (var mat in mats)
                         if (mat.AssignedPlateIds.Any(selected.ContainsKey))
                             snapshots.Add(mat);
                 }
@@ -231,7 +231,7 @@ namespace StaadPro.Interop.Services.Support
                 throw new ArgumentNullException(nameof(allPlates));
 
             var platesById = MapSuppliedPlates(allPlates, nameof(allPlates));
-            return ReadPlateMatSupports(id => platesById.TryGetValue(id, out Plate plate) ? plate : null);
+            return new HashSet<ISupport>(ReadPlateMatSupports(id => platesById.TryGetValue(id, out Plate plate) ? plate : null));
         }
 
         private static Dictionary<int, Plate> MapSuppliedPlates(IEnumerable<Plate> plates, string parameter)
@@ -256,7 +256,7 @@ namespace StaadPro.Interop.Services.Support
             object binding = geometry.ComObject;
             var plates = new Dictionary<int, Plate>();
             var nodes = new Dictionary<int, Node>();
-            return ReadPlateMatSupports(ResolvePlate, () => CheckGeometryBinding(geometry, binding));
+            return new HashSet<ISupport>(ReadPlateMatSupports(ResolvePlate, () => CheckGeometryBinding(geometry, binding)));
 
             Plate ResolvePlate(int id)
             {
@@ -279,11 +279,11 @@ namespace StaadPro.Interop.Services.Support
             }
         }
 
-        private HashSet<ISupport> ReadPlateMatSupports(Func<int, Plate> resolvePlate, Action checkGeometry = null)
+        private List<PlateMatSupportSnapshot> ReadPlateMatSupports(Func<int, Plate> resolvePlate, Action checkBinding = null)
         {
             return Run(receiver =>
             {
-                checkGeometry?.Invoke();
+                checkBinding?.Invoke();
                 const string countOperation = "GetCountOfPlateMat";
                 const string idOperation = "GetPlateMatSupportId";
                 int count = Count((object)receiver.GetCountOfPlateMat(), countOperation);
@@ -291,7 +291,7 @@ namespace StaadPro.Interop.Services.Support
                     throw new InvalidOperationException("OpenSTAAD reported more than 100,000 plate mat definitions.");
 
                 var definitions = new HashSet<int>();
-                var snapshots = new HashSet<ISupport>();
+                var snapshots = new List<PlateMatSupportSnapshot>(count);
                 int remaining = MaximumPlateMatAssignments;
                 for (int index = 0; index < count; index++)
                 {
@@ -300,8 +300,9 @@ namespace StaadPro.Interop.Services.Support
                     if (id <= 0 || !definitions.Add(id))
                         throw new InvalidOperationException($"{idOperation} returned an invalid or repeated definition ID at index {index}.");
 
+                    checkBinding?.Invoke();
                     var snapshot = ReadPlateMatSnapshot((object)receiver, id, resolvePlate, remaining);
-                    checkGeometry?.Invoke();
+                    checkBinding?.Invoke();
                     remaining -= snapshot.AssignedPlateIds.Count;
                     snapshots.Add(snapshot);
                 }
@@ -309,7 +310,7 @@ namespace StaadPro.Interop.Services.Support
                 Binding();
                 if (Count((object)receiver.GetCountOfPlateMat(), countOperation) != count)
                     throw new InvalidOperationException("The plate mat inventory changed during the read.");
-                checkGeometry?.Invoke();
+                checkBinding?.Invoke();
                 return snapshots;
             });
         }
@@ -323,34 +324,63 @@ namespace StaadPro.Interop.Services.Support
             IOSSupport current = wrapper.Support;
             PlateMatSupportSnapshot snapshot = Run(receiver =>
                 ReadPlateMatSnapshot((object)receiver, supportId, null, MaximumPlateMatAssignments));
-            CheckCurrentSupport();
+            CheckCurrentPlateMatBinding(current);
 
-            if (snapshot.AssignedPlateIds.Count == 0)
-                return snapshot;
+            return ResolvePlateMatAssignments(snapshot, id => ResolveVerifiedPlate(id, getPlateById, current));
+        }
 
-            var plates = new List<Plate>();
-            foreach (int id in snapshot.AssignedPlateIds)
+        internal HashSet<ISupport> GetPlateMatSupports(Func<int, Plate> getPlateById)
+        {
+            if (getPlateById == null)
+                throw new ArgumentNullException(nameof(getPlateById));
+
+            IOSSupport current = wrapper.Support;
+            var definitions = ReadPlateMatSupports(null, () => CheckCurrentPlateMatBinding(current));
+            var resolved = new Dictionary<int, Plate>();
+            var snapshots = new HashSet<ISupport>();
+            foreach (var definition in definitions)
+                snapshots.Add(ResolvePlateMatAssignments(definition, ResolveOnce));
+            return snapshots;
+
+            Plate ResolveOnce(int id)
             {
-                Plate plate = getPlateById(id);
-                CheckCurrentSupport();
-                if (plate == null)
-                    continue;
-                if (plate.Id != id)
-                    throw new InvalidOperationException($"The plate resolver returned ID {plate.Id} for requested plate {id}.");
-
-                plates.Add(plate);
-            }
-
-            return plates.Count == 0 ? snapshot : snapshot.WithResolvedPlates(plates.ToArray());
-
-            void CheckCurrentSupport()
-            {
-                Binding();
-                if (!ReferenceEquals(current, wrapper.Support))
-                    throw new InvalidOperationException("The Support adapter changed during the plate mat lookup. Reacquire wrapper.Support.");
+                if (!resolved.TryGetValue(id, out Plate plate))
+                {
+                    plate = ResolveVerifiedPlate(id, getPlateById, current);
+                    resolved.Add(id, plate);
+                }
+                return plate;
             }
         }
 
+        private Plate ResolveVerifiedPlate(int id, Func<int, Plate> getPlateById, IOSSupport current)
+        {
+            CheckCurrentPlateMatBinding(current);
+            Plate plate = getPlateById(id);
+            CheckCurrentPlateMatBinding(current);
+            if (plate != null && plate.Id != id)
+                throw new InvalidOperationException($"The plate resolver returned ID {plate.Id} for requested plate {id}.");
+            return plate;
+        }
+
+        private void CheckCurrentPlateMatBinding(IOSSupport current)
+        {
+            Binding();
+            if (!ReferenceEquals(current, wrapper.Support))
+                throw new InvalidOperationException("The Support adapter changed during the plate mat lookup. Reacquire wrapper.Support.");
+        }
+
+        private static PlateMatSupportSnapshot ResolvePlateMatAssignments(PlateMatSupportSnapshot snapshot, Func<int, Plate> resolvePlate)
+        {
+            var plates = new List<Plate>();
+            foreach (int plateId in snapshot.AssignedPlateIds)
+            {
+                Plate plate = resolvePlate(plateId);
+                if (plate != null)
+                    plates.Add(plate);
+            }
+            return plates.Count == 0 ? snapshot : snapshot.WithResolvedPlates(plates.ToArray());
+        }
 
         private static PlateMatSupportSnapshot ReadPlateMatSnapshot(object binding, int id,
             Func<int, Plate> resolvePlate, int remaining)

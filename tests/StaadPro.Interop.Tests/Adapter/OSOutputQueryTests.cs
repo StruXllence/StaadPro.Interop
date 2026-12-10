@@ -183,6 +183,37 @@ namespace StaadPro.Interop.Tests.Adapter
         }
 
         [Test]
+        public void ReactionArrayPreservesNativeSignsAndOwnsTheSixValues()
+        {
+            var source = new[] { 1d, -2d, 3d, -4d, 5d, -6d };
+            var native = new Native { ReplaceArray = _ => source, Status = true };
+            using (var wrapper = Wrap(native))
+            {
+                double[] observed = wrapper.Output.ReadReactions(17, 41);
+                source[1] = 0;
+                Assert.That(observed, Is.EqualTo(new[] { 1d, -2d, 3d, -4d, 5d, -6d }));
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportReactions" }));
+                Assert.That(native.Arguments.Single(), Is.EqualTo(new[] { 17, 41 }));
+            }
+        }
+
+        [Test]
+        public void ReactionArrayRequiresPositiveIdsAndCompleteSuccessfulOutput()
+        {
+            var native = new Native { Status = false };
+            using (var wrapper = Wrap(native))
+            {
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Output.ReadReactions(0, 1)).ParamName, Is.EqualTo("node"));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Output.ReadReactions(17, 0)).ParamName, Is.EqualTo("loadCase"));
+                Assert.That(native.Calls, Is.Empty);
+                Assert.Throws<InvalidOperationException>(() => wrapper.Output.ReadReactions(17, 1));
+                native.Status = true;
+                native.WriteCount = 5;
+                Assert.Throws<InvalidOperationException>(() => wrapper.Output.ReadReactions(17, 1));
+            }
+        }
+
+        [Test]
         public void NamedPayloadsPreserveComponentDimensionsSurfaceOrderingAndOwnValues()
         {
             var native = new Native();
@@ -353,11 +384,11 @@ namespace StaadPro.Interop.Tests.Adapter
             }
         }
         [Test]
-        public void PublicContractHas135TypedOperationsWithoutReferenceOutputs()
+        public void PublicContractHas136TypedOperationsWithoutReferenceOutputs()
         {
             Assert.That(Queries, Has.Length.EqualTo(15));
             var all = typeof(IOSOutput).GetMethods().Where(m => !m.IsSpecialName).ToArray();
-            Assert.That(all, Has.Length.EqualTo(135));
+            Assert.That(all, Has.Length.EqualTo(136));
             foreach (var method in all)
             {
                 Assert.That(method.GetParameters().Any(p => p.ParameterType.IsByRef), Is.False);
@@ -366,7 +397,7 @@ namespace StaadPro.Interop.Tests.Adapter
                     resultType = resultType.GetGenericArguments()[0];
                 Assert.That(resultType == typeof(PlateCornerForcesResultSet) || resultType == typeof(MemberCoordinateSystem) || resultType == typeof(OutputPopulationResult) ||
                     resultType == typeof(PlateCutLineResult) || resultType == typeof(StaadPro.Interop.Models.PlateStressResult) ||
-                    (resultType == typeof(double[]) && method.Name == nameof(IOSOutput.ReadDisplacements)) ||
+                    (resultType == typeof(double[]) && method.Name is nameof(IOSOutput.ReadDisplacements) or nameof(IOSOutput.ReadReactions)) ||
                     (resultType == typeof(Forces) && method.Name is nameof(IOSOutput.GetResultantForceAlongLineForPlateList) or
                         nameof(IOSOutput.GetResultantForceAlongLineForPlateListAsync)) ||
                     resultType.IsGenericType && new[] { typeof(OutputQueryResult<>), typeof(OutputBatchResult<>) }.Contains(resultType.GetGenericTypeDefinition()), Is.True);

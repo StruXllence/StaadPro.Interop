@@ -127,3 +127,7 @@ Both installed 2025/2026 vendor IOSOutputUI interfaces contain 72 matching metad
 ## Read nodal displacements
 
 Use `wrapper.Output.ReadDisplacements(node: 17, loadCase: 1)` to retrieve the existing case's six global components in DX, DY, DZ, RX, RY, RZ order. The returned array is a copy. Values retain native units and signs. The method throws if the result is unavailable or any component is missing or nonfinite. Use `GetNodeDisplacements` for an explicit result status and named properties.
+
+## Read support reaction arrays
+
+`wrapper.Output.ReadReactions(node: 17, loadCase: 1)` returns the existing case's global support reactions in FX, FY, FZ, MX, MY, MZ order. The method returns a new array and preserves STAAD's units and signs. Missing results and malformed components raise an exception. Use `GetSupportReactions` for named values and an explicit status.

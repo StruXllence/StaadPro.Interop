@@ -162,6 +162,64 @@ namespace StaadPro.Interop.Tests.Adapter
         }
 
         [Test]
+        public void InventoryFinishesBeforeCallingTheResolverOncePerDistinctPlate()
+        {
+            var native = new SupportFoundationFixture.Native();
+            var resolved = new List<int>();
+            var plate = new Plate { Id = 12 };
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                var mats = wrapper.Support.GetPlateMatSupports(id =>
+                {
+                    Assert.That(native.Calls.Last(), Is.EqualTo("GetCountOfPlateMat"));
+                    Assert.That(native.Calls.Count(call => call == "GetCountOfPlateMat"), Is.EqualTo(2));
+                    resolved.Add(id);
+                    return id == plate.Id ? plate : null;
+                }).Cast<PlateMatSupportSnapshot>().ToArray();
+                Assert.That(mats.Select(mat => mat.Id), Is.EquivalentTo(new[] { 17, 29 }));
+                Assert.That(resolved, Is.EqualTo(new[] { 11, 12 }));
+                foreach (var mat in mats)
+                {
+                    Assert.That(mat.AssignedPlateIds, Is.EqualTo(new[] { 11, 12 }));
+                    Assert.That(mat.AssignedPlates.Single(), Is.SameAs(plate));
+                }
+            }
+        }
+
+        [Test]
+        public void UnstableInventoryNeverInvokesTheCaller()
+        {
+            var native = new SupportFoundationFixture.Native();
+            native.Returns["GetCountOfPlateMat"] = new Queue<object>(new object[] { 2, 1 });
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                Assert.That(Assert.Throws<ArgumentNullException>(() => wrapper.Support.GetPlateMatSupports(null)).ParamName,
+                    Is.EqualTo("getPlateById"));
+                Assert.That(native.Calls, Is.Empty);
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetPlateMatSupports(
+                    _ => throw new AssertionException("The inventory has not qualified.")));
+            }
+        }
+
+        [Test]
+        public void InventoryRejectsTheWrongPlateIdAndStopsIfTheResolverRebinds()
+        {
+            var native = new SupportFoundationFixture.Native();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetPlateMatSupports(id => new Plate { Id = id + 1 }));
+                int visits = 0;
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetPlateMatSupports(id =>
+                {
+                    visits++;
+                    wrapper.RefreshComObjects();
+                    return new Plate { Id = id };
+                }));
+                Assert.That(visits, Is.EqualTo(1));
+            }
+        }
+
+        [Test]
         public void SinglePlateMatQualifiesAssignmentsBeforeResolvingCallerObjects()
         {
             var native = new SupportFoundationFixture.Native();

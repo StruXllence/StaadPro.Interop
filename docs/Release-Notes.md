@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261210.2 - 10 December 2026
+
+Added `GetPlateMatSupports(Func<int, Plate>)` to read and verify every plate mat definition before resolving its assignments. Added `ReadReactions` for the six global support reaction components. [Plate mat inventory](Support-Foundations.md#read-plate-mat-definitions-with-a-resolver) ? [Support reaction arrays](Output.md#read-support-reaction-arrays).
+
 ## 1.0.0-preview.20261210.1 - 10 December 2026
 
 Added GetPlateMatSupport for one plate mat definition and its native assignment list, with a caller-supplied plate resolver. Added SlotBaseRestraints.FromVerifiedPlainGlobalObservation to import an ordinary global support and validate its six observed degrees. [Support examples](Support-Foundations.md#read-a-single-plate-mat-and-convert-an-observed-support).

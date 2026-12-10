@@ -61,9 +61,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261210.1
+## Latest preview — 1.0.0-preview.20261210.2
 
-`GetPlateMatSupport` reads one qualified plate mat definition and resolves its assignments from your plate lookup. `SlotBaseRestraints.FromVerifiedPlainGlobalObservation` imports a verified ordinary global support into a detached restraint value. [Support examples](docs/Support-Foundations.md#read-a-single-plate-mat-and-convert-an-observed-support).
+Use `GetPlateMatSupports` to resolve every plate mat definition with a single plate lookup. `ReadReactions` returns six global reaction components with their original signs. [Plate mat inventory](docs/Support-Foundations.md#read-plate-mat-definitions-with-a-resolver) ? [Support reaction arrays](docs/Output.md#read-support-reaction-arrays).
 
 ## Detached geometry diagnostics
 
