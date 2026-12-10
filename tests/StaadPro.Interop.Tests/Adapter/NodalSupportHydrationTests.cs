@@ -124,6 +124,25 @@ namespace StaadPro.Interop.Tests.Adapter
         }
 
         [Test]
+        public void SuppliedNodeQueryKeepsTheFirstSelectedNodeAndUsesTheQualifiedInventory()
+        {
+            var native = new SupportFoundationFixture.Native();
+            var node = new Node { Id = 11 };
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                Assert.That(Assert.Throws<ArgumentNullException>(() => wrapper.Support.GetNodalSupports(null)).ParamName, Is.EqualTo("forNodes"));
+                Assert.That(wrapper.Support.GetNodalSupports(Array.Empty<Node>()), Is.Empty);
+                Assert.That(native.Calls, Is.Empty);
+
+                var snapshot = wrapper.Support.GetNodalSupports(new[] { new Node { Id = 99 }, node, new Node { Id = node.Id } })
+                    .Cast<NodalSupportSnapshot>().Single();
+                Assert.That(snapshot.AssignedNodes.Single(), Is.SameAs(node));
+                Assert.That(snapshot.NodeInformation.Single().NodeId, Is.EqualTo(11));
+                Assert.That(native.Calls.Count(method => method == "GetSupportInformationEx"), Is.EqualTo(1));
+            }
+        }
+
+        [Test]
         public void EmptyInputDoesNotDispatchAndNullIsRejected()
         {
             var native = new SupportFoundationFixture.Native();

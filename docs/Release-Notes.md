@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261210 - 10 December 2026
+
+Added `GetNodalSupports` for supplied node selections and `ReadDisplacements` for six owned translation and rotation values. [Support selection](Support-Foundations.md#read-nodal-supports-for-a-selection) ? [Nodal displacements](Output.md#read-nodal-displacements).
+
 ## 1.0.0-preview.20261209.2 - 9 December 2026
 
 Added `GetElasticMatSupports(IEnumerable<int>, Func<int, Node>)` to qualify multiple elastic mat definitions before resolving nodes through a shared lookup. Each distinct assignment is resolved once across the batch, and snapshots keep all native assignment IDs. [Support examples](Support-Foundations.md#read-elastic-mats-with-a-shared-node-resolver).

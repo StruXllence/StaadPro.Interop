@@ -30,7 +30,7 @@ For a pinned SDK-style project reference, use a [published version](https://www.
   <TargetFramework>net481</TargetFramework>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261209.2" />
+  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261210" />
 </ItemGroup>
 ```
 Enable prerelease packages when searching in Visual Studio. The [installation guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md) covers runtime requirements, public and local feeds, and consumer setup.
@@ -62,9 +62,9 @@ internal static class Program
 ```
 Call OpenSTAAD on the application's established STA thread. For a specific model path or a different acquisition mode, see [connection and lifecycle guidance](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md#acquire-a-specific-model).
 
-## Version 1.0.0-preview.20261209.2
+## Version 1.0.0-preview.20261210
 
-The `GetElasticMatSupports` overload reads selected elastic mat definitions and uses one node lookup across the batch. Each snapshot preserves native assignment IDs and matching node references. [Support examples](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#read-elastic-mats-with-a-shared-node-resolver).
+Use `GetNodalSupports` to group a supplied node selection by support definition. `ReadDisplacements` returns an owned six-component array of existing node results in global axis order. [Support examples](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#read-nodal-supports-for-a-selection) / [Nodal displacements](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Output.md#read-nodal-displacements).
 
 ## Geometry and connectivity
 
@@ -127,7 +127,7 @@ See the [root guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/d
 
 ## IntelliSense and included documentation
 
-Expanded XML IntelliSense is included for **143 Geometry overloads, 171 Load overloads, 249 common Property overloads plus five optional catalog queries, 134 Output overloads, 44 Support operations, seventeen Commands methods, ten Design methods, twenty-nine Table methods, twenty-one View methods, 53 common Root operations and three optional Root operation interfaces**, on both interfaces and concrete adapters. Keep `StaadPro.Interop.xml` beside the library when distributing assemblies outside normal NuGet restore.
+Expanded XML IntelliSense is included for **143 Geometry overloads, 171 Load overloads, 249 common Property overloads plus five optional catalog queries, 135 Output overloads, 45 Support operations, seventeen Commands methods, ten Design methods, twenty-nine Table methods, twenty-one View methods, 53 common Root operations and three optional Root operation interfaces**, on both interfaces and concrete adapters. Keep `StaadPro.Interop.xml` beside the library when distributing assemblies outside normal NuGet restore.
 
 The archive includes Property, Geometry, Load, Output and Root guides, installation and publishing instructions, and the release history.
 

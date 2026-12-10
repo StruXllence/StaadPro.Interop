@@ -40,6 +40,7 @@ namespace StaadPro.Interop.Tests.Adapter
                     string exampleResult = method.Name switch
                     {
                         nameof(IOSOutput.GetPlateStressAtPoint) => "stress.TopMax",
+                        nameof(IOSOutput.ReadDisplacements) => "components[0]",
                         nameof(IOSOutput.GetMemberLocalCoordinateSystem) => "XAxis",
                         nameof(IOSOutput.GetResultantForceAlongLineForPlateList) or
                         nameof(IOSOutput.GetResultantForceAlongLineForPlateListAsync) => "forces.Fx",

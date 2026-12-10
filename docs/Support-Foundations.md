@@ -1,6 +1,6 @@
 # Support discovery, foundation observations and explicit mutations
 
-**Current checkpoint:** Support exposes 44 managed operations covering 32/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts](Commands-and-Support.md).
+**Current checkpoint:** Support exposes 45 managed operations covering 32/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts](Commands-and-Support.md).
 
 **Updated:** 26 October 2026
 
@@ -511,3 +511,7 @@ foreach (var mat in snapshots.OfType<ElasticMatSupportSnapshot>())
 ```
 
 The adapter qualifies the definitions and assignment lists before invoking the resolver and calls it once per distinct assigned ID. A missing node leaves its ID in the snapshot and omits the object from `AssignedNodes`. Duplicate definition IDs are read once. Use the calling model's established COM apartment. Keep resolved node IDs stable and use `System.Linq` and `StaadPro.Interop.Models.Support` for the example.
+
+## Read nodal supports for a selection
+
+Use `wrapper.Support.GetNodalSupports(forNodes)` to match supplied node objects to the active model's ordinary nodal support definitions. Each returned `NodalSupportSnapshot` retains the supplied objects and the observed degrees and stiffnesses. Repeated positive IDs use the first supplied node. Null and unnumbered entries are skipped. Use `GetAllNodalSupports(IOSGeometry)` to query the full model.

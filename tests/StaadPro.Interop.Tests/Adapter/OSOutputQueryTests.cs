@@ -150,6 +150,39 @@ namespace StaadPro.Interop.Tests.Adapter
                 Assert.Throws<InvalidOperationException>(() => Invoke(wrapper.Output, method));
         }
         [Test]
+        public void DisplacementArrayReturnsOwnedComponentsInNativeOrder()
+        {
+            var nativeValues = Array.CreateInstance(typeof(double), new[] { 6 }, new[] { 4 });
+            for (int index = 0; index < 6; index++)
+                nativeValues.SetValue(index - 0.5, index + 4);
+            var native = new Native { ReplaceArray = _ => nativeValues, Status = 1 };
+            using (var wrapper = Wrap(native))
+            {
+                var values = wrapper.Output.ReadDisplacements(17, 41);
+                nativeValues.SetValue(99d, 4);
+                Assert.That(values, Is.EqualTo(new[] { -0.5, 0.5, 1.5, 2.5, 3.5, 4.5 }));
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetNodeDisplacements" }));
+                Assert.That(native.Arguments.Single(), Is.EqualTo(new[] { 17, 41 }));
+            }
+        }
+
+        [Test]
+        public void DisplacementArrayRejectsInvalidInputsAndUnavailableOrIncompleteResults()
+        {
+            var native = new Native { Status = false };
+            using (var wrapper = Wrap(native))
+            {
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Output.ReadDisplacements(0, 1)).ParamName, Is.EqualTo("node"));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Output.ReadDisplacements(17, 0)).ParamName, Is.EqualTo("loadCase"));
+                Assert.That(native.Calls, Is.Empty);
+                Assert.Throws<InvalidOperationException>(() => wrapper.Output.ReadDisplacements(17, 1));
+                native.Status = true;
+                native.WriteCount = 5;
+                Assert.Throws<InvalidOperationException>(() => wrapper.Output.ReadDisplacements(17, 1));
+            }
+        }
+
+        [Test]
         public void NamedPayloadsPreserveComponentDimensionsSurfaceOrderingAndOwnValues()
         {
             var native = new Native();
@@ -320,11 +353,11 @@ namespace StaadPro.Interop.Tests.Adapter
             }
         }
         [Test]
-        public void PublicContractHas134TypedOperationsWithoutReferenceOutputs()
+        public void PublicContractHas135TypedOperationsWithoutReferenceOutputs()
         {
             Assert.That(Queries, Has.Length.EqualTo(15));
             var all = typeof(IOSOutput).GetMethods().Where(m => !m.IsSpecialName).ToArray();
-            Assert.That(all, Has.Length.EqualTo(134));
+            Assert.That(all, Has.Length.EqualTo(135));
             foreach (var method in all)
             {
                 Assert.That(method.GetParameters().Any(p => p.ParameterType.IsByRef), Is.False);
@@ -333,6 +366,7 @@ namespace StaadPro.Interop.Tests.Adapter
                     resultType = resultType.GetGenericArguments()[0];
                 Assert.That(resultType == typeof(PlateCornerForcesResultSet) || resultType == typeof(MemberCoordinateSystem) || resultType == typeof(OutputPopulationResult) ||
                     resultType == typeof(PlateCutLineResult) || resultType == typeof(StaadPro.Interop.Models.PlateStressResult) ||
+                    (resultType == typeof(double[]) && method.Name == nameof(IOSOutput.ReadDisplacements)) ||
                     (resultType == typeof(Forces) && method.Name is nameof(IOSOutput.GetResultantForceAlongLineForPlateList) or
                         nameof(IOSOutput.GetResultantForceAlongLineForPlateListAsync)) ||
                     resultType.IsGenericType && new[] { typeof(OutputQueryResult<>), typeof(OutputBatchResult<>) }.Contains(resultType.GetGenericTypeDefinition()), Is.True);

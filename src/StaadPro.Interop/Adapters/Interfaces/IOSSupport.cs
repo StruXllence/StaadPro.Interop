@@ -195,6 +195,21 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// </code></example>
         IEnumerable<ISupport> GetAllNodalSupports(IEnumerable<Node> allNodesInModel);
 
+        /// <summary>Groups supplied nodes by their current ordinary nodal support definition.</summary>
+        /// <param name="forNodes">Available analytical nodes. The first node for each positive ID is used. Null and unnumbered entries are skipped.</param>
+        /// <returns>A detached read-only sequence of <see cref="NodalSupportSnapshot"/> results, in the order each native definition was first observed. Assigned nodes keep the caller's references in native supported-node order.</returns>
+        /// <remarks><para>Use this overload when you already hold node objects. It matches against the current supported-node inventory and reads the native definition reference and six degrees for pinned, fixed, fixed-but, enforced and enforced-but supports. Other support types are omitted. Each matched node is classified once, and each distinct ordinary definition produces one snapshot.</para><para>Runs synchronously on the caller's established COM apartment. The native inventory is bounded to 100,000 supported nodes. Coordinates are unused. The six degree observations preserve native support axes and stiffness units. External edits between observations may affect the result.</para></remarks>
+        /// <exception cref="ArgumentNullException">The supplied node sequence is null.</exception>
+        /// <exception cref="InvalidOperationException">The binding is stale or disposed, native retrieval fails, the supported-node limit is exceeded, or IDs, types or degree outputs are inconsistent or malformed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Support binding lacks a required native operation.</exception>
+        /// <example><code>
+        /// var available = new[] { new StaadPro.Interop.Entities.Node { Id = 11 }, new StaadPro.Interop.Entities.Node { Id = 12 } };
+        /// foreach (var item in support.GetNodalSupports(available))
+        ///     System.Console.WriteLine(item.Id);
+        /// </code></example>
+        IEnumerable<ISupport> GetNodalSupports(IEnumerable<Node> forNodes);
+
         /// <summary>Reads ordinary nodal support assignments and their node coordinates from the current model.</summary>
         /// <param name="geometry">The current Geometry adapter from this Support adapter's wrapper.</param>
         /// <returns>An owned read-only sequence of <see cref="NodalSupportSnapshot"/> results in first-observed native definition order. Each result holds detached nodes in native supported-node order and their corresponding support observations.</returns>

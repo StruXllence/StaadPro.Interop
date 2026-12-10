@@ -45,6 +45,19 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// else System.Console.WriteLine(result.Status);</code></example>
         OutputQueryResult<NodeDisplacements> GetNodeDisplacements(int nodeId, int loadCaseId);
 
+        /// <summary>Reads the global displacement and rotation components of a node for an existing load case result.</summary>
+        /// <param name="node">Positive analytical node number.</param>
+        /// <param name="loadCase">Positive load case number.</param>
+        /// <returns>A new six-element array in DX, DY, DZ, RX, RY, RZ order. The values retain the units and signs reported by OpenSTAAD.</returns>
+        /// <remarks>Use this method when downstream calculations need a six-component array. It calls OpenSTAAD synchronously on the caller's established COM apartment, uses the current Output binding and requires success with six written finite doubles. Native units and signs are preserved. It does not activate a case or run analysis. Reacquire Output after refreshing the wrapper. Use GetNodeDisplacements when you need an explicit native failure status or named components.</remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The node or load case number is nonpositive.</exception>
+        /// <exception cref="InvalidOperationException">The binding is stale or disposed, OpenSTAAD rejects the request, or a return value or component is malformed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD raises a COM error.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native query is unavailable.</exception>
+        /// <example><code>double[] components = wrapper.Output.ReadDisplacements(17, 1);
+        /// System.Console.WriteLine(components[0]);</code></example>
+        double[] ReadDisplacements(int node, int loadCase);
+
         /// <summary>Retrieves the six global support-reaction components at one node.</summary>
         /// <param name="nodeId">Positive supported-node number in the acquired model.</param>
         /// <param name="loadCaseId">Positive native result load-case number.</param>

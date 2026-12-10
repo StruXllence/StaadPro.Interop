@@ -61,9 +61,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261209.2
+## Latest preview — 1.0.0-preview.20261210
 
-The `GetElasticMatSupports` overload reads selected elastic mat definitions and uses one node lookup across the batch. Each snapshot preserves native assignment IDs and matching node references. [Support examples](docs/Support-Foundations.md#read-elastic-mats-with-a-shared-node-resolver).
+Use `GetNodalSupports` to group a supplied node selection by support definition. `ReadDisplacements` returns an owned six-component array of existing node results in global axis order. [Support examples](docs/Support-Foundations.md#read-nodal-supports-for-a-selection) / [Nodal displacements](docs/Output.md#read-nodal-displacements).
 
 ## Detached geometry diagnostics
 
