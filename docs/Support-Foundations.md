@@ -496,6 +496,27 @@ Call `wrapper.Support.GetSupport(nodeId)` to read an ordinary nodal support's na
 
 Use `slot.GetContactStop(state)` to retrieve the configured negative or positive stop. An open state or a missing stop raises an exception. Read `slot.Negative` and `slot.Positive` directly when checking whether optional stops exist.
 
+
+## Match a support catalog and assign a new support
+
+Call `GetSupport(nId, allSupports)` with a node ID and support objects whose definition IDs come from the active model. The lookup returns the same catalog object, so any attached metadata is preserved. If several objects have the reported reference, the first one wins. No ordinary support or no matching catalog object yields null.
+
+```csharp
+var found = wrapper.Support.GetSupport(nodeId, supportCatalog);
+if (found != null)
+    Console.WriteLine($"Support definition {found.Id}");
+```
+
+To create and attach a new definition, pass the target node and six global restraints to `AssignNewLinearSupport`. This example releases global X translation and all rotations at node 11. Use an existing node that has no assigned support.
+
+```csharp
+var definition = SlotBaseRestraints.GuidedPin(11, GlobalAxis.X);
+int supportReference = wrapper.Support.AssignNewLinearSupport(definition);
+Console.WriteLine(supportReference);
+```
+
+The method creates the definition, assigns it to the node and reads back the reference. If assignment or verification fails, check the model for a newly created definition before retrying. Save changes explicitly. Use `StaadPro.Interop.Enums` and `StaadPro.Interop.Models.Support` for the guided pin example.
+
 ## Read a single elastic mat and import fixed-but restraints
 
 Use `GetElasticMatSupport(4, getNodeById)` when you have an elastic mat definition ID and a lookup for nodes from the same model. The method qualifies the definition and assignments before invoking the lookup. A lookup may return null to leave an assignment unresolved. The snapshot keeps the native assignment IDs and all matching objects in their reported order. Use [the shared-resolver overload](#read-elastic-mats-with-a-shared-node-resolver) for several definitions.

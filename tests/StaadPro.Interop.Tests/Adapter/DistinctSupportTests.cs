@@ -3,7 +3,9 @@ using System.Linq;
 using NUnit.Framework;
 using PackageVerification;
 using StaadPro.Interop.Enums;
+using StaadPro.Interop.Interfaces;
 using StaadPro.Interop.Models;
+using StaadPro.Interop.Models.Support;
 
 namespace StaadPro.Interop.Tests.Adapter
 {
@@ -52,6 +54,45 @@ namespace StaadPro.Interop.Tests.Adapter
             native.Values[field] = value;
             using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
                 Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetDistinctSupports());
+        }
+
+
+        [Test]
+        public void LookupReturnsTheFirstCatalogObjectWithTheObservedDefinitionReference()
+        {
+            var native = new SupportFoundationFixture.Native();
+            native.NodalDefinitions[15] = 42;
+            var first = new SupportReference(42);
+            var catalog = new ISupport[] { null, new SupportReference(15), first, new SupportReference(42) };
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                Assert.That(wrapper.Support.GetSupport(15, catalog), Is.SameAs(first));
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportType", "GetSupportInformationEx" }));
+                Assert.That(wrapper.Support.GetSupport(15, new[] { new SupportReference(15) }), Is.Null);
+            }
+        }
+
+        [Test]
+        public void CatalogLookupSkipsEnumerationForAbsentSupportsAndRejectsAReplacedAdapter()
+        {
+            var native = new SupportFoundationFixture.Native { TypeCode = (int)SupportType.NoSupport };
+            var root = new SupportFoundationFixture.Root { Support = native };
+            using (var wrapper = new OpenStaadWrapper(root))
+            {
+                var unused = Enumerable.Range(0, 1).Select<int, ISupport>(_ => throw new AssertionException("Unexpected catalog enumeration."));
+                Assert.Throws<ArgumentNullException>(() => wrapper.Support.GetSupport(15, null));
+                Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Support.GetSupport(0, unused));
+                Assert.That(wrapper.Support.GetSupport(15, unused), Is.Null);
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportType" }));
+
+                native.TypeCode = (int)SupportType.FixedBut;
+                var refreshing = Enumerable.Range(4, 1).Select(id =>
+                {
+                    wrapper.RefreshComObjects();
+                    return new SupportReference(id);
+                });
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetSupport(15, refreshing));
+            }
         }
 
         [Test]

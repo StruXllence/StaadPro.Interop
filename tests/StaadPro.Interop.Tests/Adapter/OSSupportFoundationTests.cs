@@ -38,6 +38,55 @@ namespace StaadPro.Interop.Tests.Adapter
         private static object Value(object result,string name)=>result.GetType().GetProperty(name).GetValue(result);
         private static void Return(SupportFoundationFixture.Native n,string op,params object[] responses)=>n.Returns[op]=new Queue<object>(responses);
         private static void Failed(object r,SupportQueryStatus status){Assert.That(Value(r,"Status"),Is.EqualTo(status));Assert.That(Value(r,"IsSuccessful"),Is.False);Assert.Throws<TargetInvocationException>(()=>Value(r,"Data"));}
+
+        [Test]
+        public void LinearSupportAssignmentUsesSixOrderedRestraintsAndReadsTheExactReference()
+        {
+            var native = new SupportFoundationFixture.Native { ObserveNewAssignments = true, TypeCode = 0, CreatedId = 31 };
+            var geometry = new SupportFoundationFixture.NodeGeometry();
+            var definition = new SlotBaseRestraints(11, SlotDofRestraint.Released, SlotDofRestraint.Spring(35),
+                SlotDofRestraint.Fixed, SlotDofRestraint.Released, SlotDofRestraint.Spring(8), SlotDofRestraint.Fixed);
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native, Geometry = geometry }))
+                Assert.That(wrapper.Support.AssignNewLinearSupport(definition), Is.EqualTo(31));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(geometry.Calls, Is.EqualTo(new[] { 11 }));
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportType", "CreateSupportFixedBut",
+                    "AssignSupportToNode", "GetSupportType", "GetSupportInformationEx" }));
+                Assert.That(native.Arguments[1][0], Is.EqualTo(new[] { 1d, 0, 0, 1, 0, 0 }));
+                Assert.That(native.Arguments[1][1], Is.EqualTo(new[] { 0d, 35, 0, 0, 8, 0 }));
+                Assert.That(native.Arguments[2][0], Is.EqualTo(new[] { 11 }));
+                Assert.That(native.Arguments[2][1], Is.EqualTo(31));
+            });
+        }
+
+        [Test]
+        public void LinearSupportAssignmentRejectsUnqualifiedNodesExistingSupportsAndFailedReadBack()
+        {
+            var native = new SupportFoundationFixture.Native { ObserveNewAssignments = true };
+            var geometry = new SupportFoundationFixture.NodeGeometry { UnwrittenNode = 11 };
+            var definition = SlotBaseRestraints.GuidedPin(11, GlobalAxis.X);
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native, Geometry = geometry }))
+            {
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.AssignNewLinearSupport(definition));
+                Assert.That(native.Calls, Is.Empty);
+
+                geometry.UnwrittenNode = null;
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.AssignNewLinearSupport(definition));
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportType" }));
+
+                native.TypeCode = 0;
+                Return(native, "AssignSupportToNode", -1);
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.AssignNewLinearSupport(definition));
+                Assert.That(native.Calls, Has.No.Member("GetSupportInformationEx"));
+
+                native.Values["nodalReference"] = 99;
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.AssignNewLinearSupport(definition));
+                Assert.That(native.Calls.Last(), Is.EqualTo("GetSupportInformationEx"));
+            }
+        }
+
         [TestCaseSource(nameof(Names))]
         public void ReviewedRoutesUseExactNativeMemberOnCallerApartment(string name)
         {
@@ -116,7 +165,7 @@ namespace StaadPro.Interop.Tests.Adapter
                 foreach(var p in type.GetProperties(BindingFlags.Public|BindingFlags.Instance|BindingFlags.DeclaredOnly))Assert.That(xml["P:"+type.FullName+"."+p.Name].Element("summary")?.Value,Is.Not.Null.And.Not.Empty);
                 if(type.IsEnum)foreach(string n in Enum.GetNames(type))Assert.That(xml["F:"+type.FullName+"."+n].Element("summary")?.Value,Is.Not.Null.And.Not.Empty);
             }
-            Assert.That(typeof(IOSSupport).GetMethods().Count(m=>!m.IsSpecialName),Is.EqualTo(49));
+            Assert.That(typeof(IOSSupport).GetMethods().Count(m=>!m.IsSpecialName),Is.EqualTo(51));
         }
         [Test]
         public void CountsRejectFlagsAndMalformedNumericCoercionWhileZeroIsData()

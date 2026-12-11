@@ -602,6 +602,53 @@ namespace StaadPro.Interop.Adapters.Models
         /// </code></example>
         public NodalSupportDefinition GetSupport(int nodeId) => service.GetSupport(nodeId);
 
+        /// <summary>Finds the supplied support object for an ordinary definition assigned to one analytical node.</summary>
+        /// <param name="nId">Positive analytical node number to query in the active model.</param>
+        /// <param name="allSupports">Catalog of support objects whose positive definition IDs refer to the active model. The sequence is read in order.</param>
+        /// <returns>The first supplied non-null object whose <see cref="ISupport.Id"/> matches the observed definition, or null when there is no ordinary support or no match.</returns>
+        /// <remarks>
+        /// <para>Use this overload when you already have a support catalog and need to retain the object and metadata from
+        /// that catalog. It reads the node's ordinary support and compares definition references. An unsupported node or a
+        /// known non-ordinary support does not enumerate the catalog. Duplicate matches use the first object.</para>
+        /// <para>Call on the wrapper's COM apartment. The result uses the supplied instance and does not modify the active model.
+        /// Reacquire Support after refreshing the wrapper.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="nId"/> is nonpositive.</exception>
+        /// <exception cref="ArgumentNullException"><paramref name="allSupports"/> is null.</exception>
+        /// <exception cref="InvalidOperationException">The binding is invalid or the native support information cannot be qualified.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The binding lacks a required native operation.</exception>
+        /// <example><code>
+        /// var catalog = new StaadPro.Interop.Interfaces.ISupport[] { new StaadPro.Interop.Models.Support.SupportReference(4) };
+        /// var definition = support.GetSupport(11, catalog);
+        /// if (definition != null)
+        ///     Console.WriteLine(definition.Id);
+        /// </code></example>
+        public ISupport GetSupport(int nId, IEnumerable<ISupport> allSupports) =>
+            service.GetSupport(nId, allSupports);
+
+        /// <summary>Creates an ordinary linear support and assigns it to one unsupported analytical node.</summary>
+        /// <param name="definition">The existing target node and six global restraints in FX, FY, FZ, MX, MY and MZ order. Supply stiffnesses in the units expected by the model, using force per length for translations and moment per rotation for rotations.</param>
+        /// <returns>The positive reference number of the definition verified on the target node.</returns>
+        /// <remarks>
+        /// <para>Use this method when the target node has no assigned support and you want to create and attach a new
+        /// definition in one operation. The adapter qualifies the node, submits the release flags and spring constants for a
+        /// FIXED BUT definition, and confirms the assigned definition reference through OpenSTAAD.</para>
+        /// <para>Call on the wrapper's COM apartment and reacquire Support after refresh. A failure after definition creation
+        /// can leave a definition in the model. Inspect the active model before retrying and save changes explicitly.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="definition"/> is null.</exception>
+        /// <exception cref="InvalidOperationException">The binding is invalid, the node is missing or already supported, or creation, assignment or read-back failed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The binding lacks a required native operation.</exception>
+        /// <example><code>
+        /// var definition = StaadPro.Interop.Models.Support.SlotBaseRestraints.GuidedPin(11, StaadPro.Interop.Enums.GlobalAxis.X);
+        /// int reference = support.AssignNewLinearSupport(definition);
+        /// Console.WriteLine(reference);
+        /// </code></example>
+        public int AssignNewLinearSupport(SlotBaseRestraints definition) =>
+            service.AssignNewLinearSupport(definition);
+
         /// <summary>Reads a support item’s GUID as parsed and exact native text.</summary>
         /// <param name="supportId">Known positive native support item/definition reference, not a node number or zero-based index. Creation returns a reference but does not assign it.</param>
         /// <returns>A qualified status/data result with owned payload and requested identity. Inspect IsSuccessful before Data; unsuccessful access throws. Counts, native type codes and Boolean flags are decoded independently.</returns>

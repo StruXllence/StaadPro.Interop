@@ -359,7 +359,7 @@ try {
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 49) { throw "Expected 49 Support contracts for $owner." }
+        if ($entries.Count -ne 51) { throw "Expected 51 Support contracts for $owner." }
         $fluentAssignments = @{
             'AssignSupportToNode(StaadPro.Interop.Interfaces.ISupport,StaadPro.Interop.Entities.Node)' = 'supportInstance,node'
             'AssignSupportToNodes(StaadPro.Interop.Interfaces.ISupport,System.Collections.Generic.IEnumerable{System.Int32})' = 'supportInstance,nodeIds'
@@ -376,6 +376,8 @@ try {
             'GetAllSupports(System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Node},System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate},System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate})' = 'forNodes,forPlates,allPlates'
             'GetDistinctSupports' = ''
             'GetSupport(System.Int32)' = 'nodeId'
+            'GetSupport(System.Int32,System.Collections.Generic.IEnumerable{StaadPro.Interop.Interfaces.ISupport})' = 'nId,allSupports'
+            'AssignNewLinearSupport(StaadPro.Interop.Models.Support.SlotBaseRestraints)' = 'definition'
             'GetNodalSupports(System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Node})' = 'forNodes'
             'GetElasticMatSupport(System.Int32,System.Func{System.Int32,StaadPro.Interop.Entities.Node})' = 'supportId,getNodeById'
             'GetPlateMatSupport(System.Int32,System.Func{System.Int32,StaadPro.Interop.Entities.Plate})' = 'supportId,getPlateById'
@@ -400,13 +402,15 @@ try {
             $binding = if ($owner.EndsWith('IOSSupport')) { 'IOSSupport support = wrapper.Support;' } else { 'var support = new StaadPro.Interop.Adapters.Models.OSSupportAdapter(wrapper);' }
             $example = $entry.SelectSingleNode('example/code').InnerText
             $supportFixture = if ($methodName -in @('CreateElasticMat', 'CreateElasticFooting', 'RemoveElasticMat', 'RemoveElasticMatFromNode', 'RemovePlateMat', 'RemoveElasticFooting', 'RemoveElasticFootingFromNode', 'AssignSupportToEntities')) { 'CommandsSupportFixture' } else { 'SupportFoundationFixture' }
-            $geometry = if ($entry.name -match '(GetAllElasticMatSupports|GetAllNodalSupports|GetAllPlateMatSupports|GetAllSupportNodes)\(StaadPro\.Interop\.Adapters\.Interfaces\.IOSGeometry[),]') {
+            $geometry = if ($methodName -eq 'AssignNewLinearSupport' -or
+                $entry.name -match '(GetAllElasticMatSupports|GetAllNodalSupports|GetAllPlateMatSupports|GetAllSupportNodes)\(StaadPro\.Interop\.Adapters\.Interfaces\.IOSGeometry[),]') {
                 ', Geometry = new PackageVerification.SupportFoundationFixture.NodeGeometry()'
             } else { '' }
-            $supportSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.' + $supportFixture + '.Root { Support = new PackageVerification.' + $supportFixture + '.Native()' + $geometry + ' })) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
+            $nativeSetup = if ($methodName -eq 'AssignNewLinearSupport') { ' { TypeCode = 0, ObserveNewAssignments = true }' } else { '()' }
+            $supportSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.' + $supportFixture + '.Root { Support = new PackageVerification.' + $supportFixture + '.Native' + $nativeSetup + $geometry + ' })) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($supportSnippets.Count -ne 98) { throw 'Expected 98 Support adapter XML examples.' }
+    if ($supportSnippets.Count -ne 102) { throw 'Expected 102 Support adapter XML examples.' }
     $slotStopId = 'M:StaadPro.Interop.Models.Support.SlotSupport.GetContactStop(StaadPro.Interop.Models.Support.SlotContactState)'
     $slotStop = $xml.SelectSingleNode("//member[@name='$slotStopId']")
     foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {

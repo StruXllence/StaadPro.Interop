@@ -349,7 +349,7 @@ namespace StaadPro.Interop.Services.Support
             IOSSupport current = wrapper.Support;
             PlateMatSupportSnapshot snapshot = Run(receiver =>
                 ReadPlateMatSnapshot((object)receiver, supportId, null, MaximumPlateMatAssignments));
-            CheckCurrentPlateMatBinding(current);
+            CheckCurrentSupportBinding(current);
 
             return ResolvePlateMatAssignments(snapshot, id => ResolveVerifiedPlate(id, getPlateById, current));
         }
@@ -360,7 +360,7 @@ namespace StaadPro.Interop.Services.Support
                 throw new ArgumentNullException(nameof(getPlateById));
 
             IOSSupport current = wrapper.Support;
-            var definitions = ReadPlateMatSupports(null, () => CheckCurrentPlateMatBinding(current));
+            var definitions = ReadPlateMatSupports(null, () => CheckCurrentSupportBinding(current));
             var resolved = new Dictionary<int, Plate>();
             var snapshots = new HashSet<ISupport>();
             foreach (var definition in definitions)
@@ -380,19 +380,19 @@ namespace StaadPro.Interop.Services.Support
 
         private Plate ResolveVerifiedPlate(int id, Func<int, Plate> getPlateById, IOSSupport current)
         {
-            CheckCurrentPlateMatBinding(current);
+            CheckCurrentSupportBinding(current);
             Plate plate = getPlateById(id);
-            CheckCurrentPlateMatBinding(current);
+            CheckCurrentSupportBinding(current);
             if (plate != null && plate.Id != id)
                 throw new InvalidOperationException($"The plate resolver returned ID {plate.Id} for requested plate {id}.");
             return plate;
         }
 
-        private void CheckCurrentPlateMatBinding(IOSSupport current)
+        private void CheckCurrentSupportBinding(IOSSupport current)
         {
             Binding();
             if (!ReferenceEquals(current, wrapper.Support))
-                throw new InvalidOperationException("The Support adapter changed during the plate mat lookup. Reacquire wrapper.Support.");
+                throw new InvalidOperationException("The Support adapter changed during the operation. Reacquire wrapper.Support.");
         }
 
         private static PlateMatSupportSnapshot ResolvePlateMatAssignments(PlateMatSupportSnapshot snapshot, Func<int, Plate> resolvePlate)
@@ -511,6 +511,75 @@ namespace StaadPro.Interop.Services.Support
 
                 int id = ReadSupportReference((object)receiver, nodeId, (int)type, out object states, out object springs);
                 return new NodalSupportDefinition(id, DecodeSupportInformation(nodeId, type, states, springs, SupportInformationEx));
+            });
+        }
+
+
+        internal ISupport GetSupport(int nId, IEnumerable<ISupport> allSupports)
+        {
+            Positive(nId, nameof(nId));
+            if (allSupports == null)
+                throw new ArgumentNullException(nameof(allSupports));
+
+            IOSSupport current = wrapper.Support;
+            NodalSupportDefinition observed = GetSupport(nId);
+            CheckCurrentSupportBinding(current);
+            if (observed == null)
+                return null;
+
+            ISupport match = allSupports.FirstOrDefault(definition => definition != null && definition.Id == observed.Id);
+            CheckCurrentSupportBinding(current);
+            return match;
+        }
+
+        internal int AssignNewLinearSupport(SlotBaseRestraints definition)
+        {
+            if (definition == null)
+                throw new ArgumentNullException(nameof(definition));
+
+            return Run(receiver =>
+            {
+                IOSSupport current = wrapper.Support;
+                IOSGeometry geometry = wrapper.Geometry;
+                object geometryBinding = wrapper.RawGeometry;
+                int nodeId = definition.Node;
+                ReadSupportNode(geometry, geometryBinding, nodeId);
+
+                var observed = GetSupportType(nodeId);
+                CheckBindings();
+                if (!observed.IsSuccessful || !observed.Data.KnownType.HasValue)
+                    throw new InvalidOperationException($"OpenSTAAD could not determine the support type for node {nodeId}.");
+                if (observed.Data.KnownType.Value != SupportType.NoSupport)
+                    throw new InvalidOperationException($"Node {nodeId} already has a support.");
+
+                var created = CreateFixedButSupport(FixedButSupportDefinition.FromSlotRestraints(definition));
+                CheckBindings();
+                if (!created.IsSuccessful || !created.SupportId.HasValue)
+                    throw new InvalidOperationException("OpenSTAAD did not report a new linear support definition.");
+
+                int supportId = created.SupportId.Value;
+                var assigned = AssignSupportToNodes(supportId, new[] { nodeId }, 1);
+                CheckBindings();
+                if (!assigned.IsSuccessful)
+                    throw new InvalidOperationException($"OpenSTAAD could not assign support {supportId} to node {nodeId}.");
+
+                var assignedType = GetSupportType(nodeId);
+                CheckBindings();
+                if (!assignedType.IsSuccessful || !assignedType.Data.KnownType.HasValue ||
+                    assignedType.Data.KnownType.Value < SupportType.Pinned || assignedType.Data.KnownType.Value > SupportType.FixedBut)
+                    throw new InvalidOperationException($"OpenSTAAD did not report an ordinary linear support on node {nodeId}.");
+
+                int reference = ReadSupportReference((object)receiver, nodeId, (int)assignedType.Data.KnownType.Value,
+                    out _, out _, CheckBindings);
+                if (reference != supportId)
+                    throw new InvalidOperationException($"OpenSTAAD could not verify support {supportId} on node {nodeId}.");
+                return supportId;
+
+                void CheckBindings()
+                {
+                    CheckGeometryBinding(geometry, geometryBinding);
+                    CheckCurrentSupportBinding(current);
+                }
             });
         }
 

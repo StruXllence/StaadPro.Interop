@@ -61,9 +61,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261211.1
+## Latest preview — 1.0.0-preview.20261211.2
 
-`GetSupport(nodeId)` reads the definition ID and six restraint observations for one supported node. `SlotSupport.GetContactStop` returns the configured stop for an engaged contact state. [Support examples](docs/Support-Foundations.md#read-an-ordinary-support-at-one-node).
+`GetSupport(nId, allSupports)` returns the first supplied object matching a node's ordinary support definition. `AssignNewLinearSupport` creates and assigns a six-degree linear support to an unsupported node and verifies its definition reference. [Support examples](docs/Support-Foundations.md#match-a-support-catalog-and-assign-a-new-support).
 
 ## Detached geometry diagnostics
 

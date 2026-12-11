@@ -65,6 +65,7 @@ namespace PackageVerification
             }
             public object GetSupportCount()=>R(nameof(GetSupportCount),NodeCount);
             public object GetSupportNodes(ref object nodes){var r=R(nameof(GetSupportNodes),NodeCount);Fill(ref nodes,"nodes");return r;}
+            public bool ObserveNewAssignments;
             public readonly Dictionary<int, int> NodalTypes = new Dictionary<int, int>();
             public readonly Dictionary<int, int> NodalDefinitions = new Dictionary<int, int>();
             private object NodalType(object node) => NodalTypes.TryGetValue((int)node, out int code) ? code : TypeCode;
@@ -123,7 +124,19 @@ namespace PackageVerification
             public object CreateElasticMat(int direction, double modulus, int print, int spring) => R(nameof(CreateElasticMat), CreatedId, direction, modulus, print, spring);
             public object CreateElasticFooting(double length, double width, int direction, double modulus) => R(nameof(CreateElasticFooting), CreatedId, length, width, direction, modulus);
             public object CreatePlateMat(int direction, object moduli, int print, int spring) => R(nameof(CreatePlateMat), CreatedId, direction, moduli, print, spring);
-            public object AssignSupportToNode(object nodes,object support)=>R(nameof(AssignSupportToNode),0,nodes,support);
+            public object AssignSupportToNode(object nodes, object support)
+            {
+                object result = R(nameof(AssignSupportToNode), 0, nodes, support);
+                if (ObserveNewAssignments && Equals(result, 0))
+                {
+                    foreach (int node in (int[])nodes)
+                    {
+                        NodalTypes[node] = 3;
+                        NodalDefinitions[node] = (int)support;
+                    }
+                }
+                return result;
+            }
             public object RemoveSupportFromNode(object node)=>R(nameof(RemoveSupportFromNode),1,node);
             public object DeleteSupport(object support)=>R(nameof(DeleteSupport),0,support);
             public void SetSupportUniqueID(object support,object guid){R(nameof(SetSupportUniqueID),null,support,guid);}
