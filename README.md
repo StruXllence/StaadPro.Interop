@@ -61,9 +61,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261211
+## Latest preview — 1.0.0-preview.20261211.1
 
-`GetPlateMatSupports(forPlates, allPlates)` reads the plate mat definitions for a selection and preserves their full assignment IDs. `StaadInput.BuildContact` prepares input fragments for an assumed sliding contact state. [Plate mat and contact guide](docs/Support-Foundations.md#read-plate-mats-for-a-selection).
+`GetSupport(nodeId)` reads the definition ID and six restraint observations for one supported node. `SlotSupport.GetContactStop` returns the configured stop for an engaged contact state. [Support examples](docs/Support-Foundations.md#read-an-ordinary-support-at-one-node).
 
 ## Detached geometry diagnostics
 

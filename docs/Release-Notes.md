@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261211.1 - 11 December 2026
+
+Added `GetSupport(nodeId)` for a direct read of one ordinary nodal support's native reference and six restraint observations. Added `SlotSupport.GetContactStop` for direct access to a configured travel stop and shared the lookup with the contact formatter. [Support examples](Support-Foundations.md#read-an-ordinary-support-at-one-node).
+
 ## 1.0.0-preview.20261211 - 11 December 2026
 
 Added `GetPlateMatSupports(forPlates, allPlates)` to find definitions affecting selected catalog plates while retaining each definition's complete native assignment IDs. Added `StaadInput.BuildContact` for open, rigid and elastic contact input fragments. [Plate mat and contact guide](Support-Foundations.md#read-plate-mats-for-a-selection).

@@ -463,6 +463,27 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// if (result.IsSuccessful) System.Console.WriteLine(result.Data.Fx.State);</code></example>
         SupportQueryResult<SupportInformation> GetSupportInformation(int nodeId);
 
+        /// <summary>Reads the ordinary nodal support definition assigned to a single analytical node.</summary>
+        /// <param name="nodeId">Positive analytical node number whose support assignment should be read.</param>
+        /// <returns>The definition ID and six restraint observations for the node, or null when it has no ordinary nodal support.</returns>
+        /// <remarks>
+        /// <para>Use this method when you need the definition ID as well as the reported restraints for one node. Use <see cref="IOSSupport.GetSupportType"/> for a type-only query,
+        /// <see cref="IOSSupport.GetSupportInformation"/> for a status-bearing restraint observation without the definition ID, or <see cref="IOSSupport.GetNodalSupports"/> for grouped assignments.</para>
+        /// <para>Reads the node's native support type first. Pinned, fixed, fixed-but, enforced and enforced-but supports receive a second, extended observation.
+        /// Known foundation and other non-ordinary types return null. An unrecognized type, inconsistent type, missing reference or malformed DOF data fails explicitly.
+        /// The result keeps native support axes and units. Call on the wrapper's COM apartment and reacquire Support after refresh. The method leaves the model unchanged.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The node number is nonpositive.</exception>
+        /// <exception cref="InvalidOperationException">The captured binding is unavailable or native results cannot be qualified.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The binding lacks a required native operation.</exception>
+        /// <example><code>
+        /// var definition = support.GetSupport(11);
+        /// if (definition != null)
+        ///     Console.WriteLine(definition.Id + ": " + definition.Information.Type);
+        /// </code></example>
+        NodalSupportDefinition GetSupport(int nodeId);
+
         /// <summary>Reads a support item’s GUID as parsed and exact native text.</summary>
         /// <param name="supportId">Known positive native support item/definition reference, not a node number or zero-based index. Creation returns a reference but does not assign it.</param>
         /// <returns>A qualified status/data result with owned payload and requested identity. Inspect IsSuccessful before Data; unsuccessful access throws. Counts, native type codes and Boolean flags are decoded independently.</returns>

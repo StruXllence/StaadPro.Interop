@@ -490,6 +490,12 @@ The method completes both reads before returning an owned snapshot. The returned
 
 This dictionary covers definitions observed on supported nodes. Use `GetAllPlateMatSupports` to read plate mat definitions through the plate-mat inventory.
 
+## Read an ordinary support at one node
+
+Call `wrapper.Support.GetSupport(nodeId)` to read an ordinary nodal support's native definition ID and its six restraint observations. This is a direct by-node read. It returns null for a node with no support or a known non-ordinary support. Unknown types, invalid references and incomplete native data raise an exception. Use `GetSupportInformation` to inspect query status and restraint data when the definition ID is unnecessary, or `GetNodalSupports` to group assignments by definition ID.
+
+Use `slot.GetContactStop(state)` to retrieve the configured negative or positive stop. An open state or a missing stop raises an exception. Read `slot.Negative` and `slot.Positive` directly when checking whether optional stops exist.
+
 ## Read a single elastic mat and import fixed-but restraints
 
 Use `GetElasticMatSupport(4, getNodeById)` when you have an elastic mat definition ID and a lookup for nodes from the same model. The method qualifies the definition and assignments before invoking the lookup. A lookup may return null to leave an assignment unresolved. The snapshot keeps the native assignment IDs and all matching objects in their reported order. Use [the shared-resolver overload](#read-elastic-mats-with-a-shared-node-resolver) for several definitions.

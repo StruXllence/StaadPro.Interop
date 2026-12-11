@@ -370,12 +370,7 @@ namespace StaadPro.Interop.Models.Support
             if (state == SlotContactState.Open)
                 return BuildOpen(slot);
 
-            var stop = (state switch
-            {
-                SlotContactState.Negative => slot.Negative,
-                SlotContactState.Positive => slot.Positive,
-                _ => throw new ArgumentOutOfRangeException(nameof(state))
-            }) ?? throw new ArgumentException("The requested engaged stop is absent.", nameof(state));
+            var stop = slot.GetContactStop(state);
             int axis = (int)slot.Axis;
             int supportNode = slot.OpenSupport.Node;
             string node = supportNode.ToString(CultureInfo.InvariantCulture);

@@ -359,7 +359,7 @@ try {
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 48) { throw "Expected 48 Support contracts for $owner." }
+        if ($entries.Count -ne 49) { throw "Expected 49 Support contracts for $owner." }
         $fluentAssignments = @{
             'AssignSupportToNode(StaadPro.Interop.Interfaces.ISupport,StaadPro.Interop.Entities.Node)' = 'supportInstance,node'
             'AssignSupportToNodes(StaadPro.Interop.Interfaces.ISupport,System.Collections.Generic.IEnumerable{System.Int32})' = 'supportInstance,nodeIds'
@@ -375,6 +375,7 @@ try {
             'GetSupportedNodes(System.Collections.Generic.HashSet{StaadPro.Interop.Entities.Node},System.Int32)' = 'fromNodes,nThreads'
             'GetAllSupports(System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Node},System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate},System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate})' = 'forNodes,forPlates,allPlates'
             'GetDistinctSupports' = ''
+            'GetSupport(System.Int32)' = 'nodeId'
             'GetNodalSupports(System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Node})' = 'forNodes'
             'GetElasticMatSupport(System.Int32,System.Func{System.Int32,StaadPro.Interop.Entities.Node})' = 'supportId,getNodeById'
             'GetPlateMatSupport(System.Int32,System.Func{System.Int32,StaadPro.Interop.Entities.Plate})' = 'supportId,getPlateById'
@@ -405,7 +406,14 @@ try {
             $supportSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.' + $supportFixture + '.Root { Support = new PackageVerification.' + $supportFixture + '.Native()' + $geometry + ' })) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($supportSnippets.Count -ne 96) { throw 'Expected 96 Support adapter XML examples.' }
+    if ($supportSnippets.Count -ne 98) { throw 'Expected 98 Support adapter XML examples.' }
+    $slotStopId = 'M:StaadPro.Interop.Models.Support.SlotSupport.GetContactStop(StaadPro.Interop.Models.Support.SlotContactState)'
+    $slotStop = $xml.SelectSingleNode("//member[@name='$slotStopId']")
+    foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
+        if ($null -eq $slotStop -or $null -eq $slotStop.SelectSingleNode($tag)) { throw "Incomplete $tag for $slotStopId." }
+    }
+    if ($slotStop.SelectSingleNode('param').name -cne 'state' -or $supportGuide -notmatch 'GetContactStop') { throw 'Incomplete contact stop guidance.' }
+    $supportSnippets += '{' + $newLine + $slotStop.SelectSingleNode('example/code').InnerText + $newLine + '}'
     $fromObservationId = 'M:StaadPro.Interop.Models.Support.SlotBaseRestraints.FromVerifiedPlainGlobalObservation(StaadPro.Interop.Models.Support.SupportInformation)'
     $fromObservation = $xml.SelectSingleNode("//member[@name='$fromObservationId']")
     foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {

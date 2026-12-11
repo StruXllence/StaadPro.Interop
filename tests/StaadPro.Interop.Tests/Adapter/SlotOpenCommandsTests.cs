@@ -28,6 +28,23 @@ namespace StaadPro.Interop.Tests.Adapter
         }
 
         [Test]
+        public void ContactStopReturnsTheConfiguredInstanceAndRejectsUnavailableStates()
+        {
+            var axis = GlobalAxis.Y;
+            var open = SlotBaseRestraints.GuidedPin(21, axis);
+            var negative = new SlotEnd(0.2);
+            var positive = new SlotEnd(0.3, 42);
+            var slot = new SlotSupport(open, axis, negative, positive);
+            var oneWay = new SlotSupport(open, axis, null, positive);
+
+            Assert.That(slot.GetContactStop(SlotContactState.Negative), Is.SameAs(negative));
+            Assert.That(slot.GetContactStop(SlotContactState.Positive), Is.SameAs(positive));
+            Assert.Throws<ArgumentException>(() => oneWay.GetContactStop(SlotContactState.Negative));
+            Assert.Throws<ArgumentOutOfRangeException>(() => slot.GetContactStop(SlotContactState.Open));
+            Assert.Throws<ArgumentOutOfRangeException>(() => slot.GetContactStop((SlotContactState)7));
+        }
+
+        [Test]
         public void ContactFormatterPreservesOpenAndRigidRestraints()
         {
             var open = new SlotBaseRestraints(21, SlotDofRestraint.Released, SlotDofRestraint.Spring(12.5),

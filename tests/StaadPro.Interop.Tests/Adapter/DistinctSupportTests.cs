@@ -55,6 +55,55 @@ namespace StaadPro.Interop.Tests.Adapter
         }
 
         [Test]
+        public void SingleNodeReadRetainsDefinitionIdAndDofsWithoutScanningTheModel()
+        {
+            var native = new SupportFoundationFixture.Native();
+            native.NodalDefinitions[15] = 42;
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                var definition = wrapper.Support.GetSupport(15);
+                Assert.That(definition.Id, Is.EqualTo(42));
+                Assert.That(definition.Information.NodeId, Is.EqualTo(15));
+                Assert.That(definition.Information.Type, Is.EqualTo(SupportType.FixedBut));
+                Assert.That(definition.Information.Fx.SpringStiffness, Is.EqualTo(0.25));
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportType", "GetSupportInformationEx" }));
+            }
+        }
+
+        [TestCase(SupportType.NoSupport)]
+        [TestCase(SupportType.ElasticMat)]
+        public void SingleNodeReadShortCircuitsForNonOrdinarySupport(SupportType type)
+        {
+            var native = new SupportFoundationFixture.Native { TypeCode = (int)type };
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Support.GetSupport(0));
+                Assert.That(wrapper.Support.GetSupport(15), Is.Null);
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportType" }));
+            }
+        }
+
+        [Test]
+        public void SingleNodeReadFailsForUnknownTypesAndUnwrittenOrConflictingOutputs()
+        {
+            var native = new SupportFoundationFixture.Native { TypeCode = 14 };
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetSupport(15));
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportType" }));
+                native.TypeCode = (int)SupportType.FixedBut;
+                native.WriteOutputs = false;
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetSupport(15));
+                native.WriteOutputs = true;
+                native.Values["nodalTypeOutput"] = (int)SupportType.Pinned;
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetSupport(15));
+                native.Values.Clear();
+                native.ReplaceArray = (role, buffer) => role == "states" ? new int[5] : buffer;
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetSupport(15));
+            }
+        }
+
+        [Test]
         public void RefusesUnrecognizedNativeTypes()
         {
             var native = new SupportFoundationFixture.Native { TypeCode = 14 };

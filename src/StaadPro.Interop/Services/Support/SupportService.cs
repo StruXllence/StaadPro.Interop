@@ -496,6 +496,24 @@ namespace StaadPro.Interop.Services.Support
             });
         }
 
+        internal NodalSupportDefinition GetSupport(int nodeId)
+        {
+            Positive(nodeId, nameof(nodeId));
+            return Run<NodalSupportDefinition>(receiver =>
+            {
+                var observed = GetSupportType(nodeId);
+                if (!observed.IsSuccessful || !observed.Data.KnownType.HasValue)
+                    throw new InvalidOperationException($"OpenSTAAD could not qualify the support type for node {nodeId}.");
+
+                SupportType type = observed.Data.KnownType.Value;
+                if (type < SupportType.Pinned || type > SupportType.EnforcedBut)
+                    return null;
+
+                int id = ReadSupportReference((object)receiver, nodeId, (int)type, out object states, out object springs);
+                return new NodalSupportDefinition(id, DecodeSupportInformation(nodeId, type, states, springs, SupportInformationEx));
+            });
+        }
+
         private const string SupportInformationEx = "GetSupportInformationEx";
 
         private int ReadSupportReference(object binding, int nodeId, int code, out object states, out object springs,
