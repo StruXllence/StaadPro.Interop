@@ -2,7 +2,7 @@
 
 # StaadPro.Interop
 
-[![Build and Test](https://github.com/StruXllence/StaadPro.Interop/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/StruXllence/StaadPro.Interop/actions/workflows/build-and-test.yml) [![NuGet preview](https://img.shields.io/nuget/vpre/StaadPro.Interop?style=flat-square)](https://www.nuget.org/packages/StaadPro.Interop) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE) [![Runtime: .NET Framework 4.8.1](https://img.shields.io/badge/.NET_Framework-4.8.1-512BD4?style=flat-square)](docs/Installation.md) [![NuGet downloads](https://img.shields.io/nuget/dt/StaadPro.Interop?style=flat-square&label=downloads&color=007EC6)](https://www.nuget.org/packages/StaadPro.Interop)
+[![Build and Test](https://github.com/StruXllence/StaadPro.Interop/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/StruXllence/StaadPro.Interop/actions/workflows/build-and-test.yml) [![NuGet preview](https://img.shields.io/nuget/vpre/StaadPro.Interop?style=flat-square)](https://www.nuget.org/packages/StaadPro.Interop) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE) [![Runtime: .NET Framework 4.8.1](https://img.shields.io/badge/.NET_Framework-4.8.1-512BD4?style=flat-square)](docs/Installation.md) [![NuGet downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fazuresearch-usnc.nuget.org%2Fquery%3Fq%3Dpackageid%253AStaadPro.Interop%26prerelease%3Dtrue%26semVerLevel%3D2.0.0%26take%3D1&query=%24.data%5B0%5D.totalDownloads&style=flat-square&label=downloads&color=007EC6)](https://www.nuget.org/packages/StaadPro.Interop)
 
 **Automate Bentley STAAD.Pro from C#.** Read or update analytical geometry, work with loads and supports, and retrieve analysis results through typed OpenSTAAD APIs with XML IntelliSense.
 
@@ -61,9 +61,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261210.2
+## Latest preview — 1.0.0-preview.20261211
 
-Use `GetPlateMatSupports` to resolve every plate mat definition with a single plate lookup. `ReadReactions` returns six global reaction components with their original signs. [Plate mat inventory](docs/Support-Foundations.md#read-plate-mat-definitions-with-a-resolver) ? [Support reaction arrays](docs/Output.md#read-support-reaction-arrays).
+`GetPlateMatSupports(forPlates, allPlates)` reads the plate mat definitions for a selection and preserves their full assignment IDs. `StaadInput.BuildContact` prepares input fragments for an assumed sliding contact state. [Plate mat and contact guide](docs/Support-Foundations.md#read-plate-mats-for-a-selection).
 
 ## Detached geometry diagnostics
 

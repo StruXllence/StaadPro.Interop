@@ -1,6 +1,6 @@
 # Support discovery, foundation observations and explicit mutations
 
-**Current checkpoint:** Support exposes 47 managed operations covering 32/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts](Commands-and-Support.md).
+**Current checkpoint:** Support exposes 48 managed operations covering 32/35 documented native routes. The typed assignment overloads share one native route. See [the current contracts](Commands-and-Support.md).
 
 **Updated:** 26 October 2026
 
@@ -525,3 +525,11 @@ Call `GetPlateMatSupport(supportId, getPlateById)` for one plate mat definition.
 ## Read plate mat definitions with a resolver
 
 `GetPlateMatSupports(getPlateById)` reads all plate mat definitions and assignment IDs before calling your lookup. The lookup runs once for each distinct assigned plate ID across the inventory. Return a plate from the same model with that ID, or null if you cannot supply its object. Unresolved IDs remain in `AssignedPlateIds`. These snapshots retain the native units and the supplied plate references.
+
+## Read plate mats for a selection
+
+`GetPlateMatSupports(forPlates, allPlates)` returns the plate mat definitions assigned to at least one selected ID from the plate catalog. Once a definition matches, its complete native assignment IDs remain available. Its resolved objects come from the catalog in assignment order. The selection can use different objects carrying the same IDs.
+
+## Format a sliding contact state
+
+`StaadInput.BuildContact(slot, state, anchor)` formats one assumed state. Open travel uses the released support. A rigid stop enforces the signed gap. An elastic stop uses an `AxialStopAnchor` to place an auxiliary truss member and returns its node as the reaction location. Supply consistent units and unused auxiliary IDs. Use `ApplyToTemplate` to place the fragments and check the solved contact state separately.

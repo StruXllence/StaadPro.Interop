@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261211 - 11 December 2026
+
+Added `GetPlateMatSupports(forPlates, allPlates)` to find definitions affecting selected catalog plates while retaining each definition's complete native assignment IDs. Added `StaadInput.BuildContact` for open, rigid and elastic contact input fragments. [Plate mat and contact guide](Support-Foundations.md#read-plate-mats-for-a-selection).
+
 ## 1.0.0-preview.20261210.2 - 10 December 2026
 
 Added `GetPlateMatSupports(Func<int, Plate>)` to read and verify every plate mat definition before resolving its assignments. Added `ReadReactions` for the six global support reaction components. [Plate mat inventory](Support-Foundations.md#read-plate-mat-definitions-with-a-resolver) ? [Support reaction arrays](Output.md#read-support-reaction-arrays).

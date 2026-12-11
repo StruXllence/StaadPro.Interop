@@ -341,10 +341,101 @@ namespace StaadPro.Interop.Models.Support
             return new StaadSupportCommands(sections, node);
         }
 
+        /// <summary>Formats STAAD input for one assumed open, rigid-stop or elastic-stop contact state.</summary>
+        /// <param name="slot">The open restraints, sliding axis and specified travel stops.</param>
+        /// <param name="state">The assumed open, negative-contact or positive-contact state.</param>
+        /// <param name="anchor">Geometry and material inputs for an elastic stop's auxiliary axial member. Required only for an engaged elastic stop.</param>
+        /// <returns>Placement-keyed fragments and the node ID at which to read the reaction. Open and rigid states use the sliding node. An elastic stop uses the auxiliary node.</returns>
+        /// <remarks>
+        /// <para>Formats managed text using invariant plain decimals. Rigid contact enforces the signed clearance in the chosen primary case, preserving the other support restraints. Elastic contact uses the supplied modulus and cross-sectional area derived from stiffness times actual member length divided by modulus. The auxiliary member is placed along the sliding axis.</para>
+        /// <para>Use ApplyToTemplate to insert the fragments into the appropriate geometry, property, support and primary-case sections. Supply unused auxiliary IDs and consistent model units. Confirm that the solved state is admissible before using its results. This method does not edit a model, write files or perform analysis.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The slot is null, or an engaged elastic stop has no anchor.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The state is undefined or a numeric field exceeds the command width.</exception>
+        /// <exception cref="ArgumentException">The requested stop is absent, the anchor duplicates the sliding node, or its resulting member geometry or area cannot be represented.</exception>
+        /// <example><code>
+        /// var axis = StaadPro.Interop.Enums.GlobalAxis.X;
+        /// var pin = StaadPro.Interop.Models.Support.SlotBaseRestraints.GuidedPin(17, axis);
+        /// var stop = new StaadPro.Interop.Models.Support.SlotEnd(0.01, 2500);
+        /// var slot = new StaadPro.Interop.Models.Support.SlotSupport(pin, axis, null, stop);
+        /// var anchor = new StaadPro.Interop.Models.Support.AxialStopAnchor(18, 42, 0, 0, 0, 1, 200000);
+        /// var commands = StaadPro.Interop.Models.Support.StaadInput.BuildContact(slot,
+        ///     StaadPro.Interop.Models.Support.SlotContactState.Positive, anchor);
+        /// System.Console.WriteLine(commands.ReactionNode);
+        /// </code></example>
+        public static StaadSupportCommands BuildContact(SlotSupport slot, SlotContactState state, AxialStopAnchor anchor = null)
+        {
+            if (slot == null)
+                throw new ArgumentNullException(nameof(slot));
+            if (state == SlotContactState.Open)
+                return BuildOpen(slot);
+
+            var stop = (state switch
+            {
+                SlotContactState.Negative => slot.Negative,
+                SlotContactState.Positive => slot.Positive,
+                _ => throw new ArgumentOutOfRangeException(nameof(state))
+            }) ?? throw new ArgumentException("The requested engaged stop is absent.", nameof(state));
+            int axis = (int)slot.Axis;
+            int supportNode = slot.OpenSupport.Node;
+            string node = supportNode.ToString(CultureInfo.InvariantCulture);
+            int direction = state == SlotContactState.Positive ? 1 : -1;
+            double gap = direction * stop.Clearance;
+            if (!stop.Stiffness.HasValue)
+            {
+                bool hasSpring = slot.OpenSupport.Degrees.Any(degree => degree.Kind == SlotDofKind.Spring);
+                var releases = Degrees.Where((_, index) => index != axis &&
+                    (hasSpring || slot.OpenSupport.Degrees[index].Kind == SlotDofKind.Released)).ToArray();
+                string enforced = releases.Length == 0
+                    ? node + " ENFORCED"
+                    : FormatLines(node + " ENFORCED BUT", releases, nameof(slot));
+                // Release the other directions in the enforced entry so STAAD retains their original restraints.
+                if (hasSpring)
+                    enforced = FormatLinearSupport(slot.OpenSupport) + "\n" + enforced;
+                return new StaadSupportCommands(new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    [SupportLines] = enforced,
+                    ["CASE_DISPLACEMENT_BLOCK"] = FormatLines(node + " " + Degrees[axis], new[] { FormatSignedNumber(gap) }, nameof(slot))
+                }, supportNode);
+            }
+
+            if (anchor == null)
+                throw new ArgumentNullException(nameof(anchor), "Supply an auxiliary anchor for an elastic stop.");
+            if (anchor.Node == supportNode)
+                throw new ArgumentException("The auxiliary node must differ from the sliding support node.", nameof(anchor));
+
+            var position = new[] { anchor.SlotX, anchor.SlotY, anchor.SlotZ };
+            double slotCoordinate = position[axis];
+            position[axis] += direction * anchor.Length;
+            double actualLength = Math.Abs(position[axis] - slotCoordinate);
+            if (actualLength <= 0 || double.IsInfinity(actualLength))
+                throw new ArgumentException("The auxiliary member needs a representable nonzero length.", nameof(anchor));
+
+            double area = stop.Stiffness.Value / anchor.ElasticModulus * actualLength;
+            if (area <= 0 || double.IsInfinity(area) || double.IsNaN(area))
+                throw new ArgumentException("The auxiliary member needs a finite positive area.", nameof(anchor));
+
+            string anchorNode = anchor.Node.ToString(CultureInfo.InvariantCulture);
+            string member = anchor.Member.ToString(CultureInfo.InvariantCulture);
+            return new StaadSupportCommands(new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                [SupportLines] = FormatLinearSupport(slot.OpenSupport) + "\n" + anchorNode + " ENFORCED",
+                ["JOINT_LINES"] = FormatLines(anchorNode, position.Select(FormatSignedNumber), nameof(anchor)),
+                ["INCIDENCE_LINES"] = member + " " + node + " " + anchorNode,
+                ["PROPERTY_LINES"] = FormatLines(member + " PRIS AX", new[] { FormatStiffness(area) }, nameof(anchor)),
+                ["CONSTANT_LINES"] = FormatLines("E", new[] { FormatStiffness(anchor.ElasticModulus), "MEMB " + member }, nameof(anchor))
+                    + "\nPOISSON 0.3 MEMB " + member,
+                ["TRUSS_BLOCK"] = member,
+                ["CASE_DISPLACEMENT_BLOCK"] = FormatLines(anchorNode + " " + Degrees[axis], new[] { FormatSignedNumber(gap) }, nameof(slot))
+            }, supportNode, anchor.Node, anchor.Member);
+        }
+
+        private static string FormatSignedNumber(double value) =>
+            (value < 0 ? "-" : "") + FormatStiffness(Math.Abs(value));
+
         private static string FormatPair(double displacement, double stiffness)
         {
-            string sign = displacement < 0 ? "-" : "";
-            return sign + FormatStiffness(Math.Abs(displacement)) + " " + FormatStiffness(stiffness);
+            return FormatSignedNumber(displacement) + " " + FormatStiffness(stiffness);
         }
 
         private static string FormatStiffness(double value)

@@ -214,10 +214,7 @@ namespace StaadPro.Interop.Services.Support
                     snapshots.AddRange(ReadNodalSnapshots(id => nodes[id], nodes.ContainsKey));
                 if (catalog != null)
                 {
-                    var mats = ReadPlateMatSupports(id => catalog.TryGetValue(id, out Plate plate) ? plate : null);
-                    foreach (var mat in mats)
-                        if (mat.AssignedPlateIds.Any(selected.ContainsKey))
-                            snapshots.Add(mat);
+                    snapshots.AddRange(ReadMatchingPlateMatSupports(catalog, selected.ContainsKey));
                 }
                 return snapshots.AsReadOnly();
             });
@@ -232,6 +229,34 @@ namespace StaadPro.Interop.Services.Support
 
             var platesById = MapSuppliedPlates(allPlates, nameof(allPlates));
             return new HashSet<ISupport>(ReadPlateMatSupports(id => platesById.TryGetValue(id, out Plate plate) ? plate : null));
+        }
+
+        internal HashSet<ISupport> GetPlateMatSupports(IEnumerable<Plate> forPlates, IEnumerable<Plate> allPlates)
+        {
+            if (forPlates == null)
+                throw new ArgumentNullException(nameof(forPlates));
+            if (allPlates == null)
+                throw new ArgumentNullException(nameof(allPlates));
+
+            var selected = MapSuppliedPlates(forPlates, nameof(forPlates));
+            if (selected.Count == 0)
+                return new HashSet<ISupport>();
+
+            var catalog = ReferenceEquals(forPlates, allPlates) ? selected : MapSuppliedPlates(allPlates, nameof(allPlates));
+            var selectedIds = new HashSet<int>(selected.Keys);
+            selectedIds.IntersectWith(catalog.Keys);
+            if (selectedIds.Count == 0)
+                return new HashSet<ISupport>();
+
+            return new HashSet<ISupport>(ReadMatchingPlateMatSupports(catalog, selectedIds.Contains));
+        }
+
+        private IEnumerable<PlateMatSupportSnapshot> ReadMatchingPlateMatSupports(
+            Dictionary<int, Plate> catalog, Func<int, bool> containsSelectedId)
+        {
+            return ReadPlateMatSupports(null)
+                .Where(mat => mat.AssignedPlateIds.Any(containsSelectedId))
+                .Select(mat => ResolvePlateMatAssignments(mat, id => catalog.TryGetValue(id, out Plate plate) ? plate : null));
         }
 
         private static Dictionary<int, Plate> MapSuppliedPlates(IEnumerable<Plate> plates, string parameter)

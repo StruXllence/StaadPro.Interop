@@ -6,10 +6,13 @@ namespace StaadPro.Interop.Models.Support
     /// <summary>Contains a support's STAAD input fragments and their node identities.</summary>
     public sealed class StaadSupportCommands
     {
-        internal StaadSupportCommands(Dictionary<string, string> sections, int node)
+        internal StaadSupportCommands(Dictionary<string, string> sections, int node,
+            int? auxiliaryNode = null, int? auxiliaryMember = null)
         {
             Sections = new ReadOnlyDictionary<string, string>(sections);
             SupportNode = node;
+            AuxiliaryNode = auxiliaryNode;
+            AuxiliaryMember = auxiliaryMember;
         }
 
         /// <summary>Gets the read-only command lines for each placement key, without their STAAD section headers.</summary>

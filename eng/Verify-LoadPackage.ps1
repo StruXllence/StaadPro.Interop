@@ -114,7 +114,7 @@ try {
     $exampleHeading = $readme.IndexOf('## Connect to an open model')
     $versionHeading = $readme.IndexOf('## Version')
     if ($installHeading -lt 0 -or $exampleHeading -le $installHeading -or $versionHeading -le $exampleHeading) { throw 'Package installation and the first example must precede release history.' }
-    if (!$readme.Contains('https://img.shields.io/nuget/dt/StaadPro.Interop?style=flat-square&label=downloads&color=007EC6')) { throw 'Missing Framework download badge.' }
+    if (!$readme.Contains('https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fazuresearch-usnc.nuget.org%2Fquery%3Fq%3Dpackageid%253AStaadPro.Interop%26prerelease%3Dtrue%26semVerLevel%3D2.0.0%26take%3D1&query=%24.data%5B0%5D.totalDownloads&style=flat-square&label=downloads&color=007EC6')) { throw 'Missing Framework download badge.' }
     $quickStartCode = [regex]::Match($readme.Substring($exampleHeading), '(?s)```csharp\s*\r?\n(.*?)```').Groups[1].Value
     if ([string]::IsNullOrWhiteSpace($quickStartCode)) { throw 'Missing Framework README quick start example.' }
     $compactEntry = $archive.GetEntry('images/logo-with-text-400.png')
@@ -359,7 +359,7 @@ try {
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 47) { throw "Expected 47 Support contracts for $owner." }
+        if ($entries.Count -ne 48) { throw "Expected 48 Support contracts for $owner." }
         $fluentAssignments = @{
             'AssignSupportToNode(StaadPro.Interop.Interfaces.ISupport,StaadPro.Interop.Entities.Node)' = 'supportInstance,node'
             'AssignSupportToNodes(StaadPro.Interop.Interfaces.ISupport,System.Collections.Generic.IEnumerable{System.Int32})' = 'supportInstance,nodeIds'
@@ -379,6 +379,7 @@ try {
             'GetElasticMatSupport(System.Int32,System.Func{System.Int32,StaadPro.Interop.Entities.Node})' = 'supportId,getNodeById'
             'GetPlateMatSupport(System.Int32,System.Func{System.Int32,StaadPro.Interop.Entities.Plate})' = 'supportId,getPlateById'
             'GetPlateMatSupports(System.Func{System.Int32,StaadPro.Interop.Entities.Plate})' = 'getPlateById'
+            'GetPlateMatSupports(System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate},System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate})' = 'forPlates,allPlates'
             'GetElasticMatSupports(System.Collections.Generic.IEnumerable{System.Int32},System.Func{System.Int32,StaadPro.Interop.Entities.Node})' = 'emSupportIds,getNodeById'
         }
         foreach ($signature in $fluentAssignments.Keys) {
@@ -404,7 +405,7 @@ try {
             $supportSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.' + $supportFixture + '.Root { Support = new PackageVerification.' + $supportFixture + '.Native()' + $geometry + ' })) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($supportSnippets.Count -ne 94) { throw 'Expected 94 Support adapter XML examples.' }
+    if ($supportSnippets.Count -ne 96) { throw 'Expected 96 Support adapter XML examples.' }
     $fromObservationId = 'M:StaadPro.Interop.Models.Support.SlotBaseRestraints.FromVerifiedPlainGlobalObservation(StaadPro.Interop.Models.Support.SupportInformation)'
     $fromObservation = $xml.SelectSingleNode("//member[@name='$fromObservationId']")
     foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
@@ -447,6 +448,13 @@ try {
     }
     if ($slotOpen.SelectSingleNode('param').name -cne 'slot') { throw 'Incorrect slot formatter parameter name.' }
     $supportSnippets += '{' + $newLine + $slotOpen.SelectSingleNode('example/code').InnerText + $newLine + '}'
+    $contactId = 'M:StaadPro.Interop.Models.Support.StaadInput.BuildContact(StaadPro.Interop.Models.Support.SlotSupport,StaadPro.Interop.Models.Support.SlotContactState,StaadPro.Interop.Models.Support.AxialStopAnchor)'
+    $contact = $xml.SelectSingleNode("//member[@name='$contactId']")
+    foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
+        if ($null -eq $contact -or $null -eq $contact.SelectSingleNode($tag)) { throw "Incomplete $tag for $contactId." }
+    }
+    if ((@($contact.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'slot,state,anchor') { throw 'Incorrect contact formatter parameters.' }
+    $supportSnippets += '{' + $newLine + $contact.SelectSingleNode('example/code').InnerText + $newLine + '}'
     $slotEligibilityId = 'M:StaadPro.Interop.Models.Support.SlotAnalysis.CanUseMultilinear(StaadPro.Interop.Models.Support.SlotSupport)'
     $slotEligibility = $xml.SelectSingleNode("//member[@name='$slotEligibilityId']")
     foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {

@@ -162,6 +162,42 @@ namespace StaadPro.Interop.Tests.Adapter
         }
 
         [Test]
+        public void SuppliedPlateSelectionFiltersDefinitionsAndHydratesWholeMatches()
+        {
+            var native = new SupportFoundationFixture.Native();
+            int assignmentRead = 0;
+            native.ReplaceArray = (role, array) => role != "matPlates" ? array :
+                (++assignmentRead == 1 ? new[] { 11, 12 } : new[] { 13, 15 });
+            var assigned = new Plate { Id = 12 };
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                var catalog = new[] { new Plate { Id = 11 }, assigned, new Plate { Id = 12 }, new Plate { Id = 13 } };
+                var selection = new[] { new Plate { Id = 11 }, new Plate { Id = 11 }, null };
+                var snapshot = wrapper.Support.GetPlateMatSupports(selection, catalog).Cast<PlateMatSupportSnapshot>().Single();
+                Assert.That(snapshot.Id, Is.EqualTo(17));
+                Assert.That(snapshot.AssignedPlateIds, Is.EqualTo(new[] { 11, 12 }));
+                Assert.That(snapshot.AssignedPlates[0], Is.SameAs(catalog[0]));
+                Assert.That(snapshot.AssignedPlates[1], Is.SameAs(assigned));
+                Assert.That(assignmentRead, Is.EqualTo(2));
+            }
+        }
+
+        [Test]
+        public void SuppliedPlateSelectionSkipsAnEmptyCatalogIntersection()
+        {
+            var native = new SupportFoundationFixture.Native();
+            var selected = new[] { new Plate { Id = 11 } };
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                Assert.Throws<ArgumentNullException>(() => wrapper.Support.GetPlateMatSupports(null, selected));
+                Assert.Throws<ArgumentNullException>(() => wrapper.Support.GetPlateMatSupports(selected, null));
+                Assert.That(wrapper.Support.GetPlateMatSupports(selected, new[] { new Plate { Id = 12 } }), Is.Empty);
+                Assert.That(wrapper.Support.GetPlateMatSupports(Array.Empty<Plate>(), selected), Is.Empty);
+                Assert.That(native.Calls, Is.Empty);
+            }
+        }
+
+        [Test]
         public void InventoryFinishesBeforeCallingTheResolverOncePerDistinctPlate()
         {
             var native = new SupportFoundationFixture.Native();

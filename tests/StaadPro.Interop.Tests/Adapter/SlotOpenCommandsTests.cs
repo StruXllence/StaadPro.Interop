@@ -28,6 +28,64 @@ namespace StaadPro.Interop.Tests.Adapter
         }
 
         [Test]
+        public void ContactFormatterPreservesOpenAndRigidRestraints()
+        {
+            var open = new SlotBaseRestraints(21, SlotDofRestraint.Released, SlotDofRestraint.Spring(12.5),
+                default, default, default, default);
+            var slot = new SlotSupport(open, GlobalAxis.X, new SlotEnd(.01), null);
+            var openCommands = StaadInput.BuildContact(slot, SlotContactState.Open);
+            Assert.That(openCommands.Sections[StaadInput.SupportLines], Is.EqualTo("21 FIXED BUT FX KFY 12.5"));
+            Assert.That(openCommands.Sections.Count, Is.EqualTo(1));
+
+            var contact = StaadInput.BuildContact(slot, SlotContactState.Negative);
+            Assert.That(contact.Sections[StaadInput.SupportLines],
+                Is.EqualTo("21 FIXED BUT FX KFY 12.5\n21 ENFORCED BUT FY FZ MX MY MZ"));
+            Assert.That(contact.Sections["CASE_DISPLACEMENT_BLOCK"], Is.EqualTo("21 FX -0.01"));
+            Assert.That(contact.ReactionNode, Is.EqualTo(21));
+            Assert.That(contact.AuxiliaryNode, Is.Null);
+        }
+
+        [TestCase(SlotContactState.Negative, "25 1 0 -3", "25 FY -0.125")]
+        [TestCase(SlotContactState.Positive, "25 1 4 -3", "25 FY 0.125")]
+        public void ElasticContactUsesAnAxialMemberAndPopulatesTemplateMarkers(SlotContactState state, string position, string displacement)
+        {
+            var pin = SlotBaseRestraints.GuidedPin(21, GlobalAxis.Y);
+            var stop = new SlotEnd(.125, 50);
+            var slot = new SlotSupport(pin, GlobalAxis.Y, stop, stop);
+            var anchor = new AxialStopAnchor(25, 32, 1, 2, -3, 2, 200);
+
+            var commands = StaadInput.BuildContact(slot, state, anchor);
+            Assert.That(commands.AuxiliaryNode, Is.EqualTo(25));
+            Assert.That(commands.AuxiliaryMember, Is.EqualTo(32));
+            Assert.That(commands.ReactionNode, Is.EqualTo(25));
+            Assert.That(commands.Sections["JOINT_LINES"], Is.EqualTo(position));
+            Assert.That(commands.Sections["INCIDENCE_LINES"], Is.EqualTo("32 21 25"));
+            Assert.That(commands.Sections["PROPERTY_LINES"], Is.EqualTo("32 PRIS AX 0.5"));
+            Assert.That(commands.Sections["CONSTANT_LINES"], Is.EqualTo("E 200 MEMB 32\nPOISSON 0.3 MEMB 32"));
+            const string template = "* {{SLOT:JOINT_LINES}}\n* {{SLOT:INCIDENCE_LINES}}\n* {{SLOT:PROPERTY_LINES}}\n"
+                + "* {{SLOT:CONSTANT_LINES}}\n* {{SLOT:TRUSS_BLOCK}}\n* {{SLOT:SUPPORT_LINES}}\n* {{SLOT:CASE_DISPLACEMENT_BLOCK}}";
+            var model = StaadInput.ApplyToTemplate(template, commands);
+            Assert.That(model, Does.Contain("MEMBER TRUSS\n32"));
+            Assert.That(model, Does.Contain("SUPPORT DISPL\n" + displacement));
+            Assert.Throws<ArgumentException>(() => StaadInput.ApplyToTemplate(template, commands, commands));
+        }
+
+        [Test]
+        public void RejectsMissingContactInputsAndAnUnrepresentableMember()
+        {
+            var pin = SlotBaseRestraints.GuidedPin(21, GlobalAxis.X);
+            var slot = new SlotSupport(pin, GlobalAxis.X, null, new SlotEnd(1, 50));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new AxialStopAnchor(17, 25, double.NaN, 0, 0, 1, 200));
+            Assert.Throws<ArgumentOutOfRangeException>(() => StaadInput.BuildContact(slot, (SlotContactState)3));
+            Assert.Throws<ArgumentException>(() => StaadInput.BuildContact(slot, SlotContactState.Negative));
+            Assert.Throws<ArgumentNullException>(() => StaadInput.BuildContact(slot, SlotContactState.Positive));
+            Assert.Throws<ArgumentException>(() => StaadInput.BuildContact(slot, SlotContactState.Positive,
+                new AxialStopAnchor(21, 22, 0, 0, 0, 1, 200)));
+            Assert.Throws<ArgumentException>(() => StaadInput.BuildContact(slot, SlotContactState.Positive,
+                new AxialStopAnchor(22, 25, 1e20, 0, 0, 1, 200)));
+        }
+
+        [Test]
         public void RejectsInvalidStopsAndASlotWithNoFreeTranslation()
         {
             var pin = SlotBaseRestraints.GuidedPin(21, GlobalAxis.X);
