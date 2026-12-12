@@ -16,6 +16,28 @@ namespace StaadPro.Interop.Adapters.Interfaces
     /// </summary>
     public interface IOSLoad : IOSBase
     {
+        /// <summary>Adds a prescribed global translation at an enforced support in an existing primary load case.</summary>
+        /// <param name="node">Positive analytical node number with an Enforced or Enforced But support.</param>
+        /// <param name="primaryLoadCase">Positive number of an existing primary case to activate for the load item.</param>
+        /// <param name="axis">Global X, Y or Z translation that is enforced at the support.</param>
+        /// <param name="displacement">Finite signed translation in the current model's input length units. Zero is allowed.</param>
+        /// <remarks>
+        /// Use this method when the imposed support movement belongs to an existing primary load case.
+        /// Verifies the support type and the selected axis for Enforced But, then checks the primary load-case inventory.
+        /// Activates the requested case and checks its active number before and after adding the displacement.
+        /// The requested case remains active after an accepted activation. Call on the wrapper's COM apartment and reacquire Load after refresh.
+        /// Save and analyze explicitly. An error after dispatch can leave a load item in the model. Inspect the active model before retrying.
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException">An ID is nonpositive, the global axis is undefined, or the displacement is nonfinite.</exception>
+        /// <exception cref="InvalidOperationException">The binding, support, selected degree or primary case cannot be qualified, activation failed, or OpenSTAAD did not confirm the write and active case.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native operation failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native operation is unavailable.</exception>
+        /// <example><code>
+        /// prescribedLoad.AddDisplacementToEnforcedSupport(node: 11, primaryLoadCase: 17,
+        ///     axis: StaadPro.Interop.Enums.GlobalAxis.X, displacement: -0.002);
+        /// </code></example>
+        void AddDisplacementToEnforcedSupport(int node, int primaryLoadCase, GlobalAxis axis, double displacement);
+
         #region Load expansion operations
 
         /// <summary>Splits the original beam load definitions onto the newly created beam.</summary>

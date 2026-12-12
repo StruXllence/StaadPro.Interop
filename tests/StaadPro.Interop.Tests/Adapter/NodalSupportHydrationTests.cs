@@ -286,6 +286,41 @@ namespace StaadPro.Interop.Tests.Adapter
             }
         }
 
+        [Test]
+        public void GetSupportNodesReturnsOriginalObjectsAndRetainsTheInputComparer()
+        {
+            var native = new SupportFoundationFixture.Native();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                var first = new Node(11, 1, 2, 3);
+                var sameId = new Node(11, 3, 2, 1);
+                var nodes = new HashSet<Node>(new ByReference()) { first, sameId, new Node { Id = 90 }, null };
+
+                var result = wrapper.Support.GetSupportNodes(nodes);
+
+                Assert.That(result, Is.EquivalentTo(new[] { first, sameId }));
+                Assert.That(result.Contains(first) && result.Contains(sameId), Is.True);
+                Assert.That(result.Comparer, Is.SameAs(nodes.Comparer));
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportCount", "GetSupportNodes", "GetSupportCount" }));
+            }
+        }
+
+        [Test]
+        public void GetSupportNodesQualifiesTheRequestedSetAndRejectsAnUnstableInventory()
+        {
+            var native = new SupportFoundationFixture.Native();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                var error = Assert.Throws<ArgumentNullException>(() => wrapper.Support.GetSupportNodes(null));
+                Assert.That(error.ParamName, Is.EqualTo("allNodes"));
+                Assert.That(wrapper.Support.GetSupportNodes(new HashSet<Node>()), Is.Empty);
+                Assert.That(native.Calls, Is.Empty);
+
+                native.Returns["GetSupportCount"] = new Queue<object>(new object[] { 2, 3 });
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetSupportNodes(new HashSet<Node> { new Node { Id = 11 } }));
+            }
+        }
+
         private sealed class ByReference : IEqualityComparer<Node>
         {
             public bool Equals(Node x, Node y) => ReferenceEquals(x, y);

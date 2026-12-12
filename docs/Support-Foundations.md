@@ -517,6 +517,10 @@ Console.WriteLine(supportReference);
 
 The method creates the definition, assigns it to the node and reads back the reference. If assignment or verification fails, check the model for a newly created definition before retrying. Save changes explicitly. Use `StaadPro.Interop.Enums` and `StaadPro.Interop.Models.Support` for the guided pin example.
 
+## Match supplied nodes to support assignments
+
+Call `wrapper.Support.GetSupportNodes(allNodes)` with a `HashSet<Node>` from the current model. It intersects the supplied objects with the native supported-node IDs and keeps the original objects and the set's comparer. Empty sets complete without a native inventory query. Supply the nodes you want to inspect to restrict the result.
+
 ## Read a single elastic mat and import fixed-but restraints
 
 Use `GetElasticMatSupport(4, getNodeById)` when you have an elastic mat definition ID and a lookup for nodes from the same model. The method qualifies the definition and assignments before invoking the lookup. A lookup may return null to leave an assignment unresolved. The snapshot keeps the native assignment IDs and all matching objects in their reported order. Use [the shared-resolver overload](#read-elastic-mats-with-a-shared-node-resolver) for several definitions.

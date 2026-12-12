@@ -10,6 +10,7 @@ using System.Threading;
 using System.Xml.Linq;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
+using PackageVerification;
 using StaadPro.Interop.Adapters.Interfaces;
 using StaadPro.Interop.Adapters.Models;
 using StaadPro.Interop.Entities;
@@ -24,6 +25,63 @@ namespace StaadPro.Interop.Tests.Adapter
     [TestFixture]
     public class OSLoadExpansionTests
     {
+        [TestCase(GlobalAxis.X, 1)]
+        [TestCase(GlobalAxis.Y, 2)]
+        [TestCase(GlobalAxis.Z, 3)]
+        public void PrescribedDisplacementPassesTheGlobalAxisAndSignedValue(GlobalAxis axis, int direction)
+        {
+            var load = new SupportFoundationFixture.EnforcedDisplacementLoad { ActivationResult = -1 };
+            var support = EnforcedSupportNative(new int[6]);
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Load = load, Support = support }))
+                wrapper.Load.AddDisplacementToEnforcedSupport(11, 17, axis, -0.002);
+
+            Assert.That(load.Nodes, Is.EqualTo(new[] { 11 }));
+            Assert.That(load.Direction, Is.EqualTo(direction));
+            Assert.That(load.Displacement, Is.EqualTo(-0.002));
+            Assert.That(load.ActiveCase, Is.EqualTo(17));
+            Assert.That(load.Calls, Is.EqualTo(new[] { "SetLoadActive", "AddSupportDisplacement" }));
+        }
+
+        [Test]
+        public void PrescribedDisplacementRejectsNonPrimaryCasesReleasedAxesAndUnverifiedActivation()
+        {
+            var load = new SupportFoundationFixture.EnforcedDisplacementLoad();
+            var support = EnforcedSupportNative(new[] { 0, 1, 0, 0, 0, 0 });
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Load = load, Support = support }))
+            {
+                var adapter = wrapper.Load;
+                Assert.Throws<ArgumentOutOfRangeException>(() => adapter.AddDisplacementToEnforcedSupport(11, 17, GlobalAxis.X, double.PositiveInfinity));
+                Assert.Throws<InvalidOperationException>(() => adapter.AddDisplacementToEnforcedSupport(11, 17, GlobalAxis.Y, 0));
+                Assert.Throws<InvalidOperationException>(() => adapter.AddDisplacementToEnforcedSupport(11, 18, GlobalAxis.X, 0));
+                Assert.That(load.Calls, Is.Empty);
+
+                load.ActiveOverride = 18;
+                Assert.Throws<InvalidOperationException>(() => adapter.AddDisplacementToEnforcedSupport(11, 17, GlobalAxis.X, 0));
+                Assert.That(load.Calls, Is.EqualTo(new[] { "SetLoadActive" }));
+            }
+        }
+
+        [Test]
+        public void PrescribedDisplacementRequiresIntegralSuccessAndAnUnchangedActiveCase()
+        {
+            var load = new SupportFoundationFixture.EnforcedDisplacementLoad { AddResult = true };
+            var support = new SupportFoundationFixture.Native { TypeCode = (int)SupportType.Enforced };
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Load = load, Support = support }))
+            {
+                Assert.Throws<InvalidOperationException>(() => wrapper.Load.AddDisplacementToEnforcedSupport(11, 17, GlobalAxis.X, 0));
+                load.AddResult = 0;
+                load.SwitchAfterWrite = true;
+                Assert.Throws<InvalidOperationException>(() => wrapper.Load.AddDisplacementToEnforcedSupport(11, 17, GlobalAxis.X, 0));
+                Assert.That(load.Calls.Count(call => call == "AddSupportDisplacement"), Is.EqualTo(2));
+            }
+        }
+
+        private static SupportFoundationFixture.Native EnforcedSupportNative(int[] states) => new SupportFoundationFixture.Native
+        {
+            TypeCode = (int)SupportType.EnforcedBut,
+            ReplaceArray = (role, _) => role == "states" ? (object)states : new double[6]
+        };
+
         public sealed class GeometryNative { public object ZUp = false; public object IsZUp() => ZUp; }
         public sealed class Root
         {

@@ -8,6 +8,7 @@ using StaadPro.Interop.Enums;
 using StaadPro.Interop.Extensions;
 using StaadPro.Interop.Models;
 using StaadPro.Interop.Enums.Loads;
+using StaadPro.Interop.Enums.Support;
 using StaadPro.Interop.Models.Loads.Queries;
 using StaadPro.Interop.Models.Loads.Contracts;
 using StaadPro.Interop.Models.Loads.Wind;
@@ -27,7 +28,7 @@ namespace StaadPro.Interop.Adapters.Models
         {
             if (wrapper == null) throw new ArgumentNullException(nameof(wrapper));
             ComObject = wrapper.RawLoad ?? throw new ArgumentNullException(nameof(wrapper.RawLoad), "STAAD Load COM object is not initialized.");
-            var context = new LoadServiceContext(wrapper, (object)ComObject);
+            context = new LoadServiceContext(wrapper, (object)ComObject);
             inspection = new LoadInspectionService(wrapper, (object)ComObject, context.Gate);
             caseManagement = new LoadCaseManagementService(context);
             automaticGeneration = new LoadAutomaticGenerationService(context);
@@ -39,12 +40,90 @@ namespace StaadPro.Interop.Adapters.Models
         /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOSLoad.P:ComObject']/*" />
         public dynamic ComObject { get; }
 
+        private readonly LoadServiceContext context;
         private readonly LoadInspectionService inspection;
         private readonly LoadCaseManagementService caseManagement;
         private readonly LoadAutomaticGenerationService automaticGeneration;
         private readonly LoadAssignmentService assignment;
         private readonly LoadAssignmentQueryService assignmentQueries;
         private readonly LoadBeamTransferService beamTransfer;
+
+        /// <summary>Adds a prescribed global translation at an enforced support in an existing primary load case.</summary>
+        /// <param name="node">Positive analytical node number with an Enforced or Enforced But support.</param>
+        /// <param name="primaryLoadCase">Positive number of an existing primary case to activate for the load item.</param>
+        /// <param name="axis">Global X, Y or Z translation that is enforced at the support.</param>
+        /// <param name="displacement">Finite signed translation in the current model's input length units. Zero is allowed.</param>
+        /// <remarks>
+        /// Use this method when the imposed support movement belongs to an existing primary load case.
+        /// Verifies the support type and the selected axis for Enforced But, then checks the primary load-case inventory.
+        /// Activates the requested case and checks its active number before and after adding the displacement.
+        /// The requested case remains active after an accepted activation. Call on the wrapper's COM apartment and reacquire Load after refresh.
+        /// Save and analyze explicitly. An error after dispatch can leave a load item in the model. Inspect the active model before retrying.
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException">An ID is nonpositive, the global axis is undefined, or the displacement is nonfinite.</exception>
+        /// <exception cref="InvalidOperationException">The binding, support, selected degree or primary case cannot be qualified, activation failed, or OpenSTAAD did not confirm the write and active case.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native operation failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native operation is unavailable.</exception>
+        /// <example><code>
+        /// prescribedLoad.AddDisplacementToEnforcedSupport(node: 11, primaryLoadCase: 17,
+        ///     axis: StaadPro.Interop.Enums.GlobalAxis.X, displacement: -0.002);
+        /// </code></example>
+        public void AddDisplacementToEnforcedSupport(int node, int primaryLoadCase, GlobalAxis axis, double displacement)
+        {
+            LoadContractArguments.Positive(node, nameof(node));
+            LoadContractArguments.Positive(primaryLoadCase, nameof(primaryLoadCase));
+            LoadContractArguments.Defined(axis, nameof(axis));
+            LoadContractArguments.Finite(displacement, nameof(displacement));
+
+            context.Run(() =>
+            {
+                IOSLoad currentLoad = Wrapper.Load;
+                IOSSupport support = Wrapper.Support;
+                if (support == null)
+                    throw new InvalidOperationException("The Support binding is unavailable.");
+
+                var type = support.GetSupportType(node);
+                SupportType? observed = type.IsSuccessful ? type.Data.KnownType : null;
+                if (observed is not (SupportType.Enforced or SupportType.EnforcedBut))
+                    throw new InvalidOperationException($"Node {node} must have an enforced support.");
+                if (observed == SupportType.EnforcedBut)
+                {
+                    var information = support.GetSupportInformation(node);
+                    if (!information.IsSuccessful || information.Data.Type != SupportType.EnforcedBut)
+                        throw new InvalidOperationException($"OpenSTAAD could not qualify the enforced axes at node {node}.");
+
+                    var degree = axis switch
+                    {
+                        GlobalAxis.X => information.Data.Fx,
+                        GlobalAxis.Y => information.Data.Fy,
+                        _ => information.Data.Fz
+                    };
+                    if (degree.State != SupportDofState.Fixed)
+                        throw new InvalidOperationException($"The global {axis} translation must be enforced at node {node}.");
+                }
+
+                if (Array.IndexOf(ReadLoadCaseIds(LoadCaseType.PrimaryLoad), primaryLoadCase) < 0)
+                    throw new InvalidOperationException($"OpenSTAAD has no primary load case {primaryLoadCase}.");
+                CheckBindings();
+
+                var result = context.Mutate("AddSupportDisplacement", () =>
+                {
+                    CheckBindings();
+                    return (object)context.Binding().AddSupportDisplacement(new[] { node }, (int)axis + 1, displacement);
+                }, 0, target: new LoadCaseTarget(primaryLoadCase, LoadCaseType.PrimaryLoad));
+                CheckBindings();
+                if (!result.IsSuccessful)
+                    throw new InvalidOperationException($"OpenSTAAD could not confirm the support displacement in primary load case {primaryLoadCase}. {result.Diagnostic}");
+                return true;
+
+                void CheckBindings()
+                {
+                    context.Binding();
+                    if (!ReferenceEquals(currentLoad, Wrapper.Load) || !ReferenceEquals(support, Wrapper.Support))
+                        throw new InvalidOperationException("A Load or Support binding changed during the operation. Reacquire both adapters.");
+                }
+            });
+        }
 
         #region Load expansion operations
 
@@ -3259,12 +3338,19 @@ namespace StaadPro.Interop.Adapters.Models
 
         private HashSet<ILoadCase> ReadAllLoadCases(LoadCaseType caseType)
         {
+            var result = new HashSet<ILoadCase>();
+            foreach (int id in ReadLoadCaseIds(caseType))
+                result.Add(ReadLoadCaseMetadata(id, caseType));
+            return result;
+        }
+
+        private int[] ReadLoadCaseIds(LoadCaseType caseType)
+        {
             bool primary = caseType == LoadCaseType.PrimaryLoad;
             string family = primary ? "Primary" : "Reference";
             object countValue = primary ? ComObject.GetPrimaryLoadCaseCount() : ComObject.GetReferenceLoadCaseCount();
             int count = ReadQueryCount(countValue, "Get" + family + "LoadCaseCount");
-            var result = new HashSet<ILoadCase>();
-            if (count == 0) return result;
+            if (count == 0) return Array.Empty<int>();
 
             object buffer = new int[count];
             object numberResult = primary
@@ -3283,8 +3369,7 @@ namespace StaadPro.Interop.Adapters.Models
                 ReadQueryCount((object)ComObject.GetPrimaryLoadCaseCount(), "GetPrimaryLoadCaseCount") != count)
                 throw new InvalidOperationException("OpenSTAAD returned an inconsistent primary load-case count.");
 
-            foreach (int id in ids) result.Add(ReadLoadCaseMetadata(id, caseType));
-            return result;
+            return ids;
         }
 
         private LoadCase ReadLoadCaseMetadata(int id, LoadCaseType caseType)

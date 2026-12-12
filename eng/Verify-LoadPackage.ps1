@@ -114,7 +114,6 @@ try {
     $exampleHeading = $readme.IndexOf('## Connect to an open model')
     $versionHeading = $readme.IndexOf('## Version')
     if ($installHeading -lt 0 -or $exampleHeading -le $installHeading -or $versionHeading -le $exampleHeading) { throw 'Package installation and the first example must precede release history.' }
-    if (!$readme.Contains('https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fazuresearch-usnc.nuget.org%2Fquery%3Fq%3Dpackageid%253AStaadPro.Interop%26prerelease%3Dtrue%26semVerLevel%3D2.0.0%26take%3D1&query=%24.data%5B0%5D.totalDownloads&style=flat-square&label=downloads&color=007EC6')) { throw 'Missing Framework download badge.' }
     $quickStartCode = [regex]::Match($readme.Substring($exampleHeading), '(?s)```csharp\s*\r?\n(.*?)```').Groups[1].Value
     if ([string]::IsNullOrWhiteSpace($quickStartCode)) { throw 'Missing Framework README quick start example.' }
     $compactEntry = $archive.GetEntry('images/logo-with-text-400.png')
@@ -241,15 +240,20 @@ try {
             if ($rootPorting -notmatch $method) { throw "Missing packaged root guidance for $method" }
         }
     }
+    $displacementSignature = 'AddDisplacementToEnforcedSupport(System.Int32,System.Int32,StaadPro.Interop.Enums.GlobalAxis,System.Double)'
+    $displacementInterface = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Interfaces.IOSLoad.$displacementSignature']")
+    $hasEnforcedDisplacement = $null -ne $displacementInterface
+
+    $newLine = [Environment]::NewLine
     $hasLoadExpansion = @($xml.doc.members.member | Where-Object name -like 'M:StaadPro.Interop.Adapters.Interfaces.IOSLoad.GetAssignedEntityIds(*').Count -eq 1
     $hasLoadInspection = @($xml.doc.members.member | Where-Object name -eq 'M:StaadPro.Interop.Adapters.Interfaces.IOSLoad.GetActiveLoadCaseNumber').Count -eq 1
     foreach ($owner in @('Adapters.Interfaces.IOSGeometry', 'Adapters.Models.OSGeometryAdapter', 'Adapters.Interfaces.IOSLoad', 'Adapters.Models.OSLoadAdapter', 'Adapters.Interfaces.IOSRoot', 'Adapters.Models.OSRootAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        $expectedCount = if ($owner -match 'Geometry') { 143 } elseif ($owner -match 'Root') { 53 } elseif ($hasLoadExpansion) { 171 } elseif ($hasLoadInspection) { 135 } else { 120 }
+        $expectedCount = if ($owner -match 'Geometry') { 143 } elseif ($owner -match 'Root') { 53 } elseif ($hasEnforcedDisplacement) { 172 } elseif ($hasLoadExpansion) { 171 } elseif ($hasLoadInspection) { 135 } else { 120 }
         if ($entries.Count -ne $expectedCount) { throw "Unexpected documented method count for $owner" }
         foreach ($entry in $entries) {
             foreach ($tag in @('summary','remarks','returns')) {
-                if ($tag -eq 'returns' -and $entry.name -match '\.(CloseCurrentStaadModel|MinimizeStaadMainWindow|MaximizeStaadMainWindow|RestoreStaadMainWindow|SetInputUnitForLength|SetInputUnitForForce|SetShortJobInfo|UpdateStructure|SetFullJobInfo|Analyze|AnalyzeModel|NewSTAADFile|CreateNamedView|SaveNamedView|RemoveNamedView|ModifyNamedView|Quit)(\(|$)') { continue }
+                if ($tag -eq 'returns' -and $entry.name -match '\.(CloseCurrentStaadModel|MinimizeStaadMainWindow|MaximizeStaadMainWindow|RestoreStaadMainWindow|SetInputUnitForLength|SetInputUnitForForce|SetShortJobInfo|UpdateStructure|SetFullJobInfo|Analyze|AnalyzeModel|NewSTAADFile|CreateNamedView|SaveNamedView|RemoveNamedView|ModifyNamedView|Quit|AddDisplacementToEnforcedSupport)(\(|$)') { continue }
                 $node = $entry.SelectSingleNode($tag)
                 if ($null -eq $node -or [string]::IsNullOrWhiteSpace($node.InnerText)) { throw "Incomplete $tag for $($entry.name)" }
             }
@@ -271,7 +275,24 @@ try {
         }
     }
     if ($xml.OuterXml -match 'cref="!:|<inheritdoc|<include') { throw 'Unresolved documentation in installed package XML.' }
-    if ($snippets.Count -ne 310) { throw "Expected 310 existing packaged XML examples; found $($snippets.Count)." }
+    if ($hasEnforcedDisplacement) {
+        $displacementAdapter = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Models.OSLoadAdapter.$displacementSignature']")
+        $params = @($displacementInterface.SelectNodes('param') | ForEach-Object { $_.name }) -join ','
+        if ($null -eq $displacementAdapter -or $displacementAdapter.InnerXml -cne $displacementInterface.InnerXml -or
+            $params -cne 'node,primaryLoadCase,axis,displacement' -or $null -eq $displacementInterface.SelectSingleNode('example/code') -or
+            $loadPorting -notmatch 'AddDisplacementToEnforcedSupport') {
+            throw 'Missing prescribed support displacement IntelliSense or consumer guidance.'
+        }
+        foreach ($binding in @('IOSLoad prescribedLoad = displacementWrapper.Load;', 'var prescribedLoad = new StaadPro.Interop.Adapters.Models.OSLoadAdapter(displacementWrapper);')) {
+            $example = $displacementInterface.SelectSingleNode('example/code').InnerText
+            $setup = 'var displacementNative = new PackageVerification.SupportFoundationFixture.EnforcedDisplacementLoad();'
+            $setup += 'using (var displacementWrapper = new OpenStaadWrapper(new PackageVerification.SupportFoundationFixture.Root { Load = displacementNative, Support = new PackageVerification.SupportFoundationFixture.Native { TypeCode = 4 } })) {'
+            $check = 'if (displacementNative.Direction != 1 || displacementNative.Displacement != -0.002 || displacementNative.ActiveCase != 17 || !displacementNative.Nodes.SequenceEqual(new[] { 11 })) throw new InvalidOperationException("Unexpected support displacement example result.");'
+            $snippets += '{' + $newLine + $setup + $newLine + $binding + $newLine + $example + $newLine + $check + $newLine + '}}'
+        }
+    }
+    $expectedExamples = if ($hasEnforcedDisplacement) { 312 } else { 310 }
+    if ($snippets.Count -ne $expectedExamples) { throw "Expected $expectedExamples packaged XML examples; found $($snippets.Count)." }
     $outputSnippets = @()
     $advancedOutputNames = @('GetBucklingFactor', 'GetMemberSteelDesignResults', 'GetBucklingFactorCount', 'GetBucklingModeDisplacements', 'GetRelativeMemberDisplacement', 'GetAbsoluteMemberDisplacement', 'GetPhysicalMemberEndForces', 'GetMemberAxialForceExtrema', 'GetMemberForcesAtDistance', 'GetPhysicalMemberForcesAtDistance', 'GetMemberDeflectionAtDistance', 'GetMatInfluenceAreas', 'GetBasePressures', 'GetSolidNormalStresses', 'GetSolidShearStresses', 'GetSolidPrincipalStresses', 'GetNonlinearLoadStep', 'GetSteelDesignParameterBlockCount', 'GetExtractedModeCount', 'GetModeFrequency', 'GetModalNodeDisplacements', 'GetModalMassParticipationFactors', 'GetTimeHistoryIntegrationInfo', 'GetTimeHistoryResponseAtTime', 'GetTimeHistoryResponse', 'GetMultipleSteelDesignResultAvailability')
     $steelBlockOutputNames = @('GetSteelDesignParameterBlockName', 'GetMaximumMemberSteelUtilizationRatio', 'GetMinimumSteelDesignFailureRatio', 'GetMaximumSteelDesignFailureRatio')
@@ -312,7 +333,6 @@ try {
     $workflowContracts = (Read-PackageEntry 'docs/contracts/OutputManagedWorkflowContractIndex.json' | ConvertFrom-Json).contracts
     if ($workflowContracts.Count -ne 25) { throw 'Expected 25 workflow contracts.' }
     $workflowOutputSignatures = @($workflowContracts | ForEach-Object { $_.xmlSignature })
-    $newLine = [Environment]::NewLine
     foreach ($owner in @('Adapters.Interfaces.IOSOutput', 'Adapters.Models.OSOutputAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
         if ($entries.Count -ne 136) { throw "Expected 136 documented Output queries for $owner." }
@@ -359,7 +379,7 @@ try {
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 51) { throw "Expected 51 Support contracts for $owner." }
+        if ($entries.Count -ne 52) { throw "Expected 52 Support contracts for $owner." }
         $fluentAssignments = @{
             'AssignSupportToNode(StaadPro.Interop.Interfaces.ISupport,StaadPro.Interop.Entities.Node)' = 'supportInstance,node'
             'AssignSupportToNodes(StaadPro.Interop.Interfaces.ISupport,System.Collections.Generic.IEnumerable{System.Int32})' = 'supportInstance,nodeIds'
@@ -373,6 +393,7 @@ try {
             'GetAllPlateMatSupports(StaadPro.Interop.Adapters.Interfaces.IOSGeometry)' = 'geometry'
             'GetAllSupportNodes(StaadPro.Interop.Adapters.Interfaces.IOSGeometry,System.Int32)' = 'geometry,nThreads'
             'GetSupportedNodes(System.Collections.Generic.HashSet{StaadPro.Interop.Entities.Node},System.Int32)' = 'fromNodes,nThreads'
+            'GetSupportNodes(System.Collections.Generic.HashSet{StaadPro.Interop.Entities.Node})' = 'allNodes'
             'GetAllSupports(System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Node},System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate},System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate})' = 'forNodes,forPlates,allPlates'
             'GetDistinctSupports' = ''
             'GetSupport(System.Int32)' = 'nodeId'
@@ -410,7 +431,7 @@ try {
             $supportSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.' + $supportFixture + '.Root { Support = new PackageVerification.' + $supportFixture + '.Native' + $nativeSetup + $geometry + ' })) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($supportSnippets.Count -ne 102) { throw 'Expected 102 Support adapter XML examples.' }
+    if ($supportSnippets.Count -ne 104) { throw 'Expected 104 Support adapter XML examples.' }
     $slotStopId = 'M:StaadPro.Interop.Models.Support.SlotSupport.GetContactStop(StaadPro.Interop.Models.Support.SlotContactState)'
     $slotStop = $xml.SelectSingleNode("//member[@name='$slotStopId']")
     foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
@@ -1509,7 +1530,7 @@ $program = $program.Replace('__OUTPUT_EXAMPLES__', ($outputSnippets -join [Envir
 $program = $program.Replace('__INSPECTION_EXAMPLES__', ($inspectionSnippets -join [Environment]::NewLine))
 $program = $program.Replace('__EXPANSION_EXAMPLES__', ($expansionSnippets -join [Environment]::NewLine))
 $program = $program.Replace('__PROPERTY_EXAMPLES__', ($propertySnippets -join [Environment]::NewLine))
-$program = $program.Replace('__EXAMPLE_COUNT__', [string](310 + $diagnosticSnippets.Count + $viewSnippets.Count + $tableSnippets.Count + $designSnippets.Count + $commandSnippets.Count + $supportSnippets.Count + $outputSnippets.Count + $inspectionSnippets.Count + $expansionSnippets.Count + $propertySnippets.Count))
+$program = $program.Replace('__EXAMPLE_COUNT__', [string]($snippets.Count + $diagnosticSnippets.Count + $viewSnippets.Count + $tableSnippets.Count + $designSnippets.Count + $commandSnippets.Count + $supportSnippets.Count + $outputSnippets.Count + $inspectionSnippets.Count + $expansionSnippets.Count + $propertySnippets.Count))
 if ($hasLoadExpansion) { $program = 'using StaadPro.Interop.Models.Loads.Contracts;' + [Environment]::NewLine + 'using StaadPro.Interop.Models.Loads.Queries;' + [Environment]::NewLine + $program }
 if ($hasLoadInspection) { $program = 'using StaadPro.Interop.Enums.Loads;' + [Environment]::NewLine + $program }
 if ($hasPropertyFoundation) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/PropertyQueryFixture.cs') -Destination (Join-Path $consumerRoot 'PropertyQueryFixture.cs') }

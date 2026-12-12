@@ -380,6 +380,26 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// </code></example>
         HashSet<Node> GetSupportedNodes(HashSet<Node> fromNodes, int nThreads);
 
+        /// <summary>Finds the supplied nodes that have support assignments in the active model.</summary>
+        /// <param name="allNodes">Set of node objects from the active model, keyed by positive analytical node number.</param>
+        /// <returns>A new set containing the supplied objects whose IDs occur in the native supported-node inventory. The input comparer is retained.</returns>
+        /// <remarks>
+        /// Use this overload when you already have the node objects and want to retain their identity and metadata.
+        /// OpenSTAAD supplies the supported-node numbers. Coordinates and support types are not requested. Null or
+        /// unmatched entries are skipped. An empty set returns without native calls. The inventory limit is 100,000 nodes.
+        /// Call on the wrapper's COM apartment and reacquire Support after refresh.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="allNodes"/> is null.</exception>
+        /// <exception cref="InvalidOperationException">The binding is invalid or the native support inventory cannot be qualified.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native operation is unavailable.</exception>
+        /// <example><code>
+        /// var nodes = new HashSet&lt;StaadPro.Interop.Entities.Node&gt; { new StaadPro.Interop.Entities.Node(11, 0, 0, 0) };
+        /// foreach (var node in support.GetSupportNodes(nodes))
+        ///     Console.WriteLine(node.Id);
+        /// </code></example>
+        HashSet<Node> GetSupportNodes(HashSet<Node> allNodes);
+
         /// <summary>Reads ordinary nodal and plate mat support definitions matched to the selected entities.</summary>
         /// <param name="forNodes">Nodes from the current model to match against the native supported-node inventory.</param>
         /// <param name="forPlates">Plates from the current model whose positive IDs select plate mat definitions.</param>

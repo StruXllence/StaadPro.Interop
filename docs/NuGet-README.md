@@ -2,7 +2,7 @@
 
 # StaadPro.Interop
 
-[![Build and Test](https://github.com/StruXllence/StaadPro.Interop/actions/workflows/build-and-test.yml/badge.svg?branch=main)](https://github.com/StruXllence/StaadPro.Interop/actions/workflows/build-and-test.yml?query=branch%3Amain) [![NuGet latest preview](https://img.shields.io/nuget/vpre/StaadPro.Interop?style=flat-square&label=nuget&color=F78C1E)](https://www.nuget.org/packages/StaadPro.Interop) [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-007EC6?style=flat-square)](https://github.com/StruXllence/StaadPro.Interop/blob/main/LICENSE) [![.NET Framework 4.8.1 Windows](https://img.shields.io/badge/.NET%20Framework-4.8.1%20Windows-512BD4?style=flat-square&logo=dotnet&logoColor=white)](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md) [![NuGet downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fazuresearch-usnc.nuget.org%2Fquery%3Fq%3Dpackageid%253AStaadPro.Interop%26prerelease%3Dtrue%26semVerLevel%3D2.0.0%26take%3D1&query=%24.data%5B0%5D.totalDownloads&style=flat-square&label=downloads&color=007EC6)](https://www.nuget.org/packages/StaadPro.Interop)
+[![Build and Test](https://github.com/StruXllence/StaadPro.Interop/actions/workflows/build-and-test.yml/badge.svg?branch=main)](https://github.com/StruXllence/StaadPro.Interop/actions/workflows/build-and-test.yml?query=branch%3Amain) [![NuGet latest preview](https://img.shields.io/nuget/vpre/StaadPro.Interop?style=flat-square&label=nuget&color=F78C1E)](https://www.nuget.org/packages/StaadPro.Interop) [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-007EC6?style=flat-square)](https://github.com/StruXllence/StaadPro.Interop/blob/main/LICENSE) [![.NET Framework 4.8.1 Windows](https://img.shields.io/badge/.NET%20Framework-4.8.1%20Windows-512BD4?style=flat-square&logo=dotnet&logoColor=white)](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md)
 
 **Automate Bentley STAAD.Pro from C#.** Read or update analytical geometry, work with loads and supports, and retrieve analysis results through typed OpenSTAAD APIs with XML IntelliSense.
 
@@ -30,7 +30,7 @@ For a pinned SDK-style project reference, use a [published version](https://www.
   <TargetFramework>net481</TargetFramework>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261211.2" />
+  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261212" />
 </ItemGroup>
 ```
 Enable prerelease packages when searching in Visual Studio. The [installation guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md) covers runtime requirements, public and local feeds, and consumer setup.
@@ -62,9 +62,9 @@ internal static class Program
 ```
 Call OpenSTAAD on the application's established STA thread. For a specific model path or a different acquisition mode, see [connection and lifecycle guidance](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md#acquire-a-specific-model).
 
-## Version 1.0.0-preview.20261211.2
+## Version 1.0.0-preview.20261212
 
-`GetSupport(nId, allSupports)` returns the first supplied object matching a node's ordinary support definition. `AssignNewLinearSupport` creates and assigns a six-degree linear support to an unsupported node and verifies its definition reference. [Support examples](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#match-a-support-catalog-and-assign-a-new-support).
+`GetSupportNodes(allNodes)` finds the supplied nodes with support assignments while retaining their object identity. `AddDisplacementToEnforcedSupport` adds a signed global translation to an enforced support in an existing primary case. [Support inventory](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#match-supplied-nodes-to-support-assignments) and [Prescribed displacement](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Load.md#prescribe-an-enforced-support-displacement).
 
 ## Geometry and connectivity
 
@@ -127,7 +127,7 @@ See the [root guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/d
 
 ## IntelliSense and included documentation
 
-Expanded XML IntelliSense is included for **143 Geometry overloads, 171 Load overloads, 249 common Property overloads plus five optional catalog queries, 136 Output overloads, 51 Support operations, seventeen Commands methods, ten Design methods, twenty-nine Table methods, twenty-one View methods, 53 common Root operations and three optional Root operation interfaces**, on both interfaces and concrete adapters. Keep `StaadPro.Interop.xml` beside the library when distributing assemblies outside normal NuGet restore.
+Expanded XML IntelliSense is included for **143 Geometry overloads, 172 Load overloads, 249 common Property overloads plus five optional catalog queries, 136 Output overloads, 52 Support operations, seventeen Commands methods, ten Design methods, twenty-nine Table methods, twenty-one View methods, 53 common Root operations and three optional Root operation interfaces**, on both interfaces and concrete adapters. Keep `StaadPro.Interop.xml` beside the library when distributing assemblies outside normal NuGet restore.
 
 The archive includes Property, Geometry, Load, Output and Root guides, installation and publishing instructions, and the release history.
 

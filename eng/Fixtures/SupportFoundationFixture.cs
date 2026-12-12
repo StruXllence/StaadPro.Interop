@@ -9,9 +9,50 @@ namespace PackageVerification
     {
         public sealed class Root
         {
-            public object Support {get;set;}public object Geometry {get;set;}public object Load=>null;public int Major=26;
+            public object Support {get;set;}public object Geometry {get;set;}public object Load {get;set;}public int Major=26;
             public object GetApplicationVersion(ref object major,ref object update,ref object revision,ref object build){major=Major;update=0;revision=0;build=340;return Major+".0.0.340";}
         }
+        public sealed class EnforcedDisplacementLoad
+        {
+            public readonly List<string> Calls = new List<string>();
+            public int[] PrimaryIds { get; set; } = new[] { 17 };
+            public object ActivationResult { get; set; } = true;
+            public object AddResult { get; set; } = 0;
+            public int? ActiveOverride { get; set; }
+            public bool SwitchAfterWrite { get; set; }
+            public int ActiveCase { get; private set; }
+            public int[] Nodes { get; private set; }
+            public int Direction { get; private set; }
+            public double Displacement { get; private set; }
+
+            public int GetPrimaryLoadCaseCount() => PrimaryIds.Length;
+            public bool GetPrimaryLoadCaseNumbers(ref object ids)
+            {
+                ids = (int[])PrimaryIds.Clone();
+                return true;
+            }
+
+            public object SetLoadActive(int id)
+            {
+                Calls.Add(nameof(SetLoadActive));
+                ActiveCase = ActiveOverride ?? id;
+                return ActivationResult;
+            }
+
+            public int GetActiveLoad() => ActiveCase;
+
+            public object AddSupportDisplacement(int[] nodes, int direction, double displacement)
+            {
+                Calls.Add(nameof(AddSupportDisplacement));
+                Nodes = (int[])nodes.Clone();
+                Direction = direction;
+                Displacement = displacement;
+                if (SwitchAfterWrite)
+                    ActiveCase++;
+                return AddResult;
+            }
+        }
+
         public sealed class NodeGeometry
         {
             public readonly List<int> Calls = new List<int>();

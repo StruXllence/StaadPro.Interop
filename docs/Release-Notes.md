@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261212 - 12 December 2026
+
+`GetSupportNodes(allNodes)` finds the supplied nodes with support assignments while retaining their object identity. `AddDisplacementToEnforcedSupport` adds a signed global translation to an enforced support in an existing primary case. [Support inventory](Support-Foundations.md#match-supplied-nodes-to-support-assignments) and [Prescribed displacement](Load.md#prescribe-an-enforced-support-displacement).
+
 ## 1.0.0-preview.20261211.2 - 11 December 2026
 
 `GetSupport(nId, allSupports)` returns the first supplied object matching a node's ordinary support definition. `AssignNewLinearSupport` creates and assigns a six-degree linear support to an unsupported node and verifies its definition reference. [Support examples](Support-Foundations.md#match-a-support-catalog-and-assign-a-new-support).
