@@ -525,9 +525,27 @@ Call `wrapper.Support.GetSupportNodes(allNodes)` with a `HashSet<Node>` from the
 
 Use `wrapper.Support.GetSupportNodes(wrapper.Geometry)` when you need node objects with current coordinates. The adapter reads the supported-node inventory and queries coordinates only for its distinct IDs. The supplied Geometry adapter must belong to the same wrapper and refer to its current binding. A verified empty inventory returns an empty set.
 
+## Read support types for several nodes
+
+Call `GetSupportTypesOfNodes` with positive analytical node IDs from the active model. It reads each distinct ID once in ascending order and returns a dictionary keyed by node ID. Native type code zero maps to `SupportType.NoSupport`.
+
+```csharp
+var supportTypes = wrapper.Support.GetSupportTypesOfNodes(new[] { 11, 12, 11 });
+foreach (var pair in supportTypes)
+    Console.WriteLine($"{pair.Key}: {pair.Value}");
+```
+
+The adapter validates up to 100,000 supplied IDs before making native calls. An empty sequence returns an empty dictionary. A failed or unrecognized type ends the query. Use `GetSupportType(nodeId)` to inspect the raw type code for one node.
+
 ## Assign one-way spring behavior
 
 Call `wrapper.Support.SetOneWaySpring2026(11, GlobalAxis.X, compressionOnly: true)` for compression-only behavior of the existing global X spring on node 11. Pass `false` for tension-only behavior. The API checks for a positive spring stiffness on an ordinary FIXED BUT support and sends one axis flag to a compatible OpenSTAAD binding. It uses the current stiffness at zero clearance.
+
+When the behavior is already known as an enum value, use the typed overload. Import `StaadPro.Interop.Models.Support` for `OneWaySpringBehavior`.
+
+```csharp
+wrapper.Support.SetOneWaySpring2026(11, GlobalAxis.X, OneWaySpringBehavior.CompressionOnly);
+```
 
 This call requires STAAD.Pro 2026.0.1 or later with the native setter available. Save and analyze separately. Check that the active model is suitable for one-way springs, including its interaction with multilinear springs. [Bentley one-way spring guidance](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2026.0.0/Help/en/topics/Modeling_Mode/t-stpst_Assign_Tension-Only_Compression-Only_Spring_Supports.html).
 

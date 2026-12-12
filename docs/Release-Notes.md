@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261212.2 - 12 December 2026
+
+`GetSupportTypesOfNodes` reads the support type for each distinct node ID, including nodes without support. The `SetOneWaySpring2026` overload accepts `OneWaySpringBehavior` for an existing translational spring. [Batch support types](Support-Foundations.md#read-support-types-for-several-nodes) and [One-way spring assignment](Support-Foundations.md#assign-one-way-spring-behavior).
+
 ## 1.0.0-preview.20261212.1 - 12 December 2026
 
 `GetSupportNodes(geometry)` reads the current coordinates of nodes with support assignments through the supplied Geometry adapter. `SetOneWaySpring2026` sets compression-only or tension-only behavior for an existing translational spring through a compatible OpenSTAAD binding. [Geometry lookup](Support-Foundations.md#read-supported-nodes-through-geometry) and [One-way spring assignment](Support-Foundations.md#assign-one-way-spring-behavior).

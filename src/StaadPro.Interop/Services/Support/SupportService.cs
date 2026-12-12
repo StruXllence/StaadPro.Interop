@@ -73,6 +73,29 @@ namespace StaadPro.Interop.Services.Support
                 if(code<0)throw new InvalidOperationException(op+" returned an undocumented negative type.");
                 return Q(op,new SupportTypeObservation(nodeId,code,code<=13?(SupportType?)code:null),raw:raw,node:nodeId);});
         }
+        internal Dictionary<int, SupportType> GetSupportTypesOfNodes(IEnumerable<int> nodeIds)
+        {
+            int[] ids = Nodes(nodeIds, 100000);
+            return Run(_ =>
+            {
+                IOSSupport current = wrapper.Support;
+                var result = new Dictionary<int, SupportType>();
+                foreach (int id in ids.Distinct().OrderBy(id => id))
+                {
+                    var observed = GetSupportType(id);
+                    CheckCurrentSupportBinding(current);
+                    if (!observed.IsSuccessful)
+                        throw new InvalidOperationException($"OpenSTAAD could not determine the support type for node {id}.");
+
+                    var type = observed.Data;
+                    if (!type.KnownType.HasValue)
+                        throw new InvalidOperationException($"OpenSTAAD reported unrecognized support type {type.NativeTypeCode} for node {id}.");
+                    result.Add(id, type.KnownType.Value);
+                }
+                return result;
+            });
+        }
+
         internal SupportQueryResult<SupportInformation> GetSupportInformation(int nodeId)
         {
             Positive(nodeId,nameof(nodeId));return Run(p=>{const string op="GetSupportInformation";object states=IdBuffer(6),springs=Buffer(6);
@@ -535,11 +558,13 @@ namespace StaadPro.Interop.Services.Support
             return match;
         }
 
-        internal void SetOneWaySpring2026(int node, GlobalAxis axis, bool compressionOnly)
+        internal void SetOneWaySpring2026(int node, GlobalAxis axis, OneWaySpringBehavior behavior)
         {
             Positive(node, nameof(node));
             if (axis is not (GlobalAxis.X or GlobalAxis.Y or GlobalAxis.Z))
                 throw new ArgumentOutOfRangeException(nameof(axis));
+            if (behavior is not (OneWaySpringBehavior.CompressionOnly or OneWaySpringBehavior.TensionOnly))
+                throw new ArgumentOutOfRangeException(nameof(behavior));
 
             Run(receiver =>
             {
@@ -564,11 +589,10 @@ namespace StaadPro.Interop.Services.Support
 
                 var flags = new int[3];
                 flags[(int)axis] = 1;
-                OneWaySpringBehavior mode = compressionOnly ? OneWaySpringBehavior.CompressionOnly : OneWaySpringBehavior.TensionOnly;
                 object result;
                 try
                 {
-                    result = receiver.SetSupportSpringBehavior((int)mode, new[] { node }, flags);
+                    result = receiver.SetSupportSpringBehavior((int)behavior, new[] { node }, flags);
                 }
                 catch (Exception error) when (error is RuntimeBinderException ||
                     error is COMException comError && BoundStaadModelServices.IsMissingMember(comError))

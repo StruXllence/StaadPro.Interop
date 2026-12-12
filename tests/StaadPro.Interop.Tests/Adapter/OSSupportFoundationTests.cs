@@ -39,6 +39,109 @@ namespace StaadPro.Interop.Tests.Adapter
         private static void Return(SupportFoundationFixture.Native n,string op,params object[] responses)=>n.Returns[op]=new Queue<object>(responses);
         private static void Failed(object r,SupportQueryStatus status){Assert.That(Value(r,"Status"),Is.EqualTo(status));Assert.That(Value(r,"IsSuccessful"),Is.False);Assert.Throws<TargetInvocationException>(()=>Value(r,"Data"));}
 
+        [Test]
+        public void SupportTypeBatchCapturesOnceAndQueriesDistinctIdsInAscendingOrder()
+        {
+            var native = new SupportFoundationFixture.Native();
+            native.NodalTypes[11] = (int)SupportType.NoSupport;
+            native.NodalTypes[12] = (int)SupportType.Pinned;
+            native.NodalTypes[13] = (int)SupportType.GeneratedFixedBut;
+            using (var wrapper = Wrap(native))
+            {
+                int enumerations = 0;
+                IEnumerable<int> Ids()
+                {
+                    enumerations++;
+                    yield return 13;
+                    yield return 11;
+                    yield return 13;
+                    yield return 12;
+                }
+
+                var result = wrapper.Support.GetSupportTypesOfNodes(Ids());
+
+                Assert.That(enumerations, Is.EqualTo(1));
+                Assert.That(result.Count, Is.EqualTo(3));
+                Assert.That(result[11], Is.EqualTo(SupportType.NoSupport));
+                Assert.That(result[12], Is.EqualTo(SupportType.Pinned));
+                Assert.That(result[13], Is.EqualTo(SupportType.GeneratedFixedBut));
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportType", "GetSupportType", "GetSupportType" }));
+                Assert.That(native.Arguments.Select(args => args[0]), Is.EqualTo(new[] { 11, 12, 13 }));
+            }
+        }
+
+        [Test]
+        public void SupportTypeBatchValidatesAllInputBeforeMakingAnyNativeRequests()
+        {
+            var native = new SupportFoundationFixture.Native();
+            using (var wrapper = Wrap(native))
+            {
+                var support = wrapper.Support;
+                Assert.That(support.GetSupportTypesOfNodes(Array.Empty<int>()), Is.Empty);
+                Assert.Throws<ArgumentNullException>(() => support.GetSupportTypesOfNodes(null));
+                Assert.Throws<ArgumentOutOfRangeException>(() => support.GetSupportTypesOfNodes(new[] { 11, 0, 12 }));
+                Assert.Throws<ArgumentException>(() => support.GetSupportTypesOfNodes(Enumerable.Repeat(11, 100001)));
+                Assert.That(native.Calls, Is.Empty);
+            }
+        }
+
+        [TestCase(-1)]
+        [TestCase(14)]
+        public void SupportTypeBatchStopsAtNativeFailureOrAnUnrecognizedCode(int code)
+        {
+            var native = new SupportFoundationFixture.Native();
+            native.NodalTypes[12] = code;
+            using (var wrapper = Wrap(native))
+            {
+                var error = Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetSupportTypesOfNodes(new[] { 13, 12, 11 }));
+                Assert.That(error.Message, Does.Contain("node 12"));
+                Assert.That(native.Arguments.Select(args => args[0]), Is.EqualTo(new[] { 11, 12 }));
+            }
+        }
+
+        [Test]
+        public void SupportTypeBatchRejectsRefreshEvenWhenTheRawSupportObjectIsTheSame()
+        {
+            var native = new SupportFoundationFixture.Native();
+            var root = new SupportFoundationFixture.Root { Support = native };
+            using (var wrapper = new OpenStaadWrapper(root))
+            {
+                native.OnCall = _ =>
+                {
+                    native.OnCall = null;
+                    wrapper.RefreshComObjects();
+                };
+
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetSupportTypesOfNodes(new[] { 11, 12 }));
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportType" }));
+            }
+        }
+
+        [TestCase(OneWaySpringBehavior.CompressionOnly, 0)]
+        [TestCase(OneWaySpringBehavior.TensionOnly, 1)]
+        public void TypedOneWaySpringDispatchesTheSpecifiedBehavior(OneWaySpringBehavior behavior, int mode)
+        {
+            var native = new SupportFoundationFixture.OneWaySpringNative();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native, Revision = 1 }))
+                wrapper.Support.SetOneWaySpring2026(11, GlobalAxis.Y, behavior);
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportInformation", "SetSupportSpringBehavior" }));
+            Assert.That(native.Arguments.Last(), Is.EqualTo(new object[] { mode, new[] { 11 }, new[] { 0, 1, 0 } }));
+        }
+
+        [Test]
+        public void TypedOneWaySpringRejectsUndefinedBehaviorBeforeNativeAccess()
+        {
+            var native = new SupportFoundationFixture.OneWaySpringNative();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native, Revision = 1 }))
+            {
+                var error = Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    wrapper.Support.SetOneWaySpring2026(11, GlobalAxis.X, (OneWaySpringBehavior)2));
+                Assert.That(error.ParamName, Is.EqualTo("behavior"));
+                Assert.That(native.Calls, Is.Empty);
+            }
+        }
+
         [TestCase(GlobalAxis.X, true, 0)]
         [TestCase(GlobalAxis.Y, false, 1)]
         [TestCase(GlobalAxis.Z, true, 0)]
@@ -217,7 +320,7 @@ namespace StaadPro.Interop.Tests.Adapter
                 foreach(var p in type.GetProperties(BindingFlags.Public|BindingFlags.Instance|BindingFlags.DeclaredOnly))Assert.That(xml["P:"+type.FullName+"."+p.Name].Element("summary")?.Value,Is.Not.Null.And.Not.Empty);
                 if(type.IsEnum)foreach(string n in Enum.GetNames(type))Assert.That(xml["F:"+type.FullName+"."+n].Element("summary")?.Value,Is.Not.Null.And.Not.Empty);
             }
-            Assert.That(typeof(IOSSupport).GetMethods().Count(m=>!m.IsSpecialName),Is.EqualTo(54));
+            Assert.That(typeof(IOSSupport).GetMethods().Count(m=>!m.IsSpecialName),Is.EqualTo(56));
         }
         [Test]
         public void CountsRejectFlagsAndMalformedNumericCoercionWhileZeroIsData()

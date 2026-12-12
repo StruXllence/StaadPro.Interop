@@ -379,7 +379,7 @@ try {
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 54) { throw "Expected 54 Support contracts for $owner." }
+        if ($entries.Count -ne 56) { throw "Expected 56 Support contracts for $owner." }
         $fluentAssignments = @{
             'AssignSupportToNode(StaadPro.Interop.Interfaces.ISupport,StaadPro.Interop.Entities.Node)' = 'supportInstance,node'
             'AssignSupportToNodes(StaadPro.Interop.Interfaces.ISupport,System.Collections.Generic.IEnumerable{System.Int32})' = 'supportInstance,nodeIds'
@@ -396,6 +396,8 @@ try {
             'GetSupportNodes(System.Collections.Generic.HashSet{StaadPro.Interop.Entities.Node})' = 'allNodes'
             'GetSupportNodes(StaadPro.Interop.Adapters.Interfaces.IOSGeometry)' = 'geometry'
             'SetOneWaySpring2026(System.Int32,StaadPro.Interop.Enums.GlobalAxis,System.Boolean)' = 'node,axis,compressionOnly'
+            'SetOneWaySpring2026(System.Int32,StaadPro.Interop.Enums.GlobalAxis,StaadPro.Interop.Models.Support.OneWaySpringBehavior)' = 'node,axis,behavior'
+            'GetSupportTypesOfNodes(System.Collections.Generic.IEnumerable{System.Int32})' = 'nodeIds'
             'GetAllSupports(System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Node},System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate},System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate})' = 'forNodes,forPlates,allPlates'
             'GetDistinctSupports' = ''
             'GetSupport(System.Int32)' = 'nodeId'
@@ -436,7 +438,7 @@ try {
             $supportSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.' + $supportFixture + '.Root { Support = new PackageVerification.' + $supportFixture + '.' + $nativeType + $nativeSetup + $geometry + $versionSetup + ' })) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($supportSnippets.Count -ne 108) { throw 'Expected 108 Support adapter XML examples.' }
+    if ($supportSnippets.Count -ne 112) { throw 'Expected 112 Support adapter XML examples.' }
     $slotStopId = 'M:StaadPro.Interop.Models.Support.SlotSupport.GetContactStop(StaadPro.Interop.Models.Support.SlotContactState)'
     $slotStop = $xml.SelectSingleNode("//member[@name='$slotStopId']")
     foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {

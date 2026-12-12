@@ -615,6 +615,28 @@ namespace StaadPro.Interop.Adapters.Models
         public SupportQueryResult<SupportTypeObservation> GetSupportType(int nodeId) =>
             service.GetSupportType(nodeId);
 
+        /// <summary>Reads the native support type for each distinct analytical node ID in a supplied sequence.</summary>
+        /// <param name="nodeIds">A sequence of up to 100,000 positive analytical node IDs. Repeated IDs are queried once.</param>
+        /// <returns>A new dictionary keyed by node ID. A node with native type code zero maps to <see cref="SupportType.NoSupport"/>. An empty sequence returns an empty dictionary.</returns>
+        /// <remarks>
+        /// Use this method when you need support types for several known nodes without reading their coordinates
+        /// or restraint values. The adapter captures the input once and requests types in ascending node-ID order
+        /// on the wrapper's COM apartment. Use <see cref="IOSSupport.GetSupportType(int)"/> to inspect a raw type code
+        /// for an individual node. Reacquire Support after refresh. The result consists of consecutive native observations.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="nodeIds"/> is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A supplied ID is nonpositive.</exception>
+        /// <exception cref="ArgumentException">The sequence exceeds the supported size.</exception>
+        /// <exception cref="InvalidOperationException">The Support binding is invalid, or a native call failed or returned an unrecognized support type.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A required native operation failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native query is unavailable.</exception>
+        /// <example><code>
+        /// foreach (var pair in support.GetSupportTypesOfNodes(new[] { 11, 12, 11 }))
+        ///     Console.WriteLine($"{pair.Key}: {pair.Value}");
+        /// </code></example>
+        public Dictionary<int, SupportType> GetSupportTypesOfNodes(IEnumerable<int> nodeIds) =>
+            service.GetSupportTypesOfNodes(nodeIds);
+
         /// <summary>Reads six native support DOF states and spring constants at one node.</summary>
         /// <param name="nodeId">Positive native analytical node ID. It is not a support-definition ID or list index.</param>
         /// <returns>A qualified status/data result with owned payload and requested identity. Inspect IsSuccessful before Data; unsuccessful access throws. Counts, native type codes and Boolean flags are decoded independently.</returns>
@@ -695,7 +717,30 @@ namespace StaadPro.Interop.Adapters.Models
         /// support.SetOneWaySpring2026(node: 11, axis: StaadPro.Interop.Enums.GlobalAxis.X, compressionOnly: true);
         /// </code></example>
         public void SetOneWaySpring2026(int node, GlobalAxis axis, bool compressionOnly) =>
-            service.SetOneWaySpring2026(node, axis, compressionOnly);
+            SetOneWaySpring2026(node, axis, compressionOnly ? OneWaySpringBehavior.CompressionOnly : OneWaySpringBehavior.TensionOnly);
+
+        /// <summary>Sets the specified one-way behavior of an existing translational support spring.</summary>
+        /// <param name="node">Positive analytical node number with an ordinary FIXED BUT support.</param>
+        /// <param name="axis">Global X, Y or Z translation with an existing positive spring stiffness.</param>
+        /// <param name="behavior">The <see cref="OneWaySpringBehavior.CompressionOnly"/> or <see cref="OneWaySpringBehavior.TensionOnly"/> behavior to apply.</param>
+        /// <remarks>
+        /// Use this overload when the requested one-way action is already represented by the behavior enum.
+        /// Requires STAAD.Pro 2026.0.1 or later with the native spring behavior setter available. Validates the
+        /// selected spring and sends the node and one global-axis flag. Uses the current stiffness at zero clearance.
+        /// Native acknowledgement confirms command acceptance. Call on the wrapper's COM apartment, reacquire
+        /// Support after refresh, and inspect the model before retrying a failed dispatch. Save and analyze separately.
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The node is nonpositive, or the axis or behavior is undefined.</exception>
+        /// <exception cref="NotSupportedException">The STAAD.Pro version is older or unknown, or the Support binding lacks the setter.</exception>
+        /// <exception cref="InvalidOperationException">The binding or selected spring is invalid, or the native response did not confirm acceptance.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A required native operation failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required support query is unavailable.</exception>
+        /// <example><code>
+        /// support.SetOneWaySpring2026(node: 11, axis: StaadPro.Interop.Enums.GlobalAxis.X,
+        ///     behavior: StaadPro.Interop.Models.Support.OneWaySpringBehavior.CompressionOnly);
+        /// </code></example>
+        public void SetOneWaySpring2026(int node, GlobalAxis axis, OneWaySpringBehavior behavior) =>
+            service.SetOneWaySpring2026(node, axis, behavior);
 
         /// <summary>Creates an ordinary linear support and assigns it to one unsupported analytical node.</summary>
         /// <param name="definition">The existing target node and six global restraints in FX, FY, FZ, MX, MY and MZ order. Supply stiffnesses in the units expected by the model, using force per length for translations and moment per rotation for rotations.</param>
