@@ -61,9 +61,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261212.3
+## Latest preview — 1.0.0-preview.20261212.4
 
-`PopulateElasticMatSupport` refreshes an existing elastic mat object with verified definition data and node assignments. `StaadInput.FormatSupportDisplacement` formats a signed global translation for a STAAD input load case. [Elastic mat refresh](docs/Support-Foundations.md#refresh-an-existing-elastic-mat) and [Support displacement text](docs/Support-Foundations.md#format-a-support-displacement-entry).
+`PopulatePlateMatSupport` refreshes a plate mat with all three reported moduli and its assigned plates. `StaadInput.FormatMultilinearSpringPoint` formats one displacement and stiffness pair for a STAAD spring curve. [Plate mat refresh](docs/Support-Foundations.md#refresh-an-existing-plate-mat) and [Multilinear spring points](docs/Support-Foundations.md#format-a-multilinear-spring-point).
 
 ## Detached geometry diagnostics
 

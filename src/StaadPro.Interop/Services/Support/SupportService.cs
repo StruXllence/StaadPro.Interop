@@ -380,6 +380,16 @@ namespace StaadPro.Interop.Services.Support
             return ResolvePlateMatAssignments(snapshot, id => ResolveVerifiedPlate(id, getPlateById, current));
         }
 
+        internal PlateMatSupport PopulatePlateMatSupport(PlateMatSupport pmSupport, Func<int, Plate> getPlateById)
+        {
+            if (pmSupport == null)
+                throw new ArgumentNullException(nameof(pmSupport));
+
+            PlateMatSupportSnapshot observation = GetPlateMatSupport(pmSupport.Id, getPlateById);
+            pmSupport.SetSnapshot(observation);
+            return pmSupport;
+        }
+
         internal HashSet<ISupport> GetPlateMatSupports(Func<int, Plate> getPlateById)
         {
             if (getPlateById == null)

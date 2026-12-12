@@ -15,6 +15,78 @@ namespace StaadPro.Interop.Tests.Adapter
     public sealed class PlateMatHydrationTests
     {
         [Test]
+        public void PopulatePlateMatKeepsItsIdentityAndRefreshesAllModuliAndAssignments()
+        {
+            var native = new SupportFoundationFixture.Native();
+            var target = new PlateMatSupport(17);
+            var resolved = new Plate { Id = 11 };
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                Assert.That(target.Snapshot, Is.Null);
+                Assert.That(target.AssignedPlateIds, Is.Empty);
+                var result = wrapper.Support.PopulatePlateMatSupport(target, id => id == resolved.Id ? resolved : null);
+
+                Assert.That(result, Is.SameAs(target));
+                Assert.That(result.Direction, Is.EqualTo(FoundationSupportDirection.AllDirections));
+                Assert.That(new[] { result.SubgradeModulus, result.SubgradeModulus2, result.SubgradeModulus3 },
+                    Is.EqualTo(new[] { 125d, 250d, 375d }));
+                Assert.That(result.PrintInfluence, Is.True);
+                Assert.That(result.SpringType, Is.EqualTo(FoundationSpringType.MultiLinear));
+                Assert.That(result.AssignedPlateIds, Is.EqualTo(new[] { 11, 12 }));
+                Assert.That(result.AssignedPlates.Single(), Is.SameAs(resolved));
+
+                var prior = result.Snapshot;
+                native.Values["plateSubgrade3"] = 400d;
+                native.Values["plateAssignmentCount"] = 0;
+                wrapper.Support.PopulatePlateMatSupport(target, _ => throw new AssertionException("Empty assignments must skip the resolver."));
+                Assert.That(target.SubgradeModulus3, Is.EqualTo(400d));
+                Assert.That(target.AssignedPlateIds, Is.Empty);
+                Assert.That(target.AssignedPlates, Is.Empty);
+                Assert.That(prior.AssignedPlates.Single(), Is.SameAs(resolved));
+                Assert.That(prior.SubgradeModulus3, Is.EqualTo(375d));
+            }
+        }
+
+        [Test]
+        public void PopulatePlateMatPreservesTheLastSnapshotOnFailedReadsOrResolution()
+        {
+            var native = new SupportFoundationFixture.Native();
+            var target = new PlateMatSupport(17);
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                var support = wrapper.Support;
+                support.PopulatePlateMatSupport(target, id => new Plate { Id = id });
+                var prior = target.Snapshot;
+                native.Values["plateSubgrade3"] = 400d;
+
+                var error = new ApplicationException("Resolver failed.");
+                Assert.That(Assert.Throws<ApplicationException>(() =>
+                    support.PopulatePlateMatSupport(target, id => id == 11 ? new Plate { Id = id } : throw error)), Is.SameAs(error));
+                Assert.That(target.Snapshot, Is.SameAs(prior));
+                Assert.Throws<InvalidOperationException>(() => support.PopulatePlateMatSupport(target, id => new Plate { Id = id + 1 }));
+                Assert.That(target.Snapshot, Is.SameAs(prior));
+
+                native.Returns["GetPlateMatAssignmentList"] = new Queue<object>(new object[] { false });
+                Assert.Throws<InvalidOperationException>(() => support.PopulatePlateMatSupport(target,
+                    _ => throw new AssertionException("An invalid native read must skip the resolver.")));
+                Assert.That(target.Snapshot, Is.SameAs(prior));
+            }
+        }
+
+        [Test]
+        public void PopulatePlateMatChecksArgumentsBeforeNativeAccess()
+        {
+            var native = new SupportFoundationFixture.Native();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                Assert.Throws<ArgumentOutOfRangeException>(() => new PlateMatSupport(0));
+                Assert.Throws<ArgumentNullException>(() => wrapper.Support.PopulatePlateMatSupport(null, _ => null));
+                Assert.Throws<ArgumentNullException>(() => wrapper.Support.PopulatePlateMatSupport(new PlateMatSupport(17), null));
+                Assert.That(native.Calls, Is.Empty);
+            }
+        }
+
+        [Test]
         public void ResolvesSparseDefinitionsAndPreservesAllReportedValuesAndAssignmentIds()
         {
             var native = new SupportFoundationFixture.Native();

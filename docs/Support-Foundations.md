@@ -537,6 +537,10 @@ foreach (var pair in supportTypes)
 
 The adapter validates up to 100,000 supplied IDs before making native calls. An empty sequence returns an empty dictionary. A failed or unrecognized type ends the query. Use `GetSupportType(nodeId)` to inspect the raw type code for one node.
 
+## Format a multilinear spring point
+
+`StaadInput.FormatMultilinearSpringPoint(-0.125, 2500)` returns `-0.125 2500`. Include the pair in the `SPRINGS` entry of a `MULTILINEAR SPRINGS` block. Use the active model units and supply at least two pairs ordered from smallest to largest displacement. Import `StaadPro.Interop.Models.Support`. [Bentley multilinear spring syntax](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v20/en/STD_MULTILINEAR_SPRINGS.html).
+
 ## Format a support displacement entry
 
 `StaadInput.FormatSupportDisplacement(17, GlobalAxis.Y, -0.125)` returns `17 FY -0.125`. Place the fragment under the `SUPPORT DISPL` header in the intended primary load case. Use the active input length unit and a supported direction. Import `StaadPro.Interop.Enums` and `StaadPro.Interop.Models.Support`. [STAAD support joint displacement syntax](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.0/Help/en/topics/Commands_TechRef/r-stpst_Support_Joint_Displacement_Specification.html).
@@ -593,6 +597,19 @@ The adapter qualifies the definitions and assignment lists before invoking the r
 ## Read nodal supports for a selection
 
 Use `wrapper.Support.GetNodalSupports(forNodes)` to match supplied node objects to the active model's ordinary nodal support definitions. Each returned `NodalSupportSnapshot` retains the supplied objects and the observed degrees and stiffnesses. Repeated positive IDs use the first supplied node. Null and unnumbered entries are skipped. Use `GetAllNodalSupports(IOSGeometry)` to query the full model.
+
+## Refresh an existing plate mat
+
+Create a `PlateMatSupport` from the native definition ID. Then call `PopulatePlateMatSupport` with a plate lookup from the same model. The call verifies the native definition and assignment IDs before invoking the lookup. A successful refresh updates the stored snapshot while preserving the object you passed in.
+
+```csharp
+var plateMat = new PlateMatSupport(17);
+wrapper.Support.PopulatePlateMatSupport(plateMat, getPlateById);
+var snapshot = plateMat.Snapshot;
+Console.WriteLine(snapshot.SubgradeModulus2);
+```
+
+Import `StaadPro.Interop.Entities` for the target class. Capture `Snapshot` to read the three moduli and their assignments from one observation. If the lookup returns null, the snapshot keeps the assigned ID. A native or resolver failure preserves the previous snapshot.
 
 ## Read a single plate mat and convert an observed support
 

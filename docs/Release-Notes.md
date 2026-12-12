@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261212.4 - 12 December 2026
+
+`PopulatePlateMatSupport` refreshes a plate mat with all three reported moduli and its assigned plates. `StaadInput.FormatMultilinearSpringPoint` formats one displacement and stiffness pair for a STAAD spring curve. [Plate mat refresh](Support-Foundations.md#refresh-an-existing-plate-mat) and [Multilinear spring points](Support-Foundations.md#format-a-multilinear-spring-point).
+
 ## 1.0.0-preview.20261212.3 - 12 December 2026
 
 `PopulateElasticMatSupport` refreshes an existing elastic mat object with verified definition data and node assignments. `StaadInput.FormatSupportDisplacement` formats a signed global translation for a STAAD input load case. [Elastic mat refresh](Support-Foundations.md#refresh-an-existing-elastic-mat) and [Support displacement text](Support-Foundations.md#format-a-support-displacement-entry).

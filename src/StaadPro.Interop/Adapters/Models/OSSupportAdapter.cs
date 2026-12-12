@@ -428,6 +428,31 @@ namespace StaadPro.Interop.Adapters.Models
         public PlateMatSupportSnapshot GetPlateMatSupport(int supportId, Func<int, Plate> getPlateById) =>
             service.GetPlateMatSupport(supportId, getPlateById);
 
+        /// <summary>Refreshes an existing plate mat object with the verified native definition and plate assignments.</summary>
+        /// <param name="pmSupport">The object to refresh. Use a positive plate mat definition ID from the same model.</param>
+        /// <param name="getPlateById">Maps each assigned ID to a plate from the same model. Return null for an unavailable plate.</param>
+        /// <returns>The same <paramref name="pmSupport"/> instance with the new snapshot.</returns>
+        /// <remarks>
+        /// <para>Use this method when an application keeps a plate mat object and needs to refresh its three moduli,
+        /// foundation direction, print flag, spring behavior and assignments. Use <see cref="PlateMatSupport.Snapshot"/> for
+        /// a consistent observation of all values. Moduli retain native units.</para>
+        /// <para>Verifies the native data on the calling COM apartment before invoking the resolver once
+        /// for each assigned ID. Unresolved plate IDs remain in the snapshot. Keep returned plate IDs stable.
+        /// Native and resolver failures preserve the prior snapshot and the resolver's exception propagates.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The plate mat object or resolver is null.</exception>
+        /// <exception cref="InvalidOperationException">The Support binding changed, the native definition or assignment data failed verification, or the resolver returned a different ID.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native request fails. Its original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native query is unavailable.</exception>
+        /// <example><code>
+        /// var target = new StaadPro.Interop.Entities.PlateMatSupport(17);
+        /// var loadedPlate = new StaadPro.Interop.Entities.Plate { Id = 11 };
+        /// var result = support.PopulatePlateMatSupport(target, id => id == loadedPlate.Id ? loadedPlate : null);
+        /// Console.WriteLine(result.SubgradeModulus2);
+        /// </code></example>
+        public PlateMatSupport PopulatePlateMatSupport(PlateMatSupport pmSupport, Func<int, Plate> getPlateById) =>
+            service.PopulatePlateMatSupport(pmSupport, getPlateById);
+
         /// <summary>Reads all plate mat support definitions and resolves their assigned plates with a caller-supplied lookup.</summary>
         /// <param name="getPlateById">Resolves a positive plate ID from the same model. Return null when the object is unavailable.</param>
         /// <returns>A new set with one <see cref="PlateMatSupportSnapshot"/> per native definition. Each snapshot preserves all native assignment IDs and the order of the resolved plate references. An empty inventory yields an empty set.</returns>

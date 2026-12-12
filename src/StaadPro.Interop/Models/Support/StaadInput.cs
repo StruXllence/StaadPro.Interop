@@ -15,6 +15,35 @@ namespace StaadPro.Interop.Models.Support
         private static readonly string[] Degrees = { "FX", "FY", "FZ", "MX", "MY", "MZ" };
         private const int CommandWidth = 78;
 
+        /// <summary>Formats a displacement and spring stiffness pair for a STAAD multilinear spring entry.</summary>
+        /// <param name="displacement">Finite signed displacement. Use the active input units of the target degree of freedom.</param>
+        /// <param name="stiffness">Finite nonnegative spring constant in the input units of the target degree of freedom. Zero specifies zero spring stiffness for the corresponding interval.</param>
+        /// <returns>Two invariant decimal fields separated by one space, ready for a SPRINGS entry in a MULTILINEAR SPRINGS block.</returns>
+        /// <remarks>
+        /// Use the fragment with a supported degree that has an initial spring. STAAD uses at least two
+        /// pairs, ordered by increasing displacement. This method formats one pair from the supplied values.
+        /// Use <see cref="BuildMultilinear"/> to build a complete curve from a sliding support model.
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException">Displacement is nonfinite or stiffness is negative or nonfinite.</exception>
+        /// <exception cref="ArgumentException">The complete pair exceeds the available STAAD command width.</exception>
+        /// <example><code>
+        /// string point = StaadPro.Interop.Models.Support.StaadInput.FormatMultilinearSpringPoint(-0.125, 2500);
+        /// Console.WriteLine(point);
+        /// </code></example>
+        public static string FormatMultilinearSpringPoint(double displacement, double stiffness)
+        {
+            if (double.IsNaN(displacement) || double.IsInfinity(displacement))
+                throw new ArgumentOutOfRangeException(nameof(displacement));
+            if (stiffness < 0 || double.IsNaN(stiffness) || double.IsInfinity(stiffness))
+                throw new ArgumentOutOfRangeException(nameof(stiffness));
+
+            string pair = FormatPair(displacement, stiffness == 0 ? 0 : stiffness);
+            if (pair.Length > CommandWidth - 2)
+                throw new ArgumentException("The pair exceeds the available STAAD command width.");
+
+            return pair;
+        }
+
         /// <summary>Formats one signed global translation for a STAAD SUPPORT DISPL block.</summary>
         /// <param name="node">Positive analytical node number in the input model.</param>
         /// <param name="axis">Global X, Y or Z translation, mapped to FX, FY or FZ.</param>

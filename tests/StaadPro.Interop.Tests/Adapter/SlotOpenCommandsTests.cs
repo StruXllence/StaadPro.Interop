@@ -9,6 +9,24 @@ namespace StaadPro.Interop.Tests.Adapter
     public sealed class SlotOpenCommandsTests
     {
         [Test, SetCulture("de-DE")]
+        public void FormatsMultilinearSpringPointUsingInvariantDecimals()
+        {
+            Assert.That(StaadInput.FormatMultilinearSpringPoint(-0.125, 2500.5), Is.EqualTo("-0.125 2500.5"));
+            Assert.That(StaadInput.FormatMultilinearSpringPoint(1e-7, -0.0), Is.EqualTo("0.0000001 0"));
+        }
+
+        [Test]
+        public void RejectsInvalidMultilinearSpringPointValuesAndOverlongPairs()
+        {
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                StaadInput.FormatMultilinearSpringPoint(double.NaN, 1)).ParamName, Is.EqualTo("displacement"));
+            foreach (double invalid in new[] { -1d, double.NaN, double.PositiveInfinity })
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    StaadInput.FormatMultilinearSpringPoint(0, invalid)).ParamName, Is.EqualTo("stiffness"));
+            Assert.Throws<ArgumentException>(() => StaadInput.FormatMultilinearSpringPoint(double.MaxValue, 1));
+        }
+
+        [Test, SetCulture("de-DE")]
         public void FormatsSignedSupportDisplacementUsingInvariantDecimalNotation()
         {
             Assert.That(StaadInput.FormatSupportDisplacement(17, GlobalAxis.X, 1e-7), Is.EqualTo("17 FX 0.0000001"));
