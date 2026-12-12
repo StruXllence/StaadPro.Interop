@@ -379,7 +379,7 @@ try {
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 52) { throw "Expected 52 Support contracts for $owner." }
+        if ($entries.Count -ne 54) { throw "Expected 54 Support contracts for $owner." }
         $fluentAssignments = @{
             'AssignSupportToNode(StaadPro.Interop.Interfaces.ISupport,StaadPro.Interop.Entities.Node)' = 'supportInstance,node'
             'AssignSupportToNodes(StaadPro.Interop.Interfaces.ISupport,System.Collections.Generic.IEnumerable{System.Int32})' = 'supportInstance,nodeIds'
@@ -394,6 +394,8 @@ try {
             'GetAllSupportNodes(StaadPro.Interop.Adapters.Interfaces.IOSGeometry,System.Int32)' = 'geometry,nThreads'
             'GetSupportedNodes(System.Collections.Generic.HashSet{StaadPro.Interop.Entities.Node},System.Int32)' = 'fromNodes,nThreads'
             'GetSupportNodes(System.Collections.Generic.HashSet{StaadPro.Interop.Entities.Node})' = 'allNodes'
+            'GetSupportNodes(StaadPro.Interop.Adapters.Interfaces.IOSGeometry)' = 'geometry'
+            'SetOneWaySpring2026(System.Int32,StaadPro.Interop.Enums.GlobalAxis,System.Boolean)' = 'node,axis,compressionOnly'
             'GetAllSupports(System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Node},System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate},System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate})' = 'forNodes,forPlates,allPlates'
             'GetDistinctSupports' = ''
             'GetSupport(System.Int32)' = 'nodeId'
@@ -414,6 +416,7 @@ try {
         }
         foreach ($entry in $entries) {
             foreach ($tag in @('summary', 'returns', 'remarks', 'example/code')) {
+                if ($tag -eq 'returns' -and $entry.name -match '\.SetOneWaySpring2026\(') { continue }
                 $node = $entry.SelectSingleNode($tag)
                 if ($null -eq $node -or [string]::IsNullOrWhiteSpace($node.InnerText)) { throw "Incomplete $tag for $($entry.name)" }
             }
@@ -424,14 +427,16 @@ try {
             $example = $entry.SelectSingleNode('example/code').InnerText
             $supportFixture = if ($methodName -in @('CreateElasticMat', 'CreateElasticFooting', 'RemoveElasticMat', 'RemoveElasticMatFromNode', 'RemovePlateMat', 'RemoveElasticFooting', 'RemoveElasticFootingFromNode', 'AssignSupportToEntities')) { 'CommandsSupportFixture' } else { 'SupportFoundationFixture' }
             $geometry = if ($methodName -eq 'AssignNewLinearSupport' -or
-                $entry.name -match '(GetAllElasticMatSupports|GetAllNodalSupports|GetAllPlateMatSupports|GetAllSupportNodes)\(StaadPro\.Interop\.Adapters\.Interfaces\.IOSGeometry[),]') {
+                $entry.name -match '(GetAllElasticMatSupports|GetAllNodalSupports|GetAllPlateMatSupports|GetAllSupportNodes|GetSupportNodes)\(StaadPro\.Interop\.Adapters\.Interfaces\.IOSGeometry[),]') {
                 ', Geometry = new PackageVerification.SupportFoundationFixture.NodeGeometry()'
             } else { '' }
             $nativeSetup = if ($methodName -eq 'AssignNewLinearSupport') { ' { TypeCode = 0, ObserveNewAssignments = true }' } else { '()' }
-            $supportSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.' + $supportFixture + '.Root { Support = new PackageVerification.' + $supportFixture + '.Native' + $nativeSetup + $geometry + ' })) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
+            $nativeType = if ($methodName -eq 'SetOneWaySpring2026') { 'OneWaySpringNative' } else { 'Native' }
+            $versionSetup = if ($methodName -eq 'SetOneWaySpring2026') { ', Revision = 1' } else { '' }
+            $supportSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.' + $supportFixture + '.Root { Support = new PackageVerification.' + $supportFixture + '.' + $nativeType + $nativeSetup + $geometry + $versionSetup + ' })) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($supportSnippets.Count -ne 104) { throw 'Expected 104 Support adapter XML examples.' }
+    if ($supportSnippets.Count -ne 108) { throw 'Expected 108 Support adapter XML examples.' }
     $slotStopId = 'M:StaadPro.Interop.Models.Support.SlotSupport.GetContactStop(StaadPro.Interop.Models.Support.SlotContactState)'
     $slotStop = $xml.SelectSingleNode("//member[@name='$slotStopId']")
     foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {

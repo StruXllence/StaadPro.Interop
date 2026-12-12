@@ -39,6 +39,58 @@ namespace StaadPro.Interop.Tests.Adapter
         private static void Return(SupportFoundationFixture.Native n,string op,params object[] responses)=>n.Returns[op]=new Queue<object>(responses);
         private static void Failed(object r,SupportQueryStatus status){Assert.That(Value(r,"Status"),Is.EqualTo(status));Assert.That(Value(r,"IsSuccessful"),Is.False);Assert.Throws<TargetInvocationException>(()=>Value(r,"Data"));}
 
+        [TestCase(GlobalAxis.X, true, 0)]
+        [TestCase(GlobalAxis.Y, false, 1)]
+        [TestCase(GlobalAxis.Z, true, 0)]
+        public void OneWaySpringDispatchesOneAxisAndTheRequestedMode(GlobalAxis axis, bool compressionOnly, int mode)
+        {
+            var native = new SupportFoundationFixture.OneWaySpringNative();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native, Revision = 1 }))
+                wrapper.Support.SetOneWaySpring2026(11, axis, compressionOnly);
+
+            var flags = new int[3];
+            flags[(int)axis] = 1;
+            Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportInformation", "SetSupportSpringBehavior" }));
+            Assert.That(native.Arguments.Last(), Is.EqualTo(new object[] { mode, new[] { 11 }, flags }));
+        }
+
+        [TestCase(25, 1)]
+        [TestCase(26, 0)]
+        public void RejectsUnsupportedVersionsBeforeSpringDispatch(int major, int revision)
+        {
+            var native = new SupportFoundationFixture.OneWaySpringNative();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native, Major = major, Revision = revision }))
+                Assert.Throws<NotSupportedException>(() => wrapper.Support.SetOneWaySpring2026(11, GlobalAxis.X, true));
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void ReportsAnUnavailableOneWaySpringSetterOnTheExpectedVersion()
+        {
+            var native = new SupportFoundationFixture.Native();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native, Revision = 1 }))
+                Assert.Throws<NotSupportedException>(() => wrapper.Support.SetOneWaySpring2026(11, GlobalAxis.X, true));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportInformation" }));
+        }
+
+        [Test]
+        public void RejectsInvalidDegreesAndFailedOneWaySpringAcknowledgements()
+        {
+            var native = new SupportFoundationFixture.OneWaySpringNative();
+            native.SpringStates[1] = 0;
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native, Revision = 1 }))
+            {
+                var support = wrapper.Support;
+                Assert.Throws<ArgumentOutOfRangeException>(() => support.SetOneWaySpring2026(11, (GlobalAxis)3, true));
+                Assert.Throws<InvalidOperationException>(() => support.SetOneWaySpring2026(11, GlobalAxis.Y, true));
+                native.SpringConstants[2] = 0;
+                Assert.Throws<InvalidOperationException>(() => support.SetOneWaySpring2026(11, GlobalAxis.Z, true));
+                Assert.That(native.Calls, Has.No.Member("SetSupportSpringBehavior"));
+                native.Reply = false;
+                Assert.Throws<InvalidOperationException>(() => support.SetOneWaySpring2026(11, GlobalAxis.X, false));
+            }
+        }
+
         [Test]
         public void LinearSupportAssignmentUsesSixOrderedRestraintsAndReadsTheExactReference()
         {
@@ -165,7 +217,7 @@ namespace StaadPro.Interop.Tests.Adapter
                 foreach(var p in type.GetProperties(BindingFlags.Public|BindingFlags.Instance|BindingFlags.DeclaredOnly))Assert.That(xml["P:"+type.FullName+"."+p.Name].Element("summary")?.Value,Is.Not.Null.And.Not.Empty);
                 if(type.IsEnum)foreach(string n in Enum.GetNames(type))Assert.That(xml["F:"+type.FullName+"."+n].Element("summary")?.Value,Is.Not.Null.And.Not.Empty);
             }
-            Assert.That(typeof(IOSSupport).GetMethods().Count(m=>!m.IsSpecialName),Is.EqualTo(52));
+            Assert.That(typeof(IOSSupport).GetMethods().Count(m=>!m.IsSpecialName),Is.EqualTo(54));
         }
         [Test]
         public void CountsRejectFlagsAndMalformedNumericCoercionWhileZeroIsData()

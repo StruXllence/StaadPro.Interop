@@ -311,13 +311,45 @@ namespace StaadPro.Interop.Tests.Adapter
             var native = new SupportFoundationFixture.Native();
             using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
             {
-                var error = Assert.Throws<ArgumentNullException>(() => wrapper.Support.GetSupportNodes(null));
+                var error = Assert.Throws<ArgumentNullException>(() => wrapper.Support.GetSupportNodes((HashSet<Node>)null));
                 Assert.That(error.ParamName, Is.EqualTo("allNodes"));
                 Assert.That(wrapper.Support.GetSupportNodes(new HashSet<Node>()), Is.Empty);
                 Assert.That(native.Calls, Is.Empty);
 
                 native.Returns["GetSupportCount"] = new Queue<object>(new object[] { 2, 3 });
                 Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetSupportNodes(new HashSet<Node> { new Node { Id = 11 } }));
+            }
+        }
+
+        [Test]
+        public void GeometrySupportNodesHydratesOnlyTheReportedDistinctNodes()
+        {
+            var native = new SupportFoundationFixture.Native();
+            var geometry = new SupportFoundationFixture.NodeGeometry();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native, Geometry = geometry }))
+            {
+                var nodes = wrapper.Support.GetSupportNodes(wrapper.Geometry);
+                Assert.That(nodes.Select(node => node.Id), Is.EquivalentTo(new[] { 11, 12 }));
+                Assert.That(nodes.Single(node => node.Id == 11).X, Is.EqualTo(11.25));
+                Assert.That(geometry.Calls, Is.EqualTo(new[] { 11, 12 }));
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportCount", "GetSupportNodes", "GetSupportCount" }));
+            }
+        }
+
+        [Test]
+        public void GeometrySupportNodesRejectsAReplacedBindingAndUnwrittenCoordinates()
+        {
+            var native = new SupportFoundationFixture.Native();
+            var geometry = new SupportFoundationFixture.NodeGeometry { UnwrittenNode = 12 };
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native, Geometry = geometry }))
+            {
+                var stale = wrapper.Geometry;
+                wrapper.RefreshComObjects();
+                Assert.Throws<ArgumentNullException>(() => wrapper.Support.GetSupportNodes((IOSGeometry)null));
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetSupportNodes(stale));
+                Assert.That(native.Calls, Is.Empty);
+                Assert.Throws<InvalidOperationException>(() => wrapper.Support.GetSupportNodes(wrapper.Geometry));
+                Assert.That(geometry.Calls, Is.EqualTo(new[] { 11, 12 }));
             }
         }
 

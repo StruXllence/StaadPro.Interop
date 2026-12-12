@@ -400,6 +400,27 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// </code></example>
         HashSet<Node> GetSupportNodes(HashSet<Node> allNodes);
 
+        /// <summary>Reads the analytical nodes with support assignments using the supplied Geometry adapter.</summary>
+        /// <param name="geometry">The current Geometry adapter from the wrapper that owns this Support adapter.</param>
+        /// <returns>A new set of supported nodes, with current global coordinates in model length units. A verified empty inventory yields an empty set.</returns>
+        /// <remarks>
+        /// Use this overload when you need node objects and do not already have a node catalog.
+        /// Reads the supported-node IDs through OpenSTAAD and resolves each distinct ID through the
+        /// supplied Geometry binding. A missing node or unwritten coordinate fails explicitly.
+        /// The supported-node inventory is bounded to 100,000 entries. Call on the wrapper's COM apartment
+        /// and reacquire both adapters after refresh.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="geometry"/> is null.</exception>
+        /// <exception cref="ArgumentException"><paramref name="geometry"/> belongs to a different wrapper.</exception>
+        /// <exception cref="InvalidOperationException">A binding is unavailable or stale, the inventory is inconsistent, or a node's coordinates cannot be qualified.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native operation failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native operation is unavailable.</exception>
+        /// <example><code>
+        /// foreach (var node in support.GetSupportNodes(wrapper.Geometry))
+        ///     Console.WriteLine(node.Id);
+        /// </code></example>
+        HashSet<Node> GetSupportNodes(IOSGeometry geometry);
+
         /// <summary>Reads ordinary nodal and plate mat support definitions matched to the selected entities.</summary>
         /// <param name="forNodes">Nodes from the current model to match against the native supported-node inventory.</param>
         /// <param name="forPlates">Plates from the current model whose positive IDs select plate mat definitions.</param>
@@ -527,6 +548,28 @@ namespace StaadPro.Interop.Adapters.Interfaces
         ///     Console.WriteLine(definition.Id);
         /// </code></example>
         ISupport GetSupport(int nId, IEnumerable<ISupport> allSupports);
+
+        /// <summary>Sets the one-way behavior of an existing translational support spring.</summary>
+        /// <param name="node">Positive analytical node number with an ordinary FIXED BUT support.</param>
+        /// <param name="axis">Global X, Y or Z translation with a positive existing spring stiffness.</param>
+        /// <param name="compressionOnly">Use true for compression-only behavior or false for tension-only behavior.</param>
+        /// <remarks>
+        /// Use this method when an existing spring should resist movement in one direction at zero clearance.
+        /// Requires a STAAD.Pro server reporting version 2026.0.1 or later and exposing the native spring behavior setter.
+        /// Validates the selected spring and sends the node and one global-axis flag. The command uses the existing
+        /// stiffness. Native acknowledgement confirms command acceptance. Use a model compatible with one-way springs.
+        /// Call on the wrapper's COM apartment and reacquire Support after refresh. Save and analyze explicitly,
+        /// and inspect the model before retrying after a failed dispatch.
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The node is nonpositive or the axis is undefined.</exception>
+        /// <exception cref="NotSupportedException">The STAAD.Pro version is older or unknown, or its binding lacks the setter.</exception>
+        /// <exception cref="InvalidOperationException">The binding or selected spring is invalid, or the native response did not confirm acceptance.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native operation failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required support query is unavailable.</exception>
+        /// <example><code>
+        /// support.SetOneWaySpring2026(node: 11, axis: StaadPro.Interop.Enums.GlobalAxis.X, compressionOnly: true);
+        /// </code></example>
+        void SetOneWaySpring2026(int node, GlobalAxis axis, bool compressionOnly);
 
         /// <summary>Creates an ordinary linear support and assigns it to one unsupported analytical node.</summary>
         /// <param name="definition">The existing target node and six global restraints in FX, FY, FZ, MX, MY and MZ order. Supply stiffnesses in the units expected by the model, using force per length for translations and moment per rotation for rotations.</param>

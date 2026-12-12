@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
+using Microsoft.CSharp.RuntimeBinder;
 using StaadPro.Interop.Adapters.Interfaces;
 using StaadPro.Interop.Entities;
 using StaadPro.Interop.Enums;
@@ -9,6 +11,7 @@ using StaadPro.Interop.Enums.Support;
 using StaadPro.Interop.Models;
 using StaadPro.Interop.Models.Support;
 using StaadPro.Interop.Services.Interop;
+using StaadPro.Interop.Services.Wrapper;
 using static StaadPro.Interop.Services.Property.PropertyValueReader;
 namespace StaadPro.Interop.Services.Support
 {
@@ -530,6 +533,55 @@ namespace StaadPro.Interop.Services.Support
             ISupport match = allSupports.FirstOrDefault(definition => definition != null && definition.Id == observed.Id);
             CheckCurrentSupportBinding(current);
             return match;
+        }
+
+        internal void SetOneWaySpring2026(int node, GlobalAxis axis, bool compressionOnly)
+        {
+            Positive(node, nameof(node));
+            if (axis is not (GlobalAxis.X or GlobalAxis.Y or GlobalAxis.Z))
+                throw new ArgumentOutOfRangeException(nameof(axis));
+
+            Run(receiver =>
+            {
+                const string requirement = "SetOneWaySpring2026 requires STAAD.Pro 2026.0.1 or later with the native SetSupportSpringBehavior member.";
+                IOSSupport current = wrapper.Support;
+                ApplicationVersion version = wrapper.StaadVersion;
+                if (version == null || new Version(version.Major, version.Update, version.Revision) < new Version(26, 0, 1))
+                    throw new NotSupportedException(requirement);
+
+                var observation = GetSupportInformation(node);
+                CheckCurrentSupportBinding(current);
+                if (!observation.IsSuccessful || observation.Data.Type != SupportType.FixedBut)
+                    throw new InvalidOperationException($"Node {node} must have an ordinary FIXED BUT spring along global {axis}.");
+                var degree = axis switch
+                {
+                    GlobalAxis.X => observation.Data.Fx,
+                    GlobalAxis.Y => observation.Data.Fy,
+                    _ => observation.Data.Fz
+                };
+                if (degree.State != SupportDofState.Spring || degree.SpringStiffness <= 0)
+                    throw new InvalidOperationException($"Node {node} must have a positive finite spring stiffness along global {axis}.");
+
+                var flags = new int[3];
+                flags[(int)axis] = 1;
+                OneWaySpringBehavior mode = compressionOnly ? OneWaySpringBehavior.CompressionOnly : OneWaySpringBehavior.TensionOnly;
+                object result;
+                try
+                {
+                    result = receiver.SetSupportSpringBehavior((int)mode, new[] { node }, flags);
+                }
+                catch (Exception error) when (error is RuntimeBinderException ||
+                    error is COMException comError && BoundStaadModelServices.IsMissingMember(comError))
+                {
+                    throw new NotSupportedException(requirement, error);
+                }
+
+                CheckCurrentSupportBinding(current);
+                bool accepted = result is bool flag ? flag : Integer(result, "SetSupportSpringBehavior status") == 0;
+                if (!accepted)
+                    throw new InvalidOperationException($"OpenSTAAD did not accept the requested global {axis} spring behavior on node {node}.");
+                return true;
+            });
         }
 
         internal int AssignNewLinearSupport(SlotBaseRestraints definition)

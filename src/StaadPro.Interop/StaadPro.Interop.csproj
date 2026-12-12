@@ -12,12 +12,12 @@
     <RootNamespace>StaadPro.Interop</RootNamespace>
     <PackageId>StaadPro.Interop</PackageId>
     <Version>1.0.0</Version>
-    <ReleaseDocumentationVersion>1.0.0-preview.20261212</ReleaseDocumentationVersion>
+    <ReleaseDocumentationVersion>1.0.0-preview.20261212.1</ReleaseDocumentationVersion>
     <PackageVersion>$(ReleaseDocumentationVersion)</PackageVersion>
     <Authors>Srinivasa Rao Masanam</Authors>
     <Company>StruXllence</Company>
     <Copyright>Copyright (c) 2026 StruXllence</Copyright>
-    <PackageReleaseNotes>Added supported-node filtering and prescribed displacement assignments at enforced supports.</PackageReleaseNotes>
+    <PackageReleaseNotes>Added geometry-based support-node lookup and guarded one-way behavior for existing translational support springs.</PackageReleaseNotes>
     <Description>C# OpenSTAAD wrapper for Bentley STAAD.Pro on Windows and .NET Framework 4.8.1. Automate geometry, load cases, member properties, supports, and analysis results through typed APIs with XML IntelliSense.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageTags>staad;staad-pro;openstaad;openstaad-api;windows;structural-engineering;structural-analysis;engineering-automation;csharp;dotnet-framework;com-interop;geometry;loads;bentley;struxllence</PackageTags>

@@ -521,6 +521,16 @@ The method creates the definition, assigns it to the node and reads back the ref
 
 Call `wrapper.Support.GetSupportNodes(allNodes)` with a `HashSet<Node>` from the current model. It intersects the supplied objects with the native supported-node IDs and keeps the original objects and the set's comparer. Empty sets complete without a native inventory query. Supply the nodes you want to inspect to restrict the result.
 
+## Read supported nodes through Geometry
+
+Use `wrapper.Support.GetSupportNodes(wrapper.Geometry)` when you need node objects with current coordinates. The adapter reads the supported-node inventory and queries coordinates only for its distinct IDs. The supplied Geometry adapter must belong to the same wrapper and refer to its current binding. A verified empty inventory returns an empty set.
+
+## Assign one-way spring behavior
+
+Call `wrapper.Support.SetOneWaySpring2026(11, GlobalAxis.X, compressionOnly: true)` for compression-only behavior of the existing global X spring on node 11. Pass `false` for tension-only behavior. The API checks for a positive spring stiffness on an ordinary FIXED BUT support and sends one axis flag to a compatible OpenSTAAD binding. It uses the current stiffness at zero clearance.
+
+This call requires STAAD.Pro 2026.0.1 or later with the native setter available. Save and analyze separately. Check that the active model is suitable for one-way springs, including its interaction with multilinear springs. [Bentley one-way spring guidance](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2026.0.0/Help/en/topics/Modeling_Mode/t-stpst_Assign_Tension-Only_Compression-Only_Spring_Supports.html).
+
 ## Read a single elastic mat and import fixed-but restraints
 
 Use `GetElasticMatSupport(4, getNodeById)` when you have an elastic mat definition ID and a lookup for nodes from the same model. The method qualifies the definition and assignments before invoking the lookup. A lookup may return null to leave an assignment unresolved. The snapshot keeps the native assignment IDs and all matching objects in their reported order. Use [the shared-resolver overload](#read-elastic-mats-with-a-shared-node-resolver) for several definitions.

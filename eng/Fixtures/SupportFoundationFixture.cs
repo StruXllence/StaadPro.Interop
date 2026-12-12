@@ -9,8 +9,19 @@ namespace PackageVerification
     {
         public sealed class Root
         {
-            public object Support {get;set;}public object Geometry {get;set;}public object Load {get;set;}public int Major=26;
-            public object GetApplicationVersion(ref object major,ref object update,ref object revision,ref object build){major=Major;update=0;revision=0;build=340;return Major+".0.0.340";}
+            public object Support { get; set; }
+            public object Geometry { get; set; }
+            public object Load { get; set; }
+            public int Major = 26;
+            public int Revision;
+            public object GetApplicationVersion(ref object major, ref object update, ref object revision, ref object build)
+            {
+                major = Major;
+                update = 0;
+                revision = Revision;
+                build = 340;
+                return $"{Major}.0.{Revision}.340";
+            }
         }
         public sealed class EnforcedDisplacementLoad
         {
@@ -85,6 +96,22 @@ namespace PackageVerification
                     z = 0d;
             }
         }
+        public sealed class OneWaySpringNative : Native
+        {
+            public int[] SpringStates { get; set; } = new[] { -1, -1, -1, 0, 0, 0 };
+            public double[] SpringConstants { get; set; } = new double[] { 25, 40, 55, 0, 0, 0 };
+            public object Reply { get; set; } = 0;
+
+            public OneWaySpringNative()
+            {
+                TypeCode = 3;
+                ReplaceArray = (role, _) => role == "states" ? (object)SpringStates.Clone() : SpringConstants.Clone();
+            }
+
+            public object SetSupportSpringBehavior(int mode, int[] nodes, int[] axes) =>
+                R(nameof(SetSupportSpringBehavior), Reply, mode, nodes, axes);
+        }
+
         public class Native
         {
             public readonly List<string> Calls=new List<string>();

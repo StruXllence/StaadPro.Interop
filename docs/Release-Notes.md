@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261212.1 - 12 December 2026
+
+`GetSupportNodes(geometry)` reads the current coordinates of nodes with support assignments through the supplied Geometry adapter. `SetOneWaySpring2026` sets compression-only or tension-only behavior for an existing translational spring through a compatible OpenSTAAD binding. [Geometry lookup](Support-Foundations.md#read-supported-nodes-through-geometry) and [One-way spring assignment](Support-Foundations.md#assign-one-way-spring-behavior).
+
 ## 1.0.0-preview.20261212 - 12 December 2026
 
 `GetSupportNodes(allNodes)` finds the supplied nodes with support assignments while retaining their object identity. `AddDisplacementToEnforcedSupport` adds a signed global translation to an enforced support in an existing primary case. [Support inventory](Support-Foundations.md#match-supplied-nodes-to-support-assignments) and [Prescribed displacement](Load.md#prescribe-an-enforced-support-displacement).

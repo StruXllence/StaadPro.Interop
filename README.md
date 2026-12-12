@@ -61,9 +61,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261212
+## Latest preview — 1.0.0-preview.20261212.1
 
-`GetSupportNodes(allNodes)` finds the supplied nodes with support assignments while retaining their object identity. `AddDisplacementToEnforcedSupport` adds a signed global translation to an enforced support in an existing primary case. [Support inventory](docs/Support-Foundations.md#match-supplied-nodes-to-support-assignments) and [Prescribed displacement](docs/Load.md#prescribe-an-enforced-support-displacement).
+`GetSupportNodes(geometry)` reads the current coordinates of nodes with support assignments through the supplied Geometry adapter. `SetOneWaySpring2026` sets compression-only or tension-only behavior for an existing translational spring through a compatible OpenSTAAD binding. [Geometry lookup](docs/Support-Foundations.md#read-supported-nodes-through-geometry) and [One-way spring assignment](docs/Support-Foundations.md#assign-one-way-spring-behavior).
 
 ## Detached geometry diagnostics
 
