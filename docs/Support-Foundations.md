@@ -537,6 +537,10 @@ foreach (var pair in supportTypes)
 
 The adapter validates up to 100,000 supplied IDs before making native calls. An empty sequence returns an empty dictionary. A failed or unrecognized type ends the query. Use `GetSupportType(nodeId)` to inspect the raw type code for one node.
 
+## Format a support displacement entry
+
+`StaadInput.FormatSupportDisplacement(17, GlobalAxis.Y, -0.125)` returns `17 FY -0.125`. Place the fragment under the `SUPPORT DISPL` header in the intended primary load case. Use the active input length unit and a supported direction. Import `StaadPro.Interop.Enums` and `StaadPro.Interop.Models.Support`. [STAAD support joint displacement syntax](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.0/Help/en/topics/Commands_TechRef/r-stpst_Support_Joint_Displacement_Specification.html).
+
 ## Assign one-way spring behavior
 
 Call `wrapper.Support.SetOneWaySpring2026(11, GlobalAxis.X, compressionOnly: true)` for compression-only behavior of the existing global X spring on node 11. Pass `false` for tension-only behavior. The API checks for a positive spring stiffness on an ordinary FIXED BUT support and sends one axis flag to a compatible OpenSTAAD binding. It uses the current stiffness at zero clearance.
@@ -554,6 +558,21 @@ This call requires STAAD.Pro 2026.0.1 or later with the native setter available.
 Use `GetElasticMatSupport(4, getNodeById)` when you have an elastic mat definition ID and a lookup for nodes from the same model. The method qualifies the definition and assignments before invoking the lookup. A lookup may return null to leave an assignment unresolved. The snapshot keeps the native assignment IDs and all matching objects in their reported order. Use [the shared-resolver overload](#read-elastic-mats-with-a-shared-node-resolver) for several definitions.
 
 `SlotBaseRestraints.FromFixedBut(nodeId, definition)` imports all six ordinary global degrees, including their input spring stiffnesses. A release flag with a positive spring on the same degree is ambiguous and the converter rejects it. Use `WithReleasedAxis` on the result to prepare an open sliding axis.
+
+## Refresh an existing elastic mat
+
+Create an `ElasticMatSupport` from a native definition ID and call `PopulateElasticMatSupport` each time you need a fresh observation. Use the same instance with the same model. OpenSTAAD reads and verifies the definition and assignment list before the resolver runs. The refresh replaces the stored snapshot only after every requested lookup succeeds.
+
+```csharp
+var support = new ElasticMatSupport(4);
+wrapper.Support.PopulateElasticMatSupport(support, getNodeById);
+var snapshot = support.Snapshot;
+Console.WriteLine(snapshot.Definition.SubgradeModulus);
+foreach (int id in snapshot.AssignedNodeIds)
+    Console.WriteLine(id);
+```
+
+Import `StaadPro.Interop.Entities` for the refresh target. The resolver can return null for an unavailable node. The snapshot keeps its ID and omits the unresolved object from `AssignedNodes`. Capture `Snapshot` once to read several values from the same refresh.
 
 ## Read elastic mats with a shared node resolver
 

@@ -257,6 +257,27 @@ namespace StaadPro.Interop.Adapters.Models
         public ElasticMatSupportSnapshot GetElasticMatSupport(int supportId, Func<int, Node> getNodeById) =>
             service.GetElasticMatSupport(supportId, getNodeById);
 
+        /// <summary>Refreshes one existing elastic mat support object with verified native data and its assigned nodes.</summary>
+        /// <param name="emSupport">The object to refresh. Its positive definition ID must belong to the active model.</param>
+        /// <param name="getNodeById">Looks up each distinct assigned node from the same model. Return null to leave that ID unresolved.</param>
+        /// <returns>The same <paramref name="emSupport"/> instance with the new definition and assignments.</returns>
+        /// <remarks>
+        /// <para>Use this method when an application keeps a support object and needs to refresh it while preserving object identity. Capture <see cref="ElasticMatSupport.Snapshot"/> for one consistent view of the reported properties and assignments.</para>
+        /// <para>The adapter reads and verifies the definition and list on the calling COM apartment before invoking the resolver. It keeps all native assignment IDs and the resolved node references in native order. Keep those node IDs stable and use one model per support object. The previous snapshot is preserved if any native read or resolver call fails. Native values retain their model units.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The support object or resolver is null.</exception>
+        /// <exception cref="InvalidOperationException">The binding changed, the native definition or list failed verification, or a resolver result has a different ID.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native call failed. Its original exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Support binding lacks a required native query.</exception>
+        /// <example><code>
+        /// var target = new StaadPro.Interop.Entities.ElasticMatSupport(4);
+        /// var node = new StaadPro.Interop.Entities.Node { Id = 11 };
+        /// var updated = support.PopulateElasticMatSupport(target, id => id == node.Id ? node : null);
+        /// Console.WriteLine(updated.SubgradeModulus);
+        /// </code></example>
+        public ElasticMatSupport PopulateElasticMatSupport(ElasticMatSupport emSupport, Func<int, Node> getNodeById) =>
+            service.PopulateElasticMatSupport(emSupport, getNodeById);
+
         /// <summary>Reads selected elastic mat definitions and resolves their assigned nodes using one caller-supplied lookup.</summary>
         /// <param name="emSupportIds">Up to 100,000 positive native elastic mat definition IDs. Duplicate IDs are read once in first occurrence order.</param>
         /// <param name="getNodeById">Resolves a positive assigned node ID to the matching node from the same model. Return null when the node is unavailable.</param>

@@ -8,6 +8,30 @@ namespace StaadPro.Interop.Tests.Adapter
     [TestFixture]
     public sealed class SlotOpenCommandsTests
     {
+        [Test, SetCulture("de-DE")]
+        public void FormatsSignedSupportDisplacementUsingInvariantDecimalNotation()
+        {
+            Assert.That(StaadInput.FormatSupportDisplacement(17, GlobalAxis.X, 1e-7), Is.EqualTo("17 FX 0.0000001"));
+            Assert.That(StaadInput.FormatSupportDisplacement(17, GlobalAxis.Y, -0.125), Is.EqualTo("17 FY -0.125"));
+            Assert.That(StaadInput.FormatSupportDisplacement(17, GlobalAxis.Z, -0.0), Is.EqualTo("17 FZ 0"));
+
+            var slot = new SlotSupport(SlotBaseRestraints.GuidedPin(17, GlobalAxis.Y), GlobalAxis.Y, new SlotEnd(0.125), null);
+            Assert.That(StaadInput.BuildContact(slot, SlotContactState.Negative).Sections["CASE_DISPLACEMENT_BLOCK"],
+                Is.EqualTo(StaadInput.FormatSupportDisplacement(17, GlobalAxis.Y, -0.125)));
+        }
+
+        [Test]
+        public void RejectsInvalidOrUnrepresentableSupportDisplacementInputs()
+        {
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                StaadInput.FormatSupportDisplacement(0, GlobalAxis.X, 1)).ParamName, Is.EqualTo("node"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                StaadInput.FormatSupportDisplacement(17, (GlobalAxis)3, 1)).ParamName, Is.EqualTo("axis"));
+            foreach (double invalid in new[] { double.NaN, double.PositiveInfinity, double.MaxValue, double.Epsilon })
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    StaadInput.FormatSupportDisplacement(17, GlobalAxis.X, invalid)).ParamName, Is.EqualTo("displacement"));
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         public void EmitsOnlyTheOpenSupportAndKeepsTheTransverseSpring(bool hasNegativeStop)

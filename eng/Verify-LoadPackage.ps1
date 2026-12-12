@@ -379,7 +379,7 @@ try {
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 56) { throw "Expected 56 Support contracts for $owner." }
+        if ($entries.Count -ne 57) { throw "Expected 57 Support contracts for $owner." }
         $fluentAssignments = @{
             'AssignSupportToNode(StaadPro.Interop.Interfaces.ISupport,StaadPro.Interop.Entities.Node)' = 'supportInstance,node'
             'AssignSupportToNodes(StaadPro.Interop.Interfaces.ISupport,System.Collections.Generic.IEnumerable{System.Int32})' = 'supportInstance,nodeIds'
@@ -405,6 +405,7 @@ try {
             'AssignNewLinearSupport(StaadPro.Interop.Models.Support.SlotBaseRestraints)' = 'definition'
             'GetNodalSupports(System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Node})' = 'forNodes'
             'GetElasticMatSupport(System.Int32,System.Func{System.Int32,StaadPro.Interop.Entities.Node})' = 'supportId,getNodeById'
+            'PopulateElasticMatSupport(StaadPro.Interop.Entities.ElasticMatSupport,System.Func{System.Int32,StaadPro.Interop.Entities.Node})' = 'emSupport,getNodeById'
             'GetPlateMatSupport(System.Int32,System.Func{System.Int32,StaadPro.Interop.Entities.Plate})' = 'supportId,getPlateById'
             'GetPlateMatSupports(System.Func{System.Int32,StaadPro.Interop.Entities.Plate})' = 'getPlateById'
             'GetPlateMatSupports(System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate},System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate})' = 'forPlates,allPlates'
@@ -438,7 +439,7 @@ try {
             $supportSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.' + $supportFixture + '.Root { Support = new PackageVerification.' + $supportFixture + '.' + $nativeType + $nativeSetup + $geometry + $versionSetup + ' })) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($supportSnippets.Count -ne 112) { throw 'Expected 112 Support adapter XML examples.' }
+    if ($supportSnippets.Count -ne 114) { throw 'Expected 114 Support adapter XML examples.' }
     $slotStopId = 'M:StaadPro.Interop.Models.Support.SlotSupport.GetContactStop(StaadPro.Interop.Models.Support.SlotContactState)'
     $slotStop = $xml.SelectSingleNode("//member[@name='$slotStopId']")
     foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
@@ -467,6 +468,15 @@ try {
     }
     if ($formatter.SelectSingleNode('param').name -cne 'support') { throw 'Incorrect formatter parameter name.' }
     $supportSnippets += '{' + $newLine + $formatter.SelectSingleNode('example/code').InnerText + $newLine + '}'
+    $displacementFormatId = 'M:StaadPro.Interop.Models.Support.StaadInput.FormatSupportDisplacement(System.Int32,StaadPro.Interop.Enums.GlobalAxis,System.Double)'
+    $displacementFormat = $xml.SelectSingleNode("//member[@name='$displacementFormatId']")
+    foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
+        if ($null -eq $displacementFormat -or $null -eq $displacementFormat.SelectSingleNode($tag)) { throw "Incomplete $tag for $displacementFormatId." }
+    }
+    if ((@($displacementFormat.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'node,axis,displacement') { throw 'Incorrect support displacement formatter parameters.' }
+    if ($supportGuide -notmatch 'FormatSupportDisplacement') { throw 'Missing support displacement text guidance.' }
+    $supportSnippets += '{' + $newLine + $displacementFormat.SelectSingleNode('example/code').InnerText + $newLine + '}'
+
     $oneWaySpringId = 'M:StaadPro.Interop.Models.Support.StaadInput.BuildZeroClearanceSpring(StaadPro.Interop.Models.Support.SlotBaseRestraints,StaadPro.Interop.Enums.GlobalAxis,System.Boolean)'
     $oneWaySpring = $xml.SelectSingleNode("//member[@name='$oneWaySpringId']")
     foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
@@ -852,6 +862,13 @@ public static class Program
             Check(mat.Id == 4 && mat.Definition.SubgradeModulus == 125.0 &&
                 mat.AssignedNodeIds.SequenceEqual(new[] { 11, 12 }) &&
                 ReferenceEquals(mat.AssignedNodes.Single(), first), "installed elastic mat assignment hydration");
+            var targetMat = new ElasticMatSupport(4);
+            Check(ReferenceEquals(wrapper.Support.PopulateElasticMatSupport(targetMat, id => id == first.Id ? first : null), targetMat) &&
+                targetMat.SubgradeModulus == 125.0 && targetMat.AssignedNodeIds.SequenceEqual(new[] { 11, 12 }) &&
+                ReferenceEquals(targetMat.AssignedNodes.Single(), first), "installed in-place elastic mat refresh");
+
+            string displacementEntry = StaadInput.FormatSupportDisplacement(17, StaadPro.Interop.Enums.GlobalAxis.Y, -0.125);
+            Check(displacementEntry == "17 FY -0.125", "installed signed support displacement text");
         }
         PackageVerification.OutputWorkflowFixture.VerifyPlateCenterForcesTask();
         PackageVerification.OutputWorkflowFixture.VerifySinglePlateCenterTasks();

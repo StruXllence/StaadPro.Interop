@@ -61,9 +61,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261212.2
+## Latest preview — 1.0.0-preview.20261212.3
 
-`GetSupportTypesOfNodes` reads the support type for each distinct node ID, including nodes without support. The `SetOneWaySpring2026` overload accepts `OneWaySpringBehavior` for an existing translational spring. [Batch support types](docs/Support-Foundations.md#read-support-types-for-several-nodes) and [One-way spring assignment](docs/Support-Foundations.md#assign-one-way-spring-behavior).
+`PopulateElasticMatSupport` refreshes an existing elastic mat object with verified definition data and node assignments. `StaadInput.FormatSupportDisplacement` formats a signed global translation for a STAAD input load case. [Elastic mat refresh](docs/Support-Foundations.md#refresh-an-existing-elastic-mat) and [Support displacement text](docs/Support-Foundations.md#format-a-support-displacement-entry).
 
 ## Detached geometry diagnostics
 

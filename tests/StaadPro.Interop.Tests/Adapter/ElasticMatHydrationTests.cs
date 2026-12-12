@@ -13,6 +13,77 @@ namespace StaadPro.Interop.Tests.Adapter
     public sealed class ElasticMatHydrationTests
     {
         [Test]
+        public void PopulateElasticMatKeepsTheTargetAndReplacesVerifiedDefinitionAndAssignments()
+        {
+            var native = new SupportFoundationFixture.Native();
+            var target = new ElasticMatSupport(4);
+            var node = new Node { Id = 11 };
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                Assert.That(target.Snapshot, Is.Null);
+                Assert.That(target.AssignedNodes, Is.Empty);
+                Assert.That(wrapper.Support.PopulateElasticMatSupport(target, id => id == node.Id ? node : null), Is.SameAs(target));
+                Assert.That(target.AssignedNodeIds, Is.EqualTo(new[] { 11, 12 }));
+                Assert.That(target.AssignedNodes.Single(), Is.SameAs(node));
+                Assert.That(target.Direction, Is.EqualTo(StaadPro.Interop.Enums.FoundationSupportDirection.YOnly));
+                Assert.That(target.SubgradeModulus, Is.EqualTo(125d));
+                Assert.That(target.PrintInfluence, Is.True);
+                Assert.That(target.SpringType, Is.EqualTo(target.Snapshot.Definition.SpringType));
+
+                var previous = target.Snapshot;
+                native.Values["subgrade"] = 175d;
+                native.AssignmentCount = 0;
+                Assert.That(wrapper.Support.PopulateElasticMatSupport(target,
+                    _ => throw new AssertionException("An empty assignment must not call the resolver.")), Is.SameAs(target));
+                Assert.That(target.SubgradeModulus, Is.EqualTo(175d));
+                Assert.That(target.AssignedNodeIds, Is.Empty);
+                Assert.That(target.AssignedNodes, Is.Empty);
+                Assert.That(previous.AssignedNodes.Single(), Is.SameAs(node));
+                Assert.That(previous.Definition.SubgradeModulus, Is.EqualTo(125d));
+            }
+        }
+
+        [Test]
+        public void PopulateElasticMatPreservesThePreviousSnapshotOnReadOrResolverFailure()
+        {
+            var native = new SupportFoundationFixture.Native();
+            var target = new ElasticMatSupport(4);
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                var support = wrapper.Support;
+                support.PopulateElasticMatSupport(target, id => new Node { Id = id });
+                var previous = target.Snapshot;
+                native.Values["subgrade"] = 175d;
+
+                var failure = new ApplicationException("Resolver failed.");
+                Assert.That(Assert.Throws<ApplicationException>(() =>
+                    support.PopulateElasticMatSupport(target, id => id == 11 ? new Node { Id = id } : throw failure)), Is.SameAs(failure));
+                Assert.That(target.Snapshot, Is.SameAs(previous));
+                Assert.Throws<InvalidOperationException>(() =>
+                    support.PopulateElasticMatSupport(target, id => new Node { Id = id + 1 }));
+                Assert.That(target.Snapshot, Is.SameAs(previous));
+
+                native.Returns["GetElasticMatAssignmentList"] = new Queue<object>(new object[] { false });
+                Assert.Throws<InvalidOperationException>(() => support.PopulateElasticMatSupport(target,
+                    _ => throw new AssertionException("An invalid native read must not call the resolver.")));
+                Assert.That(target.Snapshot, Is.SameAs(previous));
+            }
+        }
+
+        [Test]
+        public void PopulateElasticMatChecksArgumentsBeforeAccessingOpenStaad()
+        {
+            var native = new SupportFoundationFixture.Native();
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native }))
+            {
+                Assert.Throws<ArgumentOutOfRangeException>(() => new ElasticMatSupport(0));
+                Assert.Throws<ArgumentNullException>(() => wrapper.Support.PopulateElasticMatSupport(null, _ => null));
+                Assert.Throws<ArgumentNullException>(() => wrapper.Support.PopulateElasticMatSupport(new ElasticMatSupport(4), null));
+                Assert.That(native.Calls, Is.Empty);
+            }
+        }
+
+        [Test]
         public void UsesOneProjectionPerDistinctSupportAndKeepsUnmatchedAssignmentIds()
         {
             var native = new SupportFoundationFixture.Native();

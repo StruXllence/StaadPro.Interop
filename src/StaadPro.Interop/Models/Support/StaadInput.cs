@@ -15,6 +15,34 @@ namespace StaadPro.Interop.Models.Support
         private static readonly string[] Degrees = { "FX", "FY", "FZ", "MX", "MY", "MZ" };
         private const int CommandWidth = 78;
 
+        /// <summary>Formats one signed global translation for a STAAD SUPPORT DISPL block.</summary>
+        /// <param name="node">Positive analytical node number in the input model.</param>
+        /// <param name="axis">Global X, Y or Z translation, mapped to FX, FY or FZ.</param>
+        /// <param name="displacement">Finite signed translation in the active input length unit of the load case.</param>
+        /// <returns>The command body with the node, direction and invariant decimal value. A long entry uses a STAAD continuation line.</returns>
+        /// <remarks>
+        /// Place the returned text below the SUPPORT DISPL header for the intended primary load case.
+        /// The selected node and direction require a compatible support in that case. Negative values act
+        /// opposite to the positive global axis. Unit selection and any model validation are the caller's responsibility.
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The node is nonpositive, the axis is undefined, or the displacement is nonfinite or too wide for a STAAD numeric field.</exception>
+        /// <example><code>
+        /// string entry = StaadPro.Interop.Models.Support.StaadInput.FormatSupportDisplacement(
+        ///     17, StaadPro.Interop.Enums.GlobalAxis.Y, -0.125);
+        /// Console.WriteLine(entry);
+        /// </code></example>
+        public static string FormatSupportDisplacement(int node, GlobalAxis axis, double displacement)
+        {
+            if (node <= 0)
+                throw new ArgumentOutOfRangeException(nameof(node));
+            if (axis is not (GlobalAxis.X or GlobalAxis.Y or GlobalAxis.Z))
+                throw new ArgumentOutOfRangeException(nameof(axis));
+            if (double.IsNaN(displacement) || double.IsInfinity(displacement))
+                throw new ArgumentOutOfRangeException(nameof(displacement));
+
+            return FormatDisplacement(node, (int)axis, displacement, nameof(displacement));
+        }
+
         /// <summary>Formats one ordinary global support declaration for use below a STAAD SUPPORTS header.</summary>
         /// <param name="support">Support node and its six global degrees in FX, FY, FZ, MX, MY and MZ order. Supply spring stiffnesses in the model units for each degree.</param>
         /// <returns>Invariant STAAD input text. A fully restrained node emits FIXED. Otherwise FIXED BUT carries releases followed by spring terms. Long declarations use a hyphen and a line feed between continuation lines.</returns>
@@ -390,7 +418,7 @@ namespace StaadPro.Interop.Models.Support
                 return new StaadSupportCommands(new Dictionary<string, string>(StringComparer.Ordinal)
                 {
                     [SupportLines] = enforced,
-                    ["CASE_DISPLACEMENT_BLOCK"] = FormatLines(node + " " + Degrees[axis], new[] { FormatSignedNumber(gap) }, nameof(slot))
+                    ["CASE_DISPLACEMENT_BLOCK"] = FormatDisplacement(supportNode, axis, gap, nameof(slot))
                 }, supportNode);
             }
 
@@ -421,8 +449,14 @@ namespace StaadPro.Interop.Models.Support
                 ["CONSTANT_LINES"] = FormatLines("E", new[] { FormatStiffness(anchor.ElasticModulus), "MEMB " + member }, nameof(anchor))
                     + "\nPOISSON 0.3 MEMB " + member,
                 ["TRUSS_BLOCK"] = member,
-                ["CASE_DISPLACEMENT_BLOCK"] = FormatLines(anchorNode + " " + Degrees[axis], new[] { FormatSignedNumber(gap) }, nameof(slot))
+                ["CASE_DISPLACEMENT_BLOCK"] = FormatDisplacement(anchor.Node, axis, gap, nameof(slot))
             }, supportNode, anchor.Node, anchor.Member);
+        }
+
+        private static string FormatDisplacement(int node, int axis, double displacement, string parameterName)
+        {
+            string prefix = node.ToString(CultureInfo.InvariantCulture) + " " + Degrees[axis];
+            return FormatLines(prefix, new[] { FormatSignedNumber(displacement) }, parameterName);
         }
 
         private static string FormatSignedNumber(double value) =>

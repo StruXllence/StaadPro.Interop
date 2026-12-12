@@ -831,6 +831,16 @@ namespace StaadPro.Interop.Services.Support
             return ResolveElasticMatSnapshots(new[] { supportId }, getNodeById)[0];
         }
 
+        internal ElasticMatSupport PopulateElasticMatSupport(ElasticMatSupport emSupport, Func<int, Node> getNodeById)
+        {
+            if (emSupport == null)
+                throw new ArgumentNullException(nameof(emSupport));
+
+            ElasticMatSupportSnapshot observation = GetElasticMatSupport(emSupport.Id, getNodeById);
+            emSupport.SetSnapshot(observation);
+            return emSupport;
+        }
+
         internal HashSet<ISupport> GetElasticMatSupports(IEnumerable<int> emSupportIds, Func<int, Node> getNodeById)
         {
             int[] supportIds = Nodes(emSupportIds, MaximumElasticMatSelection, nameof(emSupportIds)).Distinct().ToArray();

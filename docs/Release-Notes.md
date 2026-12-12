@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261212.3 - 12 December 2026
+
+`PopulateElasticMatSupport` refreshes an existing elastic mat object with verified definition data and node assignments. `StaadInput.FormatSupportDisplacement` formats a signed global translation for a STAAD input load case. [Elastic mat refresh](Support-Foundations.md#refresh-an-existing-elastic-mat) and [Support displacement text](Support-Foundations.md#format-a-support-displacement-entry).
+
 ## 1.0.0-preview.20261212.2 - 12 December 2026
 
 `GetSupportTypesOfNodes` reads the support type for each distinct node ID, including nodes without support. The `SetOneWaySpring2026` overload accepts `OneWaySpringBehavior` for an existing translational spring. [Batch support types](Support-Foundations.md#read-support-types-for-several-nodes) and [One-way spring assignment](Support-Foundations.md#assign-one-way-spring-behavior).
