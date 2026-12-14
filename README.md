@@ -61,9 +61,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261212.4
+## Latest preview — 1.0.0-preview.20261214
 
-`PopulatePlateMatSupport` refreshes a plate mat with all three reported moduli and its assigned plates. `StaadInput.FormatMultilinearSpringPoint` formats one displacement and stiffness pair for a STAAD spring curve. [Plate mat refresh](docs/Support-Foundations.md#refresh-an-existing-plate-mat) and [Multilinear spring points](docs/Support-Foundations.md#format-a-multilinear-spring-point).
+`GetSteelDesignCommands` lists command identifiers from the embedded STAAD.Pro 2025 catalog. `ReadSlidingDisplacement` reads the signed translation along a support's configured sliding axis. [Steel design command catalog](docs/Commands-and-Support.md#browse-the-steel-design-command-catalog) · [Sliding displacement](docs/Support-Foundations.md#read-the-sliding-axis-displacement).
 
 ## Detached geometry diagnostics
 

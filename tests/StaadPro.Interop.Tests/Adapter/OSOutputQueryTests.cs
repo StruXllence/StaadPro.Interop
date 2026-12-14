@@ -11,6 +11,7 @@ using StaadPro.Interop.Enums;
 using StaadPro.Interop.Enums.Output;
 using StaadPro.Interop.Models;
 using StaadPro.Interop.Models.Output;
+using StaadPro.Interop.Models.Support;
 
 namespace StaadPro.Interop.Tests.Adapter
 {
@@ -163,6 +164,37 @@ namespace StaadPro.Interop.Tests.Adapter
                 Assert.That(values, Is.EqualTo(new[] { -0.5, 0.5, 1.5, 2.5, 3.5, 4.5 }));
                 Assert.That(native.Calls, Is.EqualTo(new[] { "GetNodeDisplacements" }));
                 Assert.That(native.Arguments.Single(), Is.EqualTo(new[] { 17, 41 }));
+            }
+        }
+
+        [TestCase(StaadPro.Interop.Enums.GlobalAxis.X, 1d)]
+        [TestCase(StaadPro.Interop.Enums.GlobalAxis.Y, -2d)]
+        [TestCase(StaadPro.Interop.Enums.GlobalAxis.Z, 3d)]
+        public void SlidingDisplacementUsesTheConfiguredAxisAndOneNativeRead(StaadPro.Interop.Enums.GlobalAxis axis, double expected)
+        {
+            var native = new Native { ReplaceArray = _ => new[] { 1d, -2, 3, -4, 5, -6 } };
+            using (var wrapper = Wrap(native))
+            {
+                var slot = new SlotSupport(SlotBaseRestraints.GuidedPin(17, axis), axis, null, new SlotEnd(0.1));
+                Assert.That(wrapper.Output.ReadSlidingDisplacement(slot, 41), Is.EqualTo(expected));
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetNodeDisplacements" }));
+                Assert.That(native.Arguments.Single(), Is.EqualTo(new[] { 17, 41 }));
+            }
+        }
+
+        [Test]
+        public void SlidingDisplacementRejectsInvalidRequestsAndUnavailableResults()
+        {
+            var native = new Native { Status = false };
+            using (var wrapper = Wrap(native))
+            {
+                var axis = StaadPro.Interop.Enums.GlobalAxis.Y;
+                var slot = new SlotSupport(SlotBaseRestraints.GuidedPin(17, axis), axis, null, new SlotEnd(0.1));
+                Assert.Throws<ArgumentNullException>(() => wrapper.Output.ReadSlidingDisplacement(null, 41));
+                Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Output.ReadSlidingDisplacement(slot, 0));
+                Assert.That(native.Calls, Is.Empty);
+                Assert.Throws<InvalidOperationException>(() => wrapper.Output.ReadSlidingDisplacement(slot, 41));
+                Assert.That(native.Calls.Count, Is.EqualTo(1));
             }
         }
 
@@ -384,11 +416,11 @@ namespace StaadPro.Interop.Tests.Adapter
             }
         }
         [Test]
-        public void PublicContractHas136TypedOperationsWithoutReferenceOutputs()
+        public void PublicContractHas137TypedOperationsWithoutReferenceOutputs()
         {
             Assert.That(Queries, Has.Length.EqualTo(15));
             var all = typeof(IOSOutput).GetMethods().Where(m => !m.IsSpecialName).ToArray();
-            Assert.That(all, Has.Length.EqualTo(136));
+            Assert.That(all, Has.Length.EqualTo(137));
             foreach (var method in all)
             {
                 Assert.That(method.GetParameters().Any(p => p.ParameterType.IsByRef), Is.False);
@@ -397,6 +429,7 @@ namespace StaadPro.Interop.Tests.Adapter
                     resultType = resultType.GetGenericArguments()[0];
                 Assert.That(resultType == typeof(PlateCornerForcesResultSet) || resultType == typeof(MemberCoordinateSystem) || resultType == typeof(OutputPopulationResult) ||
                     resultType == typeof(PlateCutLineResult) || resultType == typeof(StaadPro.Interop.Models.PlateStressResult) ||
+                    (resultType == typeof(double) && method.Name == nameof(IOSOutput.ReadSlidingDisplacement)) ||
                     (resultType == typeof(double[]) && method.Name is nameof(IOSOutput.ReadDisplacements) or nameof(IOSOutput.ReadReactions)) ||
                     (resultType == typeof(Forces) && method.Name is nameof(IOSOutput.GetResultantForceAlongLineForPlateList) or
                         nameof(IOSOutput.GetResultantForceAlongLineForPlateListAsync)) ||

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using StaadPro.Interop.Enums.SteelDesignCommands;
 using StaadPro.Interop.Enums;
 using StaadPro.Interop.Enums.AnalysisCommands;
 using StaadPro.Interop.Models.Commands;
@@ -11,6 +13,24 @@ namespace StaadPro.Interop.Adapters.Interfaces
     {
         /// <summary>Gets the captured native receiver; raw calls bypass typed validation and coordination.</summary>
         dynamic ComObject { get; }
+
+        /// <summary>Lists the steel design command identifiers for a selected STAAD.Pro design code.</summary>
+        /// <param name="designCode">The documented OpenSTAAD steel design code identifier.</param>
+        /// <returns>A cached, read-only list in catalog order. A known code without a command table returns an empty list.</returns>
+        /// <remarks>
+        /// Uses the embedded STAAD.Pro 2025 OpenSTAAD command catalog. Descriptors identify the code, command number,
+        /// keyword and source table. They are provisional catalog entries. Operand order, units, assignment requirements
+        /// and availability in the running build require separate qualification. This lookup performs no COM calls and
+        /// leaves the active model unchanged.
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The design code identifier is undefined.</exception>
+        /// <exception cref="InvalidOperationException">The embedded catalog is missing or invalid.</exception>
+        /// <example><code>
+        /// var catalog = commands.GetSteelDesignCommands(StaadPro.Interop.Enums.SteelDesignCommands.StaadSteelDesignCode.Aisc360_16);
+        /// foreach (var entry in catalog)
+        ///     System.Console.WriteLine(entry.Key.Keyword + " " + entry.Key.CommandNumber);
+        /// </code></example>
+        IReadOnlyList<SteelDesignCommandDescriptor> GetSteelDesignCommands(StaadSteelDesignCode designCode);
 
         /// <summary>Configures first-order elastic analysis instructions.</summary>
         /// <param name="printOption">Native print selector 0..6. Cable and buckling operations reject PrintModeShapes (4); this is not a bit mask.</param>

@@ -537,6 +537,10 @@ foreach (var pair in supportTypes)
 
 The adapter validates up to 100,000 supplied IDs before making native calls. An empty sequence returns an empty dictionary. A failed or unrecognized type ends the query. Use `GetSupportType(nodeId)` to inspect the raw type code for one node.
 
+## Read the sliding-axis displacement
+
+Use `wrapper.Output.ReadSlidingDisplacement(slot, loadCaseId)` to read the signed global translation at the slot's main node. The result keeps OpenSTAAD's reported units and sign. Use `ReadDisplacements` for all six components. The query requires existing results and performs one native read.
+
 ## Format a multilinear spring point
 
 `StaadInput.FormatMultilinearSpringPoint(-0.125, 2500)` returns `-0.125 2500`. Include the pair in the `SPRINGS` entry of a `MULTILINEAR SPRINGS` block. Use the active model units and supply at least two pairs ordered from smallest to largest displacement. Import `StaadPro.Interop.Models.Support`. [Bentley multilinear spring syntax](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v20/en/STD_MULTILINEAR_SPRINGS.html).

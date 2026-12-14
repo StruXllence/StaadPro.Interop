@@ -12,12 +12,12 @@
     <RootNamespace>StaadPro.Interop</RootNamespace>
     <PackageId>StaadPro.Interop</PackageId>
     <Version>1.0.0</Version>
-    <ReleaseDocumentationVersion>1.0.0-preview.20261212.4</ReleaseDocumentationVersion>
+    <ReleaseDocumentationVersion>1.0.0-preview.20261214</ReleaseDocumentationVersion>
     <PackageVersion>$(ReleaseDocumentationVersion)</PackageVersion>
     <Authors>Srinivasa Rao Masanam</Authors>
     <Company>StruXllence</Company>
     <Copyright>Copyright (c) 2026 StruXllence</Copyright>
-    <PackageReleaseNotes>Added PopulatePlateMatSupport for verified in-place plate mat refresh and a formatter for displacement-stiffness pairs in multilinear spring input.</PackageReleaseNotes>
+    <PackageReleaseNotes>Added a typed steel design command catalog and signed displacement queries along a configured sliding support axis.</PackageReleaseNotes>
     <Description>C# OpenSTAAD wrapper for Bentley STAAD.Pro on Windows and .NET Framework 4.8.1. Automate geometry, load cases, member properties, supports, and analysis results through typed APIs with XML IntelliSense.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageTags>staad;staad-pro;openstaad;openstaad-api;windows;structural-engineering;structural-analysis;engineering-automation;csharp;dotnet-framework;com-interop;geometry;loads;bentley;struxllence</PackageTags>
@@ -42,6 +42,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Catalogs/staadpro-2025-steel-design-commands.json" LogicalName="StaadPro.Interop.Catalogs.staadpro-2025-steel-design-commands.json" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 

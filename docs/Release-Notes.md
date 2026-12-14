@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261214 - 14 December 2026
+
+`GetSteelDesignCommands` lists command identifiers from the embedded STAAD.Pro 2025 catalog. `ReadSlidingDisplacement` reads the signed translation along a support's configured sliding axis. [Steel design command catalog](Commands-and-Support.md#browse-the-steel-design-command-catalog) · [Sliding displacement](Support-Foundations.md#read-the-sliding-axis-displacement).
+
 ## 1.0.0-preview.20261212.4 - 12 December 2026
 
 `PopulatePlateMatSupport` refreshes a plate mat with all three reported moduli and its assigned plates. `StaadInput.FormatMultilinearSpringPoint` formats one displacement and stiffness pair for a STAAD spring curve. [Plate mat refresh](Support-Foundations.md#refresh-an-existing-plate-mat) and [Multilinear spring points](Support-Foundations.md#format-a-multilinear-spring-point).

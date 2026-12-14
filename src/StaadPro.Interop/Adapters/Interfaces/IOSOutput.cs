@@ -7,6 +7,7 @@ using StaadPro.Interop.Enums.Output;
 using StaadPro.Interop.Enums;
 using StaadPro.Interop.Models;
 using StaadPro.Interop.Models.Output;
+using StaadPro.Interop.Models.Support;
 
 namespace StaadPro.Interop.Adapters.Interfaces
 {
@@ -57,6 +58,25 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// <example><code>double[] components = wrapper.Output.ReadDisplacements(17, 1);
         /// System.Console.WriteLine(components[0]);</code></example>
         double[] ReadDisplacements(int node, int loadCase);
+
+        /// <summary>Reads the signed global translation along a sliding support's configured axis.</summary>
+        /// <param name="slot">The support definition providing the positive analytical node number and the global sliding axis.</param>
+        /// <param name="loadCaseId">A positive load case number with existing results.</param>
+        /// <returns>The native DX, DY or DZ value in its original units and sign convention.</returns>
+        /// <remarks>Use this method when only the slot's translation is needed. Use <c>ReadDisplacements</c> for all six components or <c>GetNodeDisplacements</c> for a status-bearing observation. Performs one synchronous result query on the caller's established COM apartment and requires six written finite components. Native units and signs are preserved. It leaves existing analysis and model state unchanged. Reacquire Output after refreshing the wrapper.</remarks>
+        /// <exception cref="ArgumentNullException">The support definition is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The load case number is nonpositive.</exception>
+        /// <exception cref="InvalidOperationException">The captured binding is unusable, the query fails, or the native status or components are malformed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD raises a COM error.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native query is unavailable.</exception>
+        /// <example><code>
+        /// var axis = StaadPro.Interop.Enums.GlobalAxis.Y;
+        /// var open = StaadPro.Interop.Models.Support.SlotBaseRestraints.GuidedPin(17, axis);
+        /// var slot = new StaadPro.Interop.Models.Support.SlotSupport(open, axis, null, new StaadPro.Interop.Models.Support.SlotEnd(0.1));
+        /// var translation = wrapper.Output.ReadSlidingDisplacement(slot, 1);
+        /// System.Console.WriteLine(translation);
+        /// </code></example>
+        double ReadSlidingDisplacement(SlotSupport slot, int loadCaseId);
 
         /// <summary>Reads the global reaction forces and moments at a support node for an existing load case.</summary>
         /// <param name="node">Positive supported analytical node number.</param>

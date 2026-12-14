@@ -224,6 +224,10 @@ if (applyChanges)
 ~~~
 Use the existing StaadPro.Interop.Adapters.Interfaces and StaadPro.Interop.Enums namespaces. Calls run synchronously on the caller’s established COM apartment. Each domain gate serializes its typed calls and checks captured binding identity before and after dispatch. External model edits, raw calls, other adapters and other wrappers are not locked out. Reacquire an adapter after wrapper refresh. A post-call error may occur after native mutation.
 
+## Browse the steel design command catalog
+
+Call `wrapper.Commands.GetSteelDesignCommands(designCode)` to retrieve the embedded STAAD.Pro 2025 reference entries for a design code. Each entry provides the command number, keyword, design code and table provenance. A known code without a table, such as `AiscAsd`, returns an empty collection. The query performs no native dispatch. Catalog entries are provisional and their operand definitions and applicability require separate qualification. [Bentley steel design parameter reference](https://prd-aws-docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.0/Help/en/topics/Commands_TechRef/r-stpst_Parameter_Specifications.html).
+
 ## Verification
 
 Release validation passed all 6,320 offline tests, including 284 new Commands/Support regression cases. All 50 new interface/adapter XML examples compiled and executed with mutation guards disabled; no native calls occurred. The Release consumer build completed with zero warnings and errors. Managed tests do not certify live COM marshaling, native model effects or engineering behavior. No real model mutation or solver execution is used by these checks.
