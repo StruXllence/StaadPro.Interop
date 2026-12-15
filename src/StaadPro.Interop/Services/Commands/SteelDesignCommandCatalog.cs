@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Newtonsoft.Json;
 using StaadPro.Interop.Enums.SteelDesignCommands;
 using StaadPro.Interop.Models.Commands;
@@ -10,18 +11,105 @@ namespace StaadPro.Interop.Services.Commands
     internal static class SteelDesignCommandCatalog
     {
         private const string ResourceName = "StaadPro.Interop.Catalogs.staadpro-2025-steel-design-commands.json";
-        private static readonly Lazy<Dictionary<StaadSteelDesignCode, IReadOnlyList<SteelDesignCommandDescriptor>>> Catalog =
-            new Lazy<Dictionary<StaadSteelDesignCode, IReadOnlyList<SteelDesignCommandDescriptor>>>(Load);
+        private static readonly Lazy<CatalogIndex> Catalog = new Lazy<CatalogIndex>(Load);
 
         internal static IReadOnlyList<SteelDesignCommandDescriptor> GetCommands(StaadSteelDesignCode designCode)
         {
             if (!Enum.IsDefined(typeof(StaadSteelDesignCode), designCode))
                 throw new ArgumentOutOfRangeException(nameof(designCode));
 
-            return Catalog.Value[designCode];
+            return Catalog.Value.Commands[designCode];
         }
 
-        private static Dictionary<StaadSteelDesignCode, IReadOnlyList<SteelDesignCommandDescriptor>> Load()
+        internal static SteelDesignCommandValidationResult Validate(SteelDesignCommandRequest request)
+        {
+            CatalogIndex catalog = Catalog.Value;
+            var errors = new List<string>();
+            var warnings = new List<string>();
+            if (request == null)
+            {
+                errors.Add("A steel design command request is required.");
+                return new SteelDesignCommandValidationResult(null, errors, warnings, null, null, null, null, catalog.Version);
+            }
+
+            SteelDesignCommandKey key = request.Key;
+            SteelDesignCommandDescriptor descriptor = null;
+            if (!catalog.Commands.TryGetValue(key.DesignCode, out IReadOnlyList<SteelDesignCommandDescriptor> commands))
+                errors.Add($"Design code {(int)key.DesignCode} is not in the steel design catalog.");
+            else if (key.CommandNumber <= 0)
+                errors.Add("The command number must be positive.");
+            else if (key.Keyword.Length == 0)
+                errors.Add("The command keyword is required.");
+            else
+            {
+                descriptor = commands.SingleOrDefault(entry => entry.Key.Equals(key));
+                if (descriptor == null)
+                    errors.Add($"Command {key.Keyword} ({key.CommandNumber}) is not listed for design code {(int)key.DesignCode}.");
+            }
+
+            if (descriptor?.SupportStatus == SteelDesignCatalogSupportStatus.Provisional)
+            {
+                const string provisional = "The catalog confirms the command identity. Native operand and assignment requirements remain provisional.";
+                if (request.AllowProvisionalCatalogEntry)
+                    warnings.Add(provisional);
+                else
+                    errors.Add(provisional + " AllowProvisionalCatalogEntry must be true to accept this entry.");
+            }
+
+            int[] integers = OrderOperands(request.IntegerOperands, operand => operand.Value, "integer", errors);
+            double[] floats = OrderOperands(request.FloatOperands, operand => operand.Value, "floating-point", errors);
+            string[] strings = OrderOperands(request.StringOperands, operand => operand.Value, "string", errors);
+            foreach (SteelDesignFloatOperand operand in request.FloatOperands.Where(value => value != null))
+            {
+                if (!Enum.IsDefined(typeof(SteelDesignUnitDimension), operand.UnitDimension))
+                    errors.Add($"Floating-point operand slot {operand.SlotIndex} has an undefined unit dimension.");
+                else if (operand.UnitDimension != SteelDesignUnitDimension.Dimensionless &&
+                    operand.UnitDimension != SteelDesignUnitDimension.Unspecified &&
+                    string.IsNullOrWhiteSpace(operand.UnitContext) && string.IsNullOrWhiteSpace(request.SourceUnitContext))
+                    errors.Add($"Floating-point operand slot {operand.SlotIndex} requires an explicit input-unit context.");
+                if (double.IsNaN(operand.Value) || double.IsInfinity(operand.Value))
+                    errors.Add($"Floating-point operand slot {operand.SlotIndex} must be finite.");
+            }
+            foreach (SteelDesignStringOperand operand in request.StringOperands.Where(value => value != null))
+            {
+                if (string.IsNullOrWhiteSpace(operand.Value))
+                    errors.Add($"String operand slot {operand.SlotIndex} requires nonblank text.");
+                else if (operand.Value.Any(char.IsControl))
+                    errors.Add($"String operand slot {operand.SlotIndex} contains a control character.");
+            }
+
+            int[] assignmentIds = request.Assignment.TargetIds.ToArray();
+            if (!Enum.IsDefined(typeof(SteelDesignAssignmentTargetKind), request.Assignment.TargetKind))
+                errors.Add("The assignment target category is undefined.");
+            if (assignmentIds.Any(id => id <= 0))
+                errors.Add("Assignment IDs must be positive.");
+            if (assignmentIds.Distinct().Count() != assignmentIds.Length)
+                errors.Add("Assignment IDs must be distinct.");
+
+            return new SteelDesignCommandValidationResult(descriptor, errors, warnings, integers, floats,
+                strings, assignmentIds, catalog.Version);
+        }
+
+        private static TValue[] OrderOperands<TOperand, TValue>(IReadOnlyList<TOperand> operands,
+            Func<TOperand, TValue> selectValue, string family, List<string> errors) where TOperand : SteelDesignOperand
+        {
+            TOperand[] ordered = operands.Where(operand => operand != null).OrderBy(operand => operand.SlotIndex).ToArray();
+            if (ordered.Length != operands.Count)
+                errors.Add($"The {family} operand family contains a null entry.");
+            if (ordered.Select(operand => operand.SlotIndex).Distinct().Count() != ordered.Length)
+                errors.Add($"The {family} operand family contains duplicate slot indices.");
+            for (int index = 0; index < ordered.Length; index++)
+            {
+                if (ordered[index].SlotIndex != index)
+                {
+                    errors.Add($"The {family} operand slots must be contiguous from zero. Expected slot {index}.");
+                    break;
+                }
+            }
+            return ordered.Select(selectValue).ToArray();
+        }
+
+        private static CatalogIndex Load()
         {
             using (Stream stream = typeof(SteelDesignCommandCatalog).Assembly.GetManifestResourceStream(ResourceName))
             {
@@ -40,7 +128,7 @@ namespace StaadPro.Interop.Services.Commands
             }
         }
 
-        private static Dictionary<StaadSteelDesignCode, IReadOnlyList<SteelDesignCommandDescriptor>> Index(CatalogData data)
+        private static CatalogIndex Index(CatalogData data)
         {
             int expectedCodes = Enum.GetValues(typeof(StaadSteelDesignCode)).Length;
             if (data?.Codes == null || data.Codes.Length != expectedCodes || data.Groups == null ||
@@ -95,7 +183,19 @@ namespace StaadPro.Interop.Services.Commands
                 }
                 result.Add(code, descriptors.AsReadOnly());
             }
-            return result;
+            return new CatalogIndex(data.Version, result);
+        }
+
+        private sealed class CatalogIndex
+        {
+            internal CatalogIndex(string version, Dictionary<StaadSteelDesignCode, IReadOnlyList<SteelDesignCommandDescriptor>> commands)
+            {
+                Version = version;
+                Commands = commands;
+            }
+
+            internal string Version { get; }
+            internal Dictionary<StaadSteelDesignCode, IReadOnlyList<SteelDesignCommandDescriptor>> Commands { get; }
         }
 
         private sealed class CatalogData

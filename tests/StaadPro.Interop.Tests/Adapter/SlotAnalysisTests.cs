@@ -8,6 +8,40 @@ namespace StaadPro.Interop.Tests.Adapter
     [TestFixture]
     public sealed class SlotAnalysisTests
     {
+        [TestCase(SlotContactState.Open, 0.5, 0, true, SlotContactState.Open)]
+        [TestCase(SlotContactState.Open, -1.2, 0, false, SlotContactState.Negative)]
+        [TestCase(SlotContactState.Open, 1.2, 0, false, SlotContactState.Positive)]
+        [TestCase(SlotContactState.Open, 0.5, 1, false, SlotContactState.Open)]
+        [TestCase(SlotContactState.Negative, -1.2, 6, true, SlotContactState.Negative)]
+        [TestCase(SlotContactState.Positive, 1.2, -6, true, SlotContactState.Positive)]
+        [TestCase(SlotContactState.Positive, 1.2, 6, false, SlotContactState.Open)]
+        [TestCase(SlotContactState.Positive, 1.2, -3, false, SlotContactState.Positive)]
+        public void ChecksOpenTravelAndSignedElasticReaction(SlotContactState state, double displacement,
+            double reaction, bool admissible, SlotContactState suggestion)
+        {
+            var stop = new SlotEnd(1, 30);
+            var slot = new SlotSupport(SlotBaseRestraints.GuidedPin(17, GlobalAxis.X), GlobalAxis.X, stop, stop);
+            var result = SlotAnalysis.CheckState(slot, state, displacement, reaction, 1e-6, 1e-6);
+            Assert.That(result.IsAdmissible, Is.EqualTo(admissible));
+            Assert.That(result.SuggestedState, Is.EqualTo(suggestion));
+            Assert.That(result.Message, Is.Not.Empty);
+        }
+
+        [Test]
+        public void ChecksRigidTravelAndRejectsMissingInvalidAndOverflowingInputs()
+        {
+            var pin = SlotBaseRestraints.GuidedPin(17, GlobalAxis.X);
+            var rigid = new SlotSupport(pin, GlobalAxis.X, null, new SlotEnd(1));
+            var elastic = new SlotSupport(pin, GlobalAxis.X, null, new SlotEnd(0, double.MaxValue));
+            Assert.That(SlotAnalysis.CheckState(rigid, SlotContactState.Positive, 1, -5, 0, 0).IsAdmissible, Is.True);
+            Assert.That(SlotAnalysis.CheckState(rigid, SlotContactState.Positive, 1.01, -5, 0, 0).IsAdmissible, Is.False);
+            Assert.Throws<ArgumentException>(() => SlotAnalysis.CheckState(rigid, SlotContactState.Negative, -1, 5, 0, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => SlotAnalysis.CheckState(rigid, (SlotContactState)99, 1, -5, 0, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => SlotAnalysis.CheckState(rigid, SlotContactState.Open, double.NaN, 0, 0, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => SlotAnalysis.CheckState(rigid, SlotContactState.Open, 0, 0, 0, -1));
+            Assert.Throws<InvalidOperationException>(() => SlotAnalysis.CheckState(elastic, SlotContactState.Positive, 2, -5, 0, 0));
+        }
+
         [TestCase(SlotAnalysisKind.FirstOrderStatic, SupportRoute.MultilinearStatic)]
         [TestCase(SlotAnalysisKind.PDeltaStatic, SupportRoute.StaticContactStates)]
         [TestCase(SlotAnalysisKind.MovingLoadStatic, SupportRoute.StaticContactStates)]

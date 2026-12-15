@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261215 - 15 December 2026
+
+Added `ValidateSteelDesignCommand` for managed catalog and operand checks with ordered values and validation diagnostics. Added `SlotAnalysis.CheckState` to evaluate a solved open, rigid-stop or elastic-stop result from signed displacement and reaction. [Command validation](Commands-and-Support.md#validate-a-steel-design-command) · [Support state checks](Support-Foundations.md#check-a-solved-sliding-support-state).
+
 ## 1.0.0-preview.20261214 - 14 December 2026
 
 `GetSteelDesignCommands` lists command identifiers from the embedded STAAD.Pro 2025 catalog. `ReadSlidingDisplacement` reads the signed translation along a support's configured sliding axis. [Steel design command catalog](Commands-and-Support.md#browse-the-steel-design-command-catalog) · [Sliding displacement](Support-Foundations.md#read-the-sliding-axis-displacement).

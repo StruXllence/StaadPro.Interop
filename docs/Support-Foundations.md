@@ -632,3 +632,9 @@ Call `GetPlateMatSupport(supportId, getPlateById)` for one plate mat definition.
 ## Format a sliding contact state
 
 `StaadInput.BuildContact(slot, state, anchor)` formats one assumed state. Open travel uses the released support. A rigid stop enforces the signed gap. An elastic stop uses an `AxialStopAnchor` to place an auxiliary truss member and returns its node as the reaction location. Supply consistent units and unused auxiliary IDs. Use `ApplyToTemplate` to place the fragments and check the solved contact state separately.
+
+## Check a solved sliding support state
+
+Call `SlotAnalysis.CheckState(slot, state, displacement, reaction, displacementTolerance, forceTolerance)` with results for the assumed state. Supply signed translation and reaction on the structure along the slot's global sliding axis. Use consistent units for the clearances, stiffnesses and tolerances.
+
+For an open state, the check evaluates travel clearance and near-zero reaction. For an engaged state, it checks travel at a rigid stop or the force-displacement relationship at an elastic stop. Use the returned admissibility, suggested state and message to inspect the supplied solution.

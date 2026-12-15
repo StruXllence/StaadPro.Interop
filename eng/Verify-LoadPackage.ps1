@@ -522,6 +522,13 @@ try {
     }
     if ($slotEligibility.SelectSingleNode('param').name -cne 'slot') { throw 'Incorrect slot eligibility parameter name.' }
     $supportSnippets += '{' + $newLine + $slotEligibility.SelectSingleNode('example/code').InnerText + $newLine + '}'
+    $slotStateId = 'M:StaadPro.Interop.Models.Support.SlotAnalysis.CheckState(StaadPro.Interop.Models.Support.SlotSupport,StaadPro.Interop.Models.Support.SlotContactState,System.Double,System.Double,System.Double,System.Double)'
+    $slotState = $xml.SelectSingleNode("//member[@name='$slotStateId']")
+    foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
+        if ($null -eq $slotState -or $null -eq $slotState.SelectSingleNode($tag)) { throw "Incomplete $tag for $slotStateId." }
+    }
+    if ((@($slotState.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'slot,state,displacement,reaction,displacementTolerance,forceTolerance') { throw 'Incorrect slot state parameter names.' }
+    $supportSnippets += '{' + $newLine + $slotState.SelectSingleNode('example/code').InnerText + $newLine + '}'
     $slotRouteId = 'M:StaadPro.Interop.Models.Support.SlotAnalysis.SelectRoute(StaadPro.Interop.Models.Support.SlotSupport,StaadPro.Interop.Models.Support.SlotAnalysisKind,System.Boolean,System.Boolean,System.Boolean,System.Boolean)'
     $slotRoute = $xml.SelectSingleNode("//member[@name='$slotRouteId']")
     foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
@@ -590,7 +597,7 @@ try {
     $commandSnippets = @()
     foreach ($owner in @('Adapters.Interfaces.IOSCommands', 'Adapters.Models.OSCommandsAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 18) { throw "Expected 18 Commands contracts for $owner." }
+        if ($entries.Count -ne 19) { throw "Expected 19 Commands contracts for $owner." }
         foreach ($entry in $entries) {
             foreach ($tag in @('summary','returns','remarks','example/code')) {
                 if ([string]::IsNullOrWhiteSpace($entry.SelectSingleNode($tag).InnerText)) { throw "Incomplete Commands $tag for $($entry.name)" }
@@ -599,7 +606,16 @@ try {
             $commandSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.CommandsSupportFixture.Root { Command = new PackageVerification.CommandsSupportFixture.Native() })) {' + $newLine + $binding + $newLine + $entry.SelectSingleNode('example/code').InnerText + $newLine + '}'
         }
     }
-    if ($commandSnippets.Count -ne 36) { throw 'Expected 36 Commands XML examples.' }
+    if ($commandSnippets.Count -ne 38) { throw 'Expected 38 Commands XML examples.' }
+    $validationSuffix = 'ValidateSteelDesignCommand(StaadPro.Interop.Models.Commands.SteelDesignCommandRequest)'
+    $validationInterface = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Interfaces.IOSCommands.$validationSuffix']")
+    $validationAdapter = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Models.OSCommandsAdapter.$validationSuffix']")
+    if ($null -eq $validationInterface -or $null -eq $validationAdapter -or
+        $validationInterface.SelectSingleNode('param').name -cne 'request' -or
+        $null -eq $validationInterface.SelectSingleNode('exception') -or
+        $validationInterface.InnerXml -cne $validationAdapter.InnerXml) {
+        throw 'Incomplete or mismatched command validation IntelliSense.'
+    }
     $tableGuide = Read-PackageEntry 'docs/Table-Report-Foundations.md'
     $tableGuide += Read-PackageEntry 'docs/Table-Lifecycle-and-Formatting.md'
     $tableGuide += Read-PackageEntry 'docs/Table-Completion-and-View-Foundations.md'

@@ -32,6 +32,9 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// </code></example>
         IReadOnlyList<SteelDesignCommandDescriptor> GetSteelDesignCommands(StaadSteelDesignCode designCode);
 
+        /// <include file="../../Documentation/SteelDesignCommandValidation.xml" path="doc/members/member[@name='ValidateSteelDesignCommand']/*" />
+        SteelDesignCommandValidationResult ValidateSteelDesignCommand(SteelDesignCommandRequest request);
+
         /// <summary>Configures first-order elastic analysis instructions.</summary>
         /// <param name="printOption">Native print selector 0..6. Cable and buckling operations reject PrintModeShapes (4); this is not a bit mask.</param>
         /// <returns>A named CommandSubmissionResult receipt with actual native evidence and operation-specific status. No Data property, native reference output, fabricated identifier or analysis result is returned.</returns>

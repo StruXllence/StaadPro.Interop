@@ -61,9 +61,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261214
+## Latest preview — 1.0.0-preview.20261215
 
-`GetSteelDesignCommands` lists command identifiers from the embedded STAAD.Pro 2025 catalog. `ReadSlidingDisplacement` reads the signed translation along a support's configured sliding axis. [Steel design command catalog](docs/Commands-and-Support.md#browse-the-steel-design-command-catalog) · [Sliding displacement](docs/Support-Foundations.md#read-the-sliding-axis-displacement).
+`ValidateSteelDesignCommand` matches command identity against the embedded catalog and checks operand and assignment structure. `SlotAnalysis.CheckState` evaluates a solved open or engaged support state from signed displacement and reaction. [Command validation](docs/Commands-and-Support.md#validate-a-steel-design-command) · [Support state checks](docs/Support-Foundations.md#check-a-solved-sliding-support-state).
 
 ## Detached geometry diagnostics
 

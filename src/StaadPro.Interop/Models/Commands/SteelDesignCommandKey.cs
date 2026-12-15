@@ -6,11 +6,15 @@ namespace StaadPro.Interop.Models.Commands
     /// <summary>Identifies a steel design command within a specific design code edition.</summary>
     public sealed class SteelDesignCommandKey : IEquatable<SteelDesignCommandKey>
     {
-        internal SteelDesignCommandKey(StaadSteelDesignCode designCode, int commandNumber, string keyword)
+        /// <summary>Captures a steel design command identifier for catalog lookup or validation.</summary>
+        /// <param name="designCode">The STAAD design code identifier.</param>
+        /// <param name="commandNumber">The documented native command number.</param>
+        /// <param name="keyword">The documented keyword. Surrounding whitespace is trimmed and letters are uppercased using invariant culture.</param>
+        public SteelDesignCommandKey(StaadSteelDesignCode designCode, int commandNumber, string keyword)
         {
             DesignCode = designCode;
             CommandNumber = commandNumber;
-            Keyword = keyword;
+            Keyword = (keyword ?? string.Empty).Trim().ToUpperInvariant();
         }
 
         /// <summary>Gets the design code identifier.</summary>

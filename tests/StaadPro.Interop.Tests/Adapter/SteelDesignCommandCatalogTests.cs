@@ -13,6 +13,84 @@ namespace StaadPro.Interop.Tests.Adapter
     public sealed class SteelDesignCommandCatalogTests
     {
         [Test]
+        public void ValidatesAnOptedInCommandAndOrdersEachOperandFamilyWithoutNativeCalls()
+        {
+            var native = new CommandsSupportFixture.Native();
+            using (var wrapper = new OpenStaadWrapper(new CommandsSupportFixture.Root { Command = native }))
+            {
+                var commands = wrapper.Commands;
+                var key = new SteelDesignCommandKey(StaadSteelDesignCode.Aisc360_16, 9010, " code ");
+                var integers = new[] { new SteelDesignIntegerOperand(1, 20), new SteelDesignIntegerOperand(0, -5) };
+                var request = new SteelDesignCommandRequest(key, integers,
+                    new[] { new SteelDesignFloatOperand(0, 2.5, SteelDesignUnitDimension.Length) },
+                    new[] { new SteelDesignStringOperand(0, " user value ") },
+                    new SteelDesignAssignment(SteelDesignAssignmentTargetKind.Members, new[] { 23, 11 }),
+                    sourceUnitContext: "m", allowProvisionalCatalogEntry: true);
+                integers[0] = null;
+
+                var result = commands.ValidateSteelDesignCommand(request: request);
+
+                Assert.That(result.IsValid, Is.True);
+                Assert.That(result.Descriptor, Is.SameAs(commands.GetSteelDesignCommands(StaadSteelDesignCode.Aisc360_16)[0]));
+                Assert.That(result.CatalogVersion, Is.EqualTo(result.Descriptor.CatalogVersion));
+                Assert.That(result.Warnings, Has.Some.Contains("provisional"));
+                Assert.That(result.IntegerValues, Is.EqualTo(new[] { -5, 20 }));
+                Assert.That(result.FloatValues, Is.EqualTo(new[] { 2.5 }));
+                Assert.That(result.StringValues, Is.EqualTo(new[] { " user value " }));
+                Assert.That(result.AssignmentIds, Is.EqualTo(new[] { 23, 11 }));
+                Assert.That(native.Calls, Is.Empty);
+            }
+        }
+
+        [Test]
+        public void RejectsMissingRequestsMismatchedKeysAndUnacceptedProvisionalEntries()
+        {
+            var native = new CommandsSupportFixture.Native();
+            using (var wrapper = new OpenStaadWrapper(new CommandsSupportFixture.Root { Command = native }))
+            {
+                var commands = new StaadPro.Interop.Adapters.Models.OSCommandsAdapter(wrapper);
+                var known = commands.GetSteelDesignCommands(StaadSteelDesignCode.Aisc360_16)[0];
+                var unaccepted = commands.ValidateSteelDesignCommand(new SteelDesignCommandRequest(known.Key));
+                Assert.That(unaccepted.IsValid, Is.False);
+                Assert.That(unaccepted.Descriptor, Is.SameAs(known));
+                Assert.That(unaccepted.Errors, Has.Some.Contains("AllowProvisionalCatalogEntry"));
+                var wrongKeyword = new SteelDesignCommandKey(known.Key.DesignCode, known.Key.CommandNumber, "OTHER");
+                var mismatch = commands.ValidateSteelDesignCommand(new SteelDesignCommandRequest(wrongKeyword,
+                    allowProvisionalCatalogEntry: true));
+                Assert.That(mismatch.IsValid, Is.False);
+                Assert.That(mismatch.Descriptor, Is.Null);
+                var missing = commands.ValidateSteelDesignCommand(request: null);
+                Assert.That(missing.IsValid, Is.False);
+                Assert.That(missing.CatalogVersion, Is.EqualTo(known.CatalogVersion));
+                Assert.That(missing.IntegerValues, Is.Empty);
+                Assert.That(native.Calls, Is.Empty);
+            }
+        }
+
+        [Test]
+        public void ReportsMalformedOperandAndAssignmentFamiliesTogether()
+        {
+            var native = new CommandsSupportFixture.Native();
+            using (var wrapper = new OpenStaadWrapper(new CommandsSupportFixture.Root { Command = native }))
+            {
+                var commands = wrapper.Commands;
+                var request = new SteelDesignCommandRequest(new SteelDesignCommandKey(StaadSteelDesignCode.Aisc360_16, 9010, "CODE"),
+                    new[] { new SteelDesignIntegerOperand(1, 4), null, new SteelDesignIntegerOperand(1, 5) },
+                    new[] { new SteelDesignFloatOperand(0, double.PositiveInfinity, SteelDesignUnitDimension.Stress) },
+                    new[] { new SteelDesignStringOperand(0, "row\nend") },
+                    new SteelDesignAssignment((SteelDesignAssignmentTargetKind)100, new[] { 0, 3, 3 }),
+                    allowProvisionalCatalogEntry: true);
+
+                var result = commands.ValidateSteelDesignCommand(request);
+                Assert.That(result.IsValid, Is.False);
+                foreach (string expected in new[] { "null entry", "duplicate slot", "contiguous", "input-unit context",
+                    "finite", "control character", "category", "positive", "distinct" })
+                    Assert.That(result.Errors, Has.Some.Contains(expected));
+                Assert.That(native.Calls, Is.Empty);
+            }
+        }
+
+        [Test]
         public void ListsDocumentedCodesAndExactIdentifiersWithoutNativeDispatch()
         {
             var native = new CommandsSupportFixture.Native();

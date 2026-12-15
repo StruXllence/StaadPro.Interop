@@ -1,0 +1,21 @@
+<doc>
+  <members>
+    <member name="ValidateSteelDesignCommand">
+      <summary>Validates a steel design command request using the embedded command catalog.</summary>
+      <param name="request">The command key, positional operand families and optional assignment to inspect. Passing null returns a validation error.</param>
+      <returns>A <see cref="SteelDesignCommandValidationResult"/> with the matching descriptor, errors, warnings, slot-ordered values, assignment IDs and catalog version.</returns>
+      <remarks>
+        <para>Matches the design code, native command number and normalized keyword together. Integer, floating-point and string slots each start at zero and must be contiguous and distinct. Floating-point values must be finite. Dimensional values require input-unit context. Text values must be nonblank and free of control characters. Assignment IDs must be positive and distinct.</para>
+        <para>The embedded catalog supplies provisional command identifiers. Opt in through <see cref="SteelDesignCommandRequest.AllowProvisionalCatalogEntry"/> to accept a provisional match with a warning. A successful check establishes catalog identity and operand shape. Command-specific native applicability, operand meaning and units require qualification. This managed operation preserves the submitted units and performs no COM calls.</para>
+      </remarks>
+      <exception cref="InvalidOperationException">The embedded catalog is missing or invalid.</exception>
+      <example><code>
+var catalog = commands.GetSteelDesignCommands(StaadPro.Interop.Enums.SteelDesignCommands.StaadSteelDesignCode.Aisc360_16);
+var request = new StaadPro.Interop.Models.Commands.SteelDesignCommandRequest(catalog[0].Key);
+var validation = commands.ValidateSteelDesignCommand(request: request);
+foreach (string error in validation.Errors)
+    System.Console.WriteLine(error);
+      </code></example>
+    </member>
+  </members>
+</doc>

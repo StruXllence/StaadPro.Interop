@@ -228,6 +228,12 @@ Use the existing StaadPro.Interop.Adapters.Interfaces and StaadPro.Interop.Enums
 
 Call `wrapper.Commands.GetSteelDesignCommands(designCode)` to retrieve the embedded STAAD.Pro 2025 reference entries for a design code. Each entry provides the command number, keyword, design code and table provenance. A known code without a table, such as `AiscAsd`, returns an empty collection. The query performs no native dispatch. Catalog entries are provisional and their operand definitions and applicability require separate qualification. [Bentley steel design parameter reference](https://prd-aws-docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.0/Help/en/topics/Commands_TechRef/r-stpst_Parameter_Specifications.html).
 
+## Validate a steel design command
+
+Pass a `SteelDesignCommandRequest` to `wrapper.Commands.ValidateSteelDesignCommand(request)`. Start with a key returned by `GetSteelDesignCommands`. Supply zero-based contiguous slots separately for each operand family, plus an input-unit context for dimensional values and distinct positive target IDs for any assignment.
+
+Inspect `Errors` and `Warnings` in the result. Use the returned slot-ordered values after `IsValid` is true. Accept a provisional catalog entry by setting `allowProvisionalCatalogEntry` on the request. A successful check establishes catalog identity and operand shape. Live applicability and command-specific operand rules require separate qualification.
+
 ## Verification
 
 Release validation passed all 6,320 offline tests, including 284 new Commands/Support regression cases. All 50 new interface/adapter XML examples compiled and executed with mutation guards disabled; no native calls occurred. The Release consumer build completed with zero warnings and errors. Managed tests do not certify live COM marshaling, native model effects or engineering behavior. No real model mutation or solver execution is used by these checks.

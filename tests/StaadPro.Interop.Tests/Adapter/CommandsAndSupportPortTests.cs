@@ -247,7 +247,7 @@ namespace StaadPro.Interop.Tests.Adapter
         public void PublicPortCountsMatchAndDeprecatedOrGatedEntriesRemainUnavailable()
         {
             Assert.That(Contracts.Count, Is.EqualTo(25));
-            Assert.That(typeof(IOSCommands).GetMethods().Count(m => !m.IsSpecialName), Is.EqualTo(18));
+            Assert.That(typeof(IOSCommands).GetMethods().Count(m => !m.IsSpecialName), Is.EqualTo(19));
             Assert.That(typeof(IOSSupport).GetMethods().Count(m => !m.IsSpecialName), Is.EqualTo(58));
             foreach (string name in new[]
             {
@@ -615,7 +615,7 @@ namespace StaadPro.Interop.Tests.Adapter
             {
                 Assert.That(xml.Descendants("member").Single(m => (string)m.Attribute("name") == "T:" + type.FullName).Element("summary")?.Value, Is.Not.Null.And.Not.Empty);
                 foreach (var property in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
-                    Assert.That(xml.Descendants("member").Single(m => (string)m.Attribute("name") == "P:" + type.FullName + "." + property.Name).Element("summary")?.Value, Is.Not.Null.And.Not.Empty);
+                    Assert.That(xml.Descendants("member").Single(m => (string)m.Attribute("name") == "P:" + property.DeclaringType.FullName + "." + property.Name).Element("summary")?.Value, Is.Not.Null.And.Not.Empty);
             }
         }
     }
