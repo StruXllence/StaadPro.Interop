@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261215.1 - 15 December 2026
+
+`CreateSteelDesignCommand` submits a validated catalog-backed request. `ReadSlidingReaction` reads the signed reaction along the configured sliding axis. [Submit steel design commands](Commands-and-Support.md#submit-a-steel-design-command) · [Read sliding reactions](Support-Foundations.md#read-a-sliding-support-reaction).
+
 ## 1.0.0-preview.20261215 - 15 December 2026
 
 Added `ValidateSteelDesignCommand` for managed catalog and operand checks with ordered values and validation diagnostics. Added `SlotAnalysis.CheckState` to evaluate a solved open, rigid-stop or elastic-stop result from signed displacement and reaction. [Command validation](Commands-and-Support.md#validate-a-steel-design-command) · [Support state checks](Support-Foundations.md#check-a-solved-sliding-support-state).

@@ -43,6 +43,7 @@ namespace StaadPro.Interop.Tests.Adapter
                         nameof(IOSOutput.ReadDisplacements) => "components[0]",
                         nameof(IOSOutput.ReadSlidingDisplacement) => "translation",
                         nameof(IOSOutput.ReadReactions) => "reactions[1]",
+                        nameof(IOSOutput.ReadSlidingReaction) => "reaction",
                         nameof(IOSOutput.GetMemberLocalCoordinateSystem) => "XAxis",
                         nameof(IOSOutput.GetResultantForceAlongLineForPlateList) or
                         nameof(IOSOutput.GetResultantForceAlongLineForPlateListAsync) => "forces.Fx",

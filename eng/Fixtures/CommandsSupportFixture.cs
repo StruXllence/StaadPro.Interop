@@ -38,6 +38,12 @@ namespace PackageVerification
                 return Returns.TryGetValue(op, out var q) && q.Count > 0 ? q.Dequeue() : fallback;
             }
 
+            public void CreateSteelDesignCommand(int designCode, int commandNumber, int[] integers, double[] floats,
+                string[] strings, int[] assignmentIds)
+            {
+                R(nameof(CreateSteelDesignCommand), null, designCode, commandNumber, integers, floats, strings, assignmentIds);
+            }
+
             public void PerformAnalysis(object p0)
             {
                 R("PerformAnalysis", null, p0);

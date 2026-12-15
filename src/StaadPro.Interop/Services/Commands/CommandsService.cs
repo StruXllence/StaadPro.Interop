@@ -56,6 +56,20 @@ namespace StaadPro.Interop.Services.Commands
                 throw new ArgumentOutOfRangeException("printOption", "Mode-shape printing is reserved for this operation.");
         }
 
+        internal CommandSubmissionResult CreateSteelDesignCommand(SteelDesignCommandRequest request)
+        {
+            if (request == null)
+                throw new ArgumentNullException(nameof(request));
+            var validation = SteelDesignCommandCatalog.Validate(request);
+            if (!validation.IsValid)
+                throw new ArgumentException(string.Join(" ", validation.Errors), nameof(request));
+
+            // Validation owns fresh arrays for ordered operands and the original assignment sequence.
+            return Void(nameof(CreateSteelDesignCommand), commands => commands.CreateSteelDesignCommand(
+                (int)request.Key.DesignCode, request.Key.CommandNumber, validation.IntegerValues,
+                validation.FloatValues, validation.StringValues, validation.AssignmentIds));
+        }
+
         internal CommandSubmissionResult PerformAnalysis(PrintOption printOption)
         {
             Printing(printOption);

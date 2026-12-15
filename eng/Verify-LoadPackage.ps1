@@ -335,7 +335,7 @@ try {
     $workflowOutputSignatures = @($workflowContracts | ForEach-Object { $_.xmlSignature })
     foreach ($owner in @('Adapters.Interfaces.IOSOutput', 'Adapters.Models.OSOutputAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 137) { throw "Expected 137 documented Output queries for $owner." }
+        if ($entries.Count -ne 138) { throw "Expected 138 documented Output queries for $owner." }
         foreach ($name in @('ReadDisplacements','ReadReactions')) {
             $contract = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.$owner.$name(System.Int32,System.Int32)']")
             if ($null -eq $contract -or (@($contract.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'node,loadCase') {
@@ -374,7 +374,7 @@ try {
             $outputSnippets += 'using (var wrapper = new OpenStaadWrapper(' + $rootExpression + ')) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($outputSnippets.Count -ne 274) { throw 'Expected 274 Output XML examples.' }
+    if ($outputSnippets.Count -ne 276) { throw 'Expected 276 Output XML examples.' }
     $supportSnippets = @()
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
@@ -597,7 +597,7 @@ try {
     $commandSnippets = @()
     foreach ($owner in @('Adapters.Interfaces.IOSCommands', 'Adapters.Models.OSCommandsAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 19) { throw "Expected 19 Commands contracts for $owner." }
+        if ($entries.Count -ne 20) { throw "Expected 20 Commands contracts for $owner." }
         foreach ($entry in $entries) {
             foreach ($tag in @('summary','returns','remarks','example/code')) {
                 if ([string]::IsNullOrWhiteSpace($entry.SelectSingleNode($tag).InnerText)) { throw "Incomplete Commands $tag for $($entry.name)" }
@@ -606,7 +606,7 @@ try {
             $commandSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.CommandsSupportFixture.Root { Command = new PackageVerification.CommandsSupportFixture.Native() })) {' + $newLine + $binding + $newLine + $entry.SelectSingleNode('example/code').InnerText + $newLine + '}'
         }
     }
-    if ($commandSnippets.Count -ne 38) { throw 'Expected 38 Commands XML examples.' }
+    if ($commandSnippets.Count -ne 40) { throw 'Expected 40 Commands XML examples.' }
     $validationSuffix = 'ValidateSteelDesignCommand(StaadPro.Interop.Models.Commands.SteelDesignCommandRequest)'
     $validationInterface = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Interfaces.IOSCommands.$validationSuffix']")
     $validationAdapter = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Models.OSCommandsAdapter.$validationSuffix']")
@@ -1134,7 +1134,7 @@ public static class Program
         using (var wrapper = new OpenStaadWrapper(new FakeOutputRoot()))
         {
             var output = wrapper.Output;
-            Check(typeof(IOSOutput).GetMethods().Count(m => !m.IsSpecialName) == 137, "installed Output query count");
+            Check(typeof(IOSOutput).GetMethods().Count(m => !m.IsSpecialName) == 138, "installed Output query count");
             Check(output.GetMemberEndForces(17, MemberEnd.Start, 1).Data.Fx == 1.25, "installed local end actions");
             var displacements = output.ReadDisplacements(17, 1);
             Check(displacements.Length == 6 && displacements[0] == 1.25, "installed nodal displacement array");

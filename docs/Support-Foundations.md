@@ -537,6 +537,10 @@ foreach (var pair in supportTypes)
 
 The adapter validates up to 100,000 supplied IDs before making native calls. An empty sequence returns an empty dictionary. A failed or unrecognized type ends the query. Use `GetSupportType(nodeId)` to inspect the raw type code for one node.
 
+## Read a sliding support reaction
+
+Call `wrapper.Output.ReadSlidingReaction(slot, loadCaseId)` for the signed reaction in the global sliding direction. When an auxiliary anchor should report the reaction, pass the command set's `ReactionNode` as the third argument. Use consistent force units when checking the assumed state.
+
 ## Read the sliding-axis displacement
 
 Use `wrapper.Output.ReadSlidingDisplacement(slot, loadCaseId)` to read the signed global translation at the slot's main node. The result keeps OpenSTAAD's reported units and sign. Use `ReadDisplacements` for all six components. The query requires existing results and performs one native read.

@@ -91,6 +91,26 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// System.Console.WriteLine(reactions[1]);</code></example>
         double[] ReadReactions(int node, int loadCase);
 
+        /// <summary>Reads the signed global support reaction along the configured sliding axis.</summary>
+        /// <param name="slot">The sliding support definition that identifies the main analytical node and global axis.</param>
+        /// <param name="loadCaseId">A positive load case number with existing results.</param>
+        /// <param name="reactionNodeId">Optional positive analytical reaction node. Use the contact command set's ReactionNode when it reports an auxiliary anchor. Null uses the main node.</param>
+        /// <returns>The reported FX, FY or FZ component in its original units and sign convention.</returns>
+        /// <remarks>Use this method for a single reaction component or <c>ReadReactions</c> for all six. The result refers to the supplied reaction node without inferring the contact state. It performs one synchronous query on the caller's established COM apartment, validates all six components, and preserves the reported units and sign. Reacquire Output after refreshing the wrapper.</remarks>
+        /// <exception cref="ArgumentNullException">The support definition is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The load case or supplied reaction node number is nonpositive.</exception>
+        /// <exception cref="InvalidOperationException">The captured binding, native status or components cannot be qualified.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD raises a COM error.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native query is unavailable.</exception>
+        /// <example><code>
+        /// var axis = StaadPro.Interop.Enums.GlobalAxis.Y;
+        /// var open = StaadPro.Interop.Models.Support.SlotBaseRestraints.GuidedPin(17, axis);
+        /// var slot = new StaadPro.Interop.Models.Support.SlotSupport(open, axis, null, new StaadPro.Interop.Models.Support.SlotEnd(0.1));
+        /// var reaction = wrapper.Output.ReadSlidingReaction(slot, 1);
+        /// System.Console.WriteLine(reaction);
+        /// </code></example>
+        double ReadSlidingReaction(SlotSupport slot, int loadCaseId, int? reactionNodeId = null);
+
         /// <summary>Retrieves the six global support-reaction components at one node.</summary>
         /// <param name="nodeId">Positive supported-node number in the acquired model.</param>
         /// <param name="loadCaseId">Positive native result load-case number.</param>

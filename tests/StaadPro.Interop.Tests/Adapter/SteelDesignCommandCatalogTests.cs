@@ -91,6 +91,73 @@ namespace StaadPro.Interop.Tests.Adapter
         }
 
         [Test]
+        public void SubmitsValidatedTypedArraysInSlotOrderAndReturnsAnUnacknowledgedReceipt()
+        {
+            var native = new CommandsSupportFixture.Native();
+            using (var wrapper = new OpenStaadWrapper(new CommandsSupportFixture.Root { Command = native }))
+            {
+                var key = new SteelDesignCommandKey(StaadSteelDesignCode.Aisc360_16, 9380, "BEAM");
+                var request = new SteelDesignCommandRequest(key,
+                    new[] { new SteelDesignIntegerOperand(1, 4), new SteelDesignIntegerOperand(0, 1) },
+                    new[] { new SteelDesignFloatOperand(0, -2.5) },
+                    new[] { new SteelDesignStringOperand(0, "literal") },
+                    new SteelDesignAssignment(SteelDesignAssignmentTargetKind.Members, new[] { 17, 9 }),
+                    allowProvisionalCatalogEntry: true);
+                var receipt = wrapper.Commands.CreateSteelDesignCommand(request);
+                var arguments = native.Arguments.Single();
+
+                Assert.That(native.Calls, Is.EqualTo(new[] { "CreateSteelDesignCommand" }));
+                Assert.That(receipt.Status, Is.EqualTo(CommandSubmissionStatus.InvokedWithoutAcknowledgement));
+                Assert.That(arguments[0], Is.EqualTo(1067));
+                Assert.That(arguments[1], Is.EqualTo(9380));
+                Assert.That(arguments[2], Is.TypeOf<int[]>().And.EqualTo(new[] { 1, 4 }));
+                Assert.That(arguments[3], Is.TypeOf<double[]>().And.EqualTo(new[] { -2.5 }));
+                Assert.That(arguments[4], Is.TypeOf<string[]>().And.EqualTo(new[] { "literal" }));
+                Assert.That(arguments[5], Is.TypeOf<int[]>().And.EqualTo(new[] { 17, 9 }));
+            }
+        }
+
+        [Test]
+        public void InvalidRequestsNeverDispatchAndEmptyFamiliesKeepTheirNativeTypes()
+        {
+            var native = new CommandsSupportFixture.Native();
+            using (var wrapper = new OpenStaadWrapper(new CommandsSupportFixture.Root { Command = native }))
+            {
+                var key = new SteelDesignCommandKey(StaadSteelDesignCode.Aisc360_16, 9380, "BEAM");
+                Assert.Throws<ArgumentNullException>(() => wrapper.Commands.CreateSteelDesignCommand(null));
+                Assert.Throws<ArgumentException>(() => wrapper.Commands.CreateSteelDesignCommand(new SteelDesignCommandRequest(key)));
+                var invalid = new SteelDesignCommandRequest(key, new[] { new SteelDesignIntegerOperand(1, 3) },
+                    allowProvisionalCatalogEntry: true);
+                Assert.Throws<ArgumentException>(() => wrapper.Commands.CreateSteelDesignCommand(invalid));
+                Assert.That(native.Calls, Is.Empty);
+
+                wrapper.Commands.CreateSteelDesignCommand(new SteelDesignCommandRequest(key, allowProvisionalCatalogEntry: true));
+                object[] arguments = native.Arguments.Single();
+                Assert.That(arguments[2], Is.TypeOf<int[]>().And.Empty);
+                Assert.That(arguments[3], Is.TypeOf<double[]>().And.Empty);
+                Assert.That(arguments[4], Is.TypeOf<string[]>().And.Empty);
+                Assert.That(arguments[5], Is.TypeOf<int[]>().And.Empty);
+            }
+        }
+
+        [Test]
+        public void NativeCommandFailurePropagatesWithoutRetry()
+        {
+            var native = new CommandsSupportFixture.Native();
+            var failure = new System.Runtime.InteropServices.COMException("Design command failed.", unchecked((int)0x80004005));
+            native.OnCall = _ => throw failure;
+            using (var wrapper = new OpenStaadWrapper(new CommandsSupportFixture.Root { Command = native }))
+            {
+                var key = new SteelDesignCommandKey(StaadSteelDesignCode.Aisc360_16, 9380, "BEAM");
+                var request = new SteelDesignCommandRequest(key, allowProvisionalCatalogEntry: true);
+
+                Assert.That(Assert.Throws<System.Runtime.InteropServices.COMException>(() =>
+                    wrapper.Commands.CreateSteelDesignCommand(request)), Is.SameAs(failure));
+                Assert.That(native.Calls, Is.EqualTo(new[] { "CreateSteelDesignCommand" }));
+            }
+        }
+
+        [Test]
         public void ListsDocumentedCodesAndExactIdentifiersWithoutNativeDispatch()
         {
             var native = new CommandsSupportFixture.Native();

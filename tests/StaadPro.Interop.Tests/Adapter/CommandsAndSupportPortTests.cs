@@ -247,12 +247,11 @@ namespace StaadPro.Interop.Tests.Adapter
         public void PublicPortCountsMatchAndDeprecatedOrGatedEntriesRemainUnavailable()
         {
             Assert.That(Contracts.Count, Is.EqualTo(25));
-            Assert.That(typeof(IOSCommands).GetMethods().Count(m => !m.IsSpecialName), Is.EqualTo(19));
+            Assert.That(typeof(IOSCommands).GetMethods().Count(m => !m.IsSpecialName), Is.EqualTo(20));
             Assert.That(typeof(IOSSupport).GetMethods().Count(m => !m.IsSpecialName), Is.EqualTo(58));
             foreach (string name in new[]
             {
-                "PerformPDeltaAnalysisConverge",
-                "CreateSteelDesignCommand"
+                "PerformPDeltaAnalysisConverge"
             }
 
             )

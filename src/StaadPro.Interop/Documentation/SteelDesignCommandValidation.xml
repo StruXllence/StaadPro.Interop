@@ -17,5 +17,32 @@ foreach (string error in validation.Errors)
     System.Console.WriteLine(error);
       </code></example>
     </member>
+    <member name="CreateSteelDesignCommand">
+      <summary>Submits one catalog-backed steel design command to STAAD.Pro.</summary>
+      <param name="request">The command key, ordered integer, floating-point and string operands, and optional assignment. Set AllowProvisionalCatalogEntry only after confirming the command's operand and target contract.</param>
+      <returns>A command submission receipt with status InvokedWithoutAcknowledgement after the documented void call returns.</returns>
+      <remarks>
+        <para>Runs the managed catalog validation before native dispatch. Submits the exact code and command IDs, three typed operand arrays in slot order, and the original assignment ID order. Empty operand and assignment families are sent as zero-length typed arrays. Caller values and units are preserved.</para>
+        <para>Use <c>ValidateSteelDesignCommand</c> to inspect warnings and operand shape first. Confirm command-specific operand and assignment semantics against the installed build before submission. The native call returns void. The receipt records invocation and the model may have changed before an exception. Saving and analysis are separate operations.</para>
+        <para>Runs synchronously on the caller's COM apartment under the Commands gate. Reacquire the adapter after refreshing the wrapper.</para>
+      </remarks>
+      <exception cref="ArgumentNullException">The request is null.</exception>
+      <exception cref="ArgumentException">The request failed managed validation.</exception>
+      <exception cref="InvalidOperationException">The catalog or captured Commands binding cannot be used.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD raises a COM error.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired binding does not expose this command.</exception>
+      <example><code>
+bool submit = false;
+if (submit)
+{
+    var key = new StaadPro.Interop.Models.Commands.SteelDesignCommandKey(StaadPro.Interop.Enums.SteelDesignCommands.StaadSteelDesignCode.Aisc360_16, 9380, "BEAM");
+    var request = new StaadPro.Interop.Models.Commands.SteelDesignCommandRequest(key,
+        integerOperands: new[] { new StaadPro.Interop.Models.Commands.SteelDesignIntegerOperand(0, 1) },
+        assignment: new StaadPro.Interop.Models.Commands.SteelDesignAssignment(StaadPro.Interop.Enums.SteelDesignCommands.SteelDesignAssignmentTargetKind.Members, new[] { 17 }),
+        allowProvisionalCatalogEntry: true);
+    System.Console.WriteLine(commands.CreateSteelDesignCommand(request).Status);
+}
+      </code></example>
+    </member>
   </members>
 </doc>

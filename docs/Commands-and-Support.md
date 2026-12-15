@@ -234,6 +234,10 @@ Pass a `SteelDesignCommandRequest` to `wrapper.Commands.ValidateSteelDesignComma
 
 Inspect `Errors` and `Warnings` in the result. Use the returned slot-ordered values after `IsValid` is true. Accept a provisional catalog entry by setting `allowProvisionalCatalogEntry` on the request. A successful check establishes catalog identity and operand shape. Live applicability and command-specific operand rules require separate qualification.
 
+## Submit a steel design command
+
+After checking the identifier and confirming the command-specific operand and assignment requirements, pass the request to `wrapper.Commands.CreateSteelDesignCommand(request)`. Provisional catalog entries require explicit opt-in. Keep the operands in the model's input units. The result records a void native invocation. Saving and running analysis remain separate calls. Check the model before retrying a failed request. [Bentley OpenSTAAD command example](https://github.com/BentleySystems/openstaad-mcp/blob/main/src/openstaad_mcp/staad_skills/staad-analysis/SKILL.md#steel-design-via-command-low-level).
+
 ## Verification
 
 Release validation passed all 6,320 offline tests, including 284 new Commands/Support regression cases. All 50 new interface/adapter XML examples compiled and executed with mutation guards disabled; no native calls occurred. The Release consumer build completed with zero warnings and errors. Managed tests do not certify live COM marshaling, native model effects or engineering behavior. No real model mutation or solver execution is used by these checks.
