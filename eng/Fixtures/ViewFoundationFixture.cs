@@ -32,6 +32,22 @@ namespace PackageVerification
                 Record("CloseActiveWindow");
                 return CloseReply;
             }
+            public object WindowCountReply = 2;
+            public object WindowTitleReply = "Graphic window";
+            public readonly List<int> WindowIds = new List<int>();
+            public object GetWindowCount()
+            {
+                Record("GetWindowCount");
+                return WindowCountReply;
+            }
+
+            public object GetWindowTitle(int windowId)
+            {
+                WindowIds.Add(windowId);
+                Record("GetWindowTitle");
+                return WindowTitleReply;
+            }
+
             public void ShowFront()
             { Record("ShowFront"); }
             public void ShowBack()

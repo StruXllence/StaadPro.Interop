@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "date": "2026-11-09",
+  "date": "2026-12-17",
   "functions": [
     {
       "managedName": "ShowFront",
@@ -278,6 +278,29 @@
         "2026": "void OSViewUI::HideSurface(const VARIANT FAR&nSurface)"
       },
       "inputContract": "Pass the positive surfaceId as an unchanged Int32; no existence lookup.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "GetWindowCount",
+      "returnType": "int",
+      "nativeName": "GetWindowCount",
+      "parameters": "",
+      "contractsByYear": {
+        "2025": "long OSViewUI::GetWindowCount()"
+      },
+      "resultContract": "Positive count of open graphical and table windows. Zero reports a native error.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "GetWindowTitle",
+      "returnType": "string",
+      "nativeName": "GetWindowTitle",
+      "parameters": "int windowId",
+      "contractsByYear": {
+        "2025": "VARIANT OSViewUI::GetWindowTitle(long id)"
+      },
+      "inputContract": "Pass the positive one-based window ID as an unchanged Int32.",
+      "resultContract": "Returns OpenSTAAD title text as supplied and maps a native null title to an empty string.",
       "nativeRuntimeQualified": false
     }
   ],

@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261217 - 17 December 2026
+
+Added `GetWindowCount()` and `GetWindowTitle(int windowId)` to inspect graphical and table windows. Both preserve the documented OpenSTAAD return values, including a zero count on error and an empty title for an absent ID. [Read window count and titles](View-Entity-Visibility.md#read-window-count-and-titles).
+
 ## 1.0.0-preview.20261216 - 16 December 2026
 
 `CloseActiveWindow` closes the active child window and returns STAAD's acknowledgement. `CheckSlidingState` evaluates an assumed contact state using existing displacement and reaction results. [Close the active window](View-Entity-Visibility.md#close-the-active-window) · [Check a sliding state](Support-Foundations.md#check-a-solved-sliding-support-state).

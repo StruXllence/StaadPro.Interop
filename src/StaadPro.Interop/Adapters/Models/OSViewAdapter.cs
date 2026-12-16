@@ -8,7 +8,7 @@ using StaadPro.Interop.Models;
 
 namespace StaadPro.Interop.Adapters.Models
 {
-    /// <summary>Implements orientations, rotations, zoom and analytical-entity visibility on the captured native View object.</summary>
+    /// <summary>Implements window queries, orientations, rotations, zoom and analytical-entity visibility on the captured native View object.</summary>
     /// <remarks>Orientation requests record unacknowledged native void completion. Remaining View functions are separate ports.</remarks>
     public sealed class OSViewAdapter : OSBaseAdapter, IOSView
     {
@@ -43,6 +43,12 @@ namespace StaadPro.Interop.Adapters.Models
         ///     System.Console.WriteLine(view.CloseActiveWindow());
         /// </code></example>
         public bool CloseActiveWindow() => service.CloseActiveWindow();
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='GetWindowCount']/*" />
+        public int GetWindowCount() => service.GetWindowCount();
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='GetWindowTitle']/*" />
+        public string GetWindowTitle(int windowId) => service.GetWindowTitle(windowId);
 
         /// <summary>Requests the front orientation in the acquired instance's active graphical view.</summary>
         /// <returns>A ViewOperationResult with NativeFunction ShowFront and InvokedWithoutAcknowledgement. NativeReturnCode is null and IsSuccessful is false because native ShowFront returns void.</returns>

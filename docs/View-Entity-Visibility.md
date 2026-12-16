@@ -59,6 +59,22 @@ The gate serializes calls made through that adapter. It does not marshal the cal
 
 Use `wrapper.View.CloseActiveWindow()` for the active graphical or table window. STAAD protects the first window and keeps at least one graphical window open. A true return acknowledges a close. A false return reports that STAAD could not close the active window. Use the Root adapter for closing a model and invoke View on the existing COM apartment.
 
+## Read window count and titles
+
+Call `GetWindowCount()` for the number of open graphical and table windows. OpenSTAAD uses zero to report an error. `GetWindowTitle(windowId)` takes a one-based window ID in creation order and returns the title as supplied. An absent ID yields an empty string, including when COM marshals the missing title as a null value.
+
+Both methods query the current View on the established COM apartment. A window can close or change position in the list between the count and title calls. Call the methods separately when you already have the window ID.
+
+```csharp
+var modelView = wrapper.View;
+int count = modelView.GetWindowCount();
+if (count > 0)
+{
+    string firstTitle = modelView.GetWindowTitle(windowId: 1);
+    System.Console.WriteLine(firstTitle);
+}
+```
+
 ## Contract evidence and verification
 
 The installed STAAD.Pro 2025 help documents void `HidePlate`, `HideSolid` and `HideSurface` functions, each with one input VARIANT containing its entity number. These agree with the previously recorded 2024/2025/2026 signatures. Native const VARIANT references describe automation inputs; the managed signatures expose no public reference outputs. The source function names, parameter names, types and order are preserved. Returning a named void-completion receipt follows the other View operations in this package.

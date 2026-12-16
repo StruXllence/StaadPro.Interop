@@ -12,13 +12,13 @@
     <RootNamespace>StaadPro.Interop</RootNamespace>
     <PackageId>StaadPro.Interop</PackageId>
     <Version>1.0.0</Version>
-    <ReleaseDocumentationVersion>1.0.0-preview.20261216</ReleaseDocumentationVersion>
+    <ReleaseDocumentationVersion>1.0.0-preview.20261217</ReleaseDocumentationVersion>
     <PackageVersion>$(ReleaseDocumentationVersion)</PackageVersion>
     <Authors>Srinivasa Rao Masanam</Authors>
     <Company>StruXllence</Company>
     <Copyright>Copyright (c) 2026 StruXllence</Copyright>
-    <PackageReleaseNotes>Added validated steel design command submission and signed sliding-axis reaction reads.</PackageReleaseNotes>
-    <Description>C# OpenSTAAD wrapper for Bentley STAAD.Pro on Windows and .NET Framework 4.8.1. Automate geometry, load cases, member properties, supports, and analysis results through typed APIs with XML IntelliSense.</Description>
+    <PackageReleaseNotes>Added graphical and table window count and title queries with XML IntelliSense.</PackageReleaseNotes>
+    <Description>C# OpenSTAAD wrapper for Bentley STAAD.Pro on Windows and .NET Framework 4.8.1. Automate geometry, load cases, member properties, supports, views and analysis results through typed APIs with XML IntelliSense.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageTags>staad;staad-pro;openstaad;openstaad-api;windows;structural-engineering;structural-analysis;engineering-automation;csharp;dotnet-framework;com-interop;geometry;loads;bentley;struxllence</PackageTags>
     <RepositoryType>git</RepositoryType>
@@ -123,7 +123,7 @@
     <Error Condition="'$(PackageLicenseExpression)' != 'Apache-2.0'" Text="The package license expression must be exactly Apache-2.0." />
     <Error Condition="'$(Company)' != 'StruXllence'" Text="The package Company metadata must be exactly StruXllence." />
     <Error Condition="'$(Copyright)' != 'Copyright (c) 2026 StruXllence'" Text="The package Copyright metadata must be exactly Copyright (c) 2026 StruXllence." />
-    <Error Condition="'$(Description)' != 'C# OpenSTAAD wrapper for Bentley STAAD.Pro on Windows and .NET Framework 4.8.1. Automate geometry, load cases, member properties, supports, and analysis results through typed APIs with XML IntelliSense.'" Text="The configured package description is required." />
+    <Error Condition="'$(Description)' != 'C# OpenSTAAD wrapper for Bentley STAAD.Pro on Windows and .NET Framework 4.8.1. Automate geometry, load cases, member properties, supports, views and analysis results through typed APIs with XML IntelliSense.'" Text="The configured package description is required." />
     <Error Condition="'$(RepositoryUrl)' != 'https://github.com/StruXllence/StaadPro.Interop'" Text="The package RepositoryUrl metadata must be exactly https://github.com/StruXllence/StaadPro.Interop." />
     <Error Condition="'$(PackageProjectUrl)' != 'https://github.com/StruXllence/StaadPro.Interop'" Text="The package PackageProjectUrl metadata must be exactly https://github.com/StruXllence/StaadPro.Interop." />
     <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(PackageVersion)', '^[0-9A-Za-z][0-9A-Za-z.+-]*$'))" Text="The package version contains unsupported characters." />

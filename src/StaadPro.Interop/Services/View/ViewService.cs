@@ -22,6 +22,27 @@ namespace StaadPro.Interop.Services.View
         internal bool CloseActiveWindow() =>
             WithBinding(view => NativeValues.ReadBoolean((object)view.CloseActiveWindow(), "CloseActiveWindow status"));
 
+        internal int GetWindowCount() =>
+            WithBinding(view =>
+            {
+                int count = NativeValues.ReadInt32((object)view.GetWindowCount(), "window count");
+                if (count < 0)
+                    throw new InvalidOperationException("OpenSTAAD returned a negative window count.");
+                return count;
+            });
+
+        internal string GetWindowTitle(int windowId)
+        {
+            if (windowId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(windowId), "Window IDs start at one.");
+
+            return WithBinding(view =>
+            {
+                object title = view.GetWindowTitle(windowId);
+                return title == null ? string.Empty : NativeValues.ReadText(title, "window title");
+            });
+        }
+
         internal ViewOperationResult ShowFront() => RequestOrientation("ShowFront", view => view.ShowFront());
         internal ViewOperationResult ShowBack() => RequestOrientation("ShowBack", view => view.ShowBack());
         internal ViewOperationResult ShowLeft() => RequestOrientation("ShowLeft", view => view.ShowLeft());

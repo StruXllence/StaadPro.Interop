@@ -61,9 +61,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261216
+## Latest preview — 1.0.0-preview.20261217
 
-`CloseActiveWindow` closes the active child window and returns STAAD's acknowledgement. `CheckSlidingState` evaluates an assumed contact state using existing displacement and reaction results. [Close the active window](docs/View-Entity-Visibility.md#close-the-active-window) · [Check a sliding state](docs/Support-Foundations.md#check-a-solved-sliding-support-state).
+`GetWindowCount()` reads the number of open graphical and table windows. `GetWindowTitle(windowId)` reads the title for a one-based window ID. [Read window count and titles](docs/View-Entity-Visibility.md#read-window-count-and-titles).
 
 ## Detached geometry diagnostics
 

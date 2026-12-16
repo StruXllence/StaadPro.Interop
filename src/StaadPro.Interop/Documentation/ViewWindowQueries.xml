@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<doc>
+  <members>
+    <member name="GetWindowCount">
+      <summary>Reads the number of open graphical and table windows in the acquired STAAD.Pro instance.</summary>
+      <returns>A positive window count or zero when OpenSTAAD reports an error.</returns>
+      <remarks>
+        <para>Reads the current count with one call to the captured View binding. Window creation or closure can change the count and the available IDs before a subsequent query.</para>
+        <para>Use the current View adapter on the session's COM apartment. Reacquire View after a wrapper refresh.</para>
+      </remarks>
+      <exception cref="System.InvalidOperationException">The View binding is disposed or replaced, or OpenSTAAD returned a negative, out-of-range or nonintegral count.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native query failed.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native View lacks the window count member.</exception>
+      <example><code>
+int count = view.GetWindowCount();
+if (count &gt; 0)
+    System.Console.WriteLine(count);
+      </code></example>
+    </member>
+    <member name="GetWindowTitle">
+      <summary>Reads the title of the graphical or table window at the given OpenSTAAD index.</summary>
+      <param name="windowId">The positive one-based index in STAAD.Pro's View window list. The index follows window creation order.</param>
+      <returns>The exact title text returned by OpenSTAAD or an empty string when it supplies no title for the window ID.</returns>
+      <remarks>
+        <para>Submits the supplied index unchanged. The lookup observes the current window list and leaves focus as it was. Use <see cref="StaadPro.Interop.Adapters.Interfaces.IOSView.GetWindowCount()"/> to discover the current count. The list may change between the two calls.</para>
+        <para>Use the current View adapter on the session's COM apartment. Reacquire View after a wrapper refresh.</para>
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException"><paramref name="windowId"/> is less than one.</exception>
+      <exception cref="System.InvalidOperationException">The View binding is disposed or replaced, or OpenSTAAD returned a non-null value of an unexpected type.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native query failed.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native View lacks the window title member.</exception>
+      <example><code>
+string title = view.GetWindowTitle(windowId: 1);
+if (title.Length &gt; 0)
+    System.Console.WriteLine(title);
+      </code></example>
+    </member>
+  </members>
+</doc>

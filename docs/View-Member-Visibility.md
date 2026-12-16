@@ -2,7 +2,7 @@
 
 `ShowMembers(IEnumerable<Beam> beams)`, `HideMember(Beam beam)` and `HideMembers(IEnumerable<Beam> beams)` are included in `1.0.0-preview.20261107`. Both `IOSView` and `OSViewAdapter` expose matching detailed XML IntelliSense. These ports preserve the source names and parameter names, types and order, while returning the established `ViewOperationResult` used by the other View operations.
 
-The current preview exposes 24 typed View operations. For plate, solid and surface display requests, see [entity visibility contracts](View-Entity-Visibility.md).
+The current preview exposes 27 typed View operations. For plate, solid and surface display requests, see [entity visibility contracts](View-Entity-Visibility.md).
 
 ## Choose a request
 

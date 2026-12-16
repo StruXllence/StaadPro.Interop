@@ -4,8 +4,8 @@ using StaadPro.Interop.Models.View;
 using System;
 namespace StaadPro.Interop.Adapters.Interfaces
 {
-    /// <summary>Provides captured-view orientations, incremental rotations, zoom and analytical-entity visibility requests.</summary>
-    /// <remarks>Standard orientations, incremental rotations, zoom and initial member visibility functions are implemented; other source functions remain pending.</remarks>
+    /// <summary>Provides window queries, orientations, rotations, zoom and analytical-entity visibility for the captured View.</summary>
+    /// <remarks>Use the View adapter acquired for the current wrapper session.</remarks>
     public interface IOSView : IOSBase
     {
         /// <summary>Gets the native View automation object captured by this adapter.</summary>
@@ -29,6 +29,12 @@ namespace StaadPro.Interop.Adapters.Interfaces
         ///     System.Console.WriteLine(view.CloseActiveWindow());
         /// </code></example>
         bool CloseActiveWindow();
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='GetWindowCount']/*" />
+        int GetWindowCount();
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='GetWindowTitle']/*" />
+        string GetWindowTitle(int windowId);
 
         /// <summary>Requests the front orientation in the acquired instance's active graphical view.</summary>
         /// <returns>A ViewOperationResult with NativeFunction ShowFront and InvokedWithoutAcknowledgement. NativeReturnCode is null and IsSuccessful is false because native ShowFront returns void.</returns>

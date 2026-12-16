@@ -138,7 +138,7 @@ try {
     if ([string]$metadata.authors -cne 'Srinivasa Rao Masanam') { throw 'Incorrect package author.' }
     if ([string]$metadata.copyright -cne 'Copyright (c) 2026 StruXllence') { throw 'Incorrect package copyright.' }
     if ($readme -notmatch 'Srinivasa Rao Masanam' -or $readme -notmatch 'StruXllence' -or $readme -notmatch 'Copyright \(c\) 2026 StruXllence') { throw 'Incorrect packaged README author/publisher metadata.' }
-    if ([string]$metadata.description -ne 'C# OpenSTAAD wrapper for Bentley STAAD.Pro on Windows and .NET Framework 4.8.1. Automate geometry, load cases, member properties, supports, and analysis results through typed APIs with XML IntelliSense.') { throw 'Incorrect package description.' }
+    if ([string]$metadata.description -ne 'C# OpenSTAAD wrapper for Bentley STAAD.Pro on Windows and .NET Framework 4.8.1. Automate geometry, load cases, member properties, supports, views and analysis results through typed APIs with XML IntelliSense.') { throw 'Incorrect package description.' }
     if ([string]::IsNullOrWhiteSpace([string]$metadata.releaseNotes)) { throw 'Missing release notes in package metadata.' }
     if ($releaseNotes -notmatch '1.0.0-preview.20261012' -or $releaseNotes -notmatch 'GetLoadCasesFromIds') { throw 'Incomplete packaged release notes.' }
     if (!$readme.Contains('`GetApplicationVersion`') -or !$readme.Contains('`AddUptPropertyChannel`')) { throw 'README function references must retain inline-code styling.' }
@@ -662,8 +662,8 @@ try {
     $viewGuide += $entityVisibilityGuide
     foreach ($owner in @('Adapters.Interfaces.IOSView', 'Adapters.Models.OSViewAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 25) { throw 'Expected twenty-five documented View functions.' }
-        foreach ($function in @('ShowFront','ShowBack','ShowLeft','ShowRight','ShowPlan','ShowBottom','ShowIsometric','RotateUp','RotateDown','RotateLeft','RotateRight','SpinLeft','SpinRight','ZoomAll','ZoomExtentsMainView','ShowAllMembers','HideAllMembers','ShowMember','ShowMembers','HideMember','HideMembers','HidePlate','HideSolid','HideSurface','CloseActiveWindow')) {
+        if ($entries.Count -ne 27) { throw 'Expected twenty-seven documented View functions.' }
+        foreach ($function in @('ShowFront','ShowBack','ShowLeft','ShowRight','ShowPlan','ShowBottom','ShowIsometric','RotateUp','RotateDown','RotateLeft','RotateRight','SpinLeft','SpinRight','ZoomAll','ZoomExtentsMainView','ShowAllMembers','HideAllMembers','ShowMember','ShowMembers','HideMember','HideMembers','HidePlate','HideSolid','HideSurface','CloseActiveWindow','GetWindowCount','GetWindowTitle')) {
             if ($viewGuide -notmatch $function) { throw "Missing View guidance for $function." }
         }
         foreach ($entry in $entries) {
@@ -674,15 +674,20 @@ try {
             $viewSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.ViewFoundationFixture.Root { View = new PackageVerification.ViewFoundationFixture.Native() })) {' + $newLine + $binding + $newLine + $entry.SelectSingleNode('example/code').InnerText + $newLine + '}'
         }
     }
-    if ($viewSnippets.Count -ne 50) { throw 'Expected fifty View XML examples.' }
-    foreach ($method in @('HidePlate','HideSolid','HideSurface')) {
-        $suffix = if ($method -eq 'HidePlate') { '(StaadPro.Interop.Entities.Plate)' } else { '(System.Int32)' }
-        $contract = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Interfaces.IOSView.$method$suffix']")
-        $implementation = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Models.OSViewAdapter.$method$suffix']")
-        if ($null -eq $contract -or $null -eq $implementation -or $contract.InnerXml -cne $implementation.InnerXml) { throw "Missing or mismatched new View IntelliSense: $method" }
+    if ($viewSnippets.Count -ne 54) { throw 'Expected fifty-four View XML examples.' }
+    foreach ($signature in @('HidePlate(StaadPro.Interop.Entities.Plate)', 'HideSolid(System.Int32)', 'HideSurface(System.Int32)', 'GetWindowCount', 'GetWindowTitle(System.Int32)')) {
+        $contract = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Interfaces.IOSView.$signature']")
+        $implementation = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Models.OSViewAdapter.$signature']")
+        if ($null -eq $contract -or $null -eq $implementation -or $contract.InnerXml -cne $implementation.InnerXml) { throw "Missing or mismatched View IntelliSense for $signature." }
+        if ($signature -eq 'GetWindowTitle(System.Int32)' -and $null -eq $contract.SelectSingleNode("param[@name='windowId']")) {
+            throw 'Missing windowId IntelliSense.'
+        }
     }
     $entityVisibilityCode = [regex]::Match($entityVisibilityGuide, '(?s)```csharp\s*\r?\n(.*?)```').Groups[1].Value
     if ([string]::IsNullOrWhiteSpace($entityVisibilityCode)) { throw 'Missing entity visibility guide example.' }
+    $windowQueryCode = [regex]::Match($entityVisibilityGuide, '(?ms)^## Read window count and titles\r?\n.*?```csharp\s*\r?\n(.*?)```').Groups[1].Value
+    if ([string]::IsNullOrWhiteSpace($windowQueryCode)) { throw 'Missing window query guide example.' }
+    $entityVisibilityCode += [Environment]::NewLine + $windowQueryCode
     $designGuide = Read-PackageEntry 'docs/Design.md'
     $designSnippets = @()
     foreach ($owner in @('Adapters.Interfaces.IOSDesign', 'Adapters.Models.OSDesignAdapter')) {
@@ -1214,6 +1219,19 @@ public static class Program
         {
             Check(wrapper.View.CloseActiveWindow() && closeNative.Calls.SequenceEqual(new[] { "CloseActiveWindow" }),
                 "installed native View close acknowledgement");
+        }
+        var windowNative = new PackageVerification.ViewFoundationFixture.Native { WindowCountReply = (short)3, WindowTitleReply = "  Plate table  " };
+        using (var wrapper = new OpenStaadWrapper(new PackageVerification.ViewFoundationFixture.Root { View = windowNative }))
+        {
+            Check(wrapper.View.GetWindowCount() == 3, "installed View window count");
+            Check(wrapper.View.GetWindowTitle(windowId: 2) == "  Plate table  ", "installed View window title");
+            var concrete = (StaadPro.Interop.Adapters.Models.OSViewAdapter)wrapper.View;
+            windowNative.WindowCountReply = 0;
+            windowNative.WindowTitleReply = null;
+            Check(concrete.GetWindowCount() == 0 && concrete.GetWindowTitle(windowId: 3) == string.Empty, "installed View count and title sentinels");
+            Check(windowNative.WindowIds.SequenceEqual(new[] { 2, 3 }) &&
+                windowNative.Calls.SequenceEqual(new[] { "GetWindowCount", "GetWindowTitle", "GetWindowCount", "GetWindowTitle" }),
+                "installed View queries preserve the index and dispatch once");
         }
         var viewNative = new PackageVerification.ViewFoundationFixture.Native();
         using (var wrapper = new OpenStaadWrapper(new PackageVerification.ViewFoundationFixture.Root { View = viewNative }))

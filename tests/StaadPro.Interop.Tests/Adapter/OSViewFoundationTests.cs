@@ -183,10 +183,76 @@ namespace StaadPro.Interop.Tests.Adapter
             }
         }
 
+        [TestCase(0, 0)]
+        [TestCase((short)2, 2)]
+        [TestCase(4L, 4)]
+        public void ReturnsTheNativeWindowCountIncludingZero(object reply, int expected)
+        {
+            var native = new Native { WindowCountReply = reply };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                Assert.That(wrapper.View.GetWindowCount(), Is.EqualTo(expected));
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetWindowCount" }));
+            }
+        }
+
+        [TestCase(-1)]
+        [TestCase(2147483648L)]
+        [TestCase(true)]
+        [TestCase("4")]
+        public void RejectsInvalidWindowCountsWithoutRetry(object reply)
+        {
+            var native = new Native { WindowCountReply = reply };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                Assert.Throws<InvalidOperationException>(() => wrapper.View.GetWindowCount());
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetWindowCount" }));
+            }
+        }
+
+        [TestCase(1, "  View \u0394  ", "  View \u0394  ")]
+        [TestCase(2, "", "")]
+        [TestCase(int.MaxValue, null, "")]
+        public void QueriesTheExactWindowIdAndPreservesTitleText(int windowId, string reply, string expected)
+        {
+            var native = new Native { WindowTitleReply = reply };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                var view = (OSViewAdapter)wrapper.View;
+                Assert.That(view.GetWindowTitle(windowId: windowId), Is.EqualTo(expected));
+                Assert.That(native.WindowIds, Is.EqualTo(new[] { windowId }));
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetWindowTitle" }));
+            }
+        }
+
+        [TestCase(0)]
+        [TestCase(-1)]
+        public void RejectsNonpositiveWindowIdsBeforeNativeAccess(int windowId)
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                var error = Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.View.GetWindowTitle(windowId));
+                Assert.That(error.ParamName, Is.EqualTo("windowId"));
+                Assert.That(native.Calls, Is.Empty);
+            }
+        }
+
+        [Test]
+        public void RejectsAWindowTitleOfAnUnexpectedType()
+        {
+            var native = new Native { WindowTitleReply = 9 };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                Assert.Throws<InvalidOperationException>(() => wrapper.View.GetWindowTitle(1));
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetWindowTitle" }));
+            }
+        }
+
         [TestCaseSource(nameof(Names))]
         public void OrientationHasMatchingCompleteComparativeXmlAndNamedReturnType(string name)
         {
-            var methods = typeof(IOSView).GetMethods().Where(m => !m.IsSpecialName && m.Name != nameof(IOSView.CloseActiveWindow)).ToArray();
+            var methods = typeof(IOSView).GetMethods().Where(m => m.ReturnType == typeof(ViewOperationResult)).ToArray();
             Assert.That(methods.Select(m => m.Name), Is.EquivalentTo(Names));
             Assert.That(methods.Single(m => m.Name == name).ReturnType, Is.EqualTo(typeof(ViewOperationResult)));
             var parameters = methods.Single(m => m.Name == name).GetParameters();
