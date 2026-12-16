@@ -639,6 +639,8 @@ Call `GetPlateMatSupport(supportId, getPlateById)` for one plate mat definition.
 
 ## Check a solved sliding support state
 
+Call `wrapper.Output.CheckSlidingState(slot, state, loadCaseId, displacementTolerance, forceTolerance)` to obtain both signed components from existing results and evaluate the assumed contact state. If the stop model uses an auxiliary anchor, provide its reaction node as `reactionNodeId`. Supply tolerances in the reported length and force units. The result contains admissibility and a suggested state.
+
 Call `SlotAnalysis.CheckState(slot, state, displacement, reaction, displacementTolerance, forceTolerance)` with results for the assumed state. Supply signed translation and reaction on the structure along the slot's global sliding axis. Use consistent units for the clearances, stiffnesses and tolerances.
 
 For an open state, the check evaluates travel clearance and near-zero reaction. For an engaged state, it checks travel at a rigid stop or the force-displacement relationship at an elastic stop. Use the returned admissibility, suggested state and message to inspect the supplied solution.

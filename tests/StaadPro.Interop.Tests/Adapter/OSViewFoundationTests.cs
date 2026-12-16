@@ -158,10 +158,35 @@ namespace StaadPro.Interop.Tests.Adapter
                 Assert.Throws<RuntimeBinderException>(() => Request(wrapper.View, name));
         }
 
+        [TestCase(true, true)]
+        [TestCase(1, true)]
+        [TestCase(false, false)]
+        [TestCase(0, false)]
+        public void ClosesTheActiveWindowOnceAndReturnsTheNativeAcknowledgement(object reply, bool expected)
+        {
+            var native = new Native { CloseReply = reply };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                Assert.That(wrapper.View.CloseActiveWindow(), Is.EqualTo(expected));
+                Assert.That(native.Calls, Is.EqualTo(new[] { "CloseActiveWindow" }));
+            }
+        }
+
+        [Test]
+        public void RejectsAnInvalidWindowCloseReplyWithoutRetrying()
+        {
+            var native = new Native { CloseReply = 2 };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                Assert.Throws<InvalidOperationException>(() => wrapper.View.CloseActiveWindow());
+                Assert.That(native.Calls, Is.EqualTo(new[] { "CloseActiveWindow" }));
+            }
+        }
+
         [TestCaseSource(nameof(Names))]
         public void OrientationHasMatchingCompleteComparativeXmlAndNamedReturnType(string name)
         {
-            var methods = typeof(IOSView).GetMethods().Where(m => !m.IsSpecialName).ToArray();
+            var methods = typeof(IOSView).GetMethods().Where(m => !m.IsSpecialName && m.Name != nameof(IOSView.CloseActiveWindow)).ToArray();
             Assert.That(methods.Select(m => m.Name), Is.EquivalentTo(Names));
             Assert.That(methods.Single(m => m.Name == name).ReturnType, Is.EqualTo(typeof(ViewOperationResult)));
             var parameters = methods.Single(m => m.Name == name).GetParameters();

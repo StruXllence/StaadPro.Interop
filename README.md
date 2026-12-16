@@ -61,9 +61,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261215.1
+## Latest preview — 1.0.0-preview.20261216
 
-`CreateSteelDesignCommand` submits a validated catalog-backed request. `ReadSlidingReaction` reads the signed reaction along the configured sliding axis. [Submit steel design commands](docs/Commands-and-Support.md#submit-a-steel-design-command) · [Read sliding reactions](docs/Support-Foundations.md#read-a-sliding-support-reaction).
+`CloseActiveWindow` closes the active child window and returns STAAD's acknowledgement. `CheckSlidingState` evaluates an assumed contact state using existing displacement and reaction results. [Close the active window](docs/View-Entity-Visibility.md#close-the-active-window) · [Check a sliding state](docs/Support-Foundations.md#check-a-solved-sliding-support-state).
 
 ## Detached geometry diagnostics
 

@@ -151,6 +151,57 @@ namespace StaadPro.Interop.Adapters.Models
             return ReadReactions(reactionNodeId ?? slot.OpenSupport.Node, loadCaseId)[(int)slot.Axis];
         }
 
+        /// <summary>Checks an assumed sliding-support state against displacement and reaction from an already solved load case.</summary>
+        /// <param name="slot">The sliding support definition with its main node, global axis and travel stops.</param>
+        /// <param name="state">The open, negative-stop or positive-stop state used to solve the model.</param>
+        /// <param name="loadCaseId">Positive load case number with solved results.</param>
+        /// <param name="displacementTolerance">Finite nonnegative allowance in the displacement units reported by OpenSTAAD.</param>
+        /// <param name="forceTolerance">Finite nonnegative allowance in the reported reaction force units.</param>
+        /// <param name="reactionNodeId">Optional positive reaction node. Pass the auxiliary anchor node when the contact model uses one. Null reads the main node.</param>
+        /// <returns>A <see cref="SlotStateCheck"/> with admissibility, suggested state and explanation.</returns>
+        /// <remarks>
+        /// Reads the signed translation at the main node and signed reaction at the chosen node along the same global axis.
+        /// Call on the session's COM apartment. Both result reads use the captured Output binding and preserve native units and signs.
+        /// Use the individual sliding-result queries for single values, or <see cref="SlotAnalysis.CheckState"/> for values already available.
+        /// This operation evaluates results without changing the model or running analysis.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="slot"/> is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A number is nonpositive, a tolerance is invalid, or the state is undefined.</exception>
+        /// <exception cref="ArgumentException">The assumed engaged stop is absent.</exception>
+        /// <exception cref="InvalidOperationException">The binding, response, result data or contact calculation is invalid.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A result query failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A native result query is unavailable.</exception>
+        /// <example><code>
+        /// var axis = StaadPro.Interop.Enums.GlobalAxis.Y;
+        /// var open = StaadPro.Interop.Models.Support.SlotBaseRestraints.GuidedPin(17, axis);
+        /// var slot = new StaadPro.Interop.Models.Support.SlotSupport(open, axis, null, new StaadPro.Interop.Models.Support.SlotEnd(0.1));
+        /// var state = StaadPro.Interop.Models.Support.SlotContactState.Open;
+        /// var check = wrapper.Output.CheckSlidingState(slot, state, 1, 1e-6, 1e-6);
+        /// System.Console.WriteLine(check.IsAdmissible);
+        /// </code></example>
+        public SlotStateCheck CheckSlidingState(SlotSupport slot, SlotContactState state, int loadCaseId,
+            double displacementTolerance, double forceTolerance, int? reactionNodeId = null)
+        {
+            if (slot == null)
+                throw new ArgumentNullException(nameof(slot));
+            if (loadCaseId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(loadCaseId));
+            if (reactionNodeId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(reactionNodeId));
+            SlotAnalysis.ValidateTolerances(displacementTolerance, forceTolerance);
+            if (state != SlotContactState.Open)
+                slot.GetContactStop(state);
+
+            int axis = (int)slot.Axis;
+            int node = slot.OpenSupport.Node;
+            return queries.WithBinding(_ =>
+            {
+                double displacement = queries.ReadDisplacements(node, loadCaseId)[axis];
+                double reaction = queries.ReadReactions(reactionNodeId ?? node, loadCaseId)[axis];
+                return SlotAnalysis.CheckState(slot, state, displacement, reaction, displacementTolerance, forceTolerance);
+            });
+        }
+
         /// <summary>Retrieves the six global support-reaction components at one node.</summary>
         /// <param name="nodeId">Positive supported-node number in the acquired model.</param>
         /// <param name="loadCaseId">Positive native result load-case number.</param>

@@ -26,6 +26,12 @@ namespace PackageVerification
             public readonly List<int[]> ShownMemberBatches = new List<int[]>();
             public readonly List<int[]> HiddenMemberBatches = new List<int[]>();
             public Action OnCall;
+            public object CloseReply = true;
+            public object CloseActiveWindow()
+            {
+                Record("CloseActiveWindow");
+                return CloseReply;
+            }
             public void ShowFront()
             { Record("ShowFront"); }
             public void ShowBack()

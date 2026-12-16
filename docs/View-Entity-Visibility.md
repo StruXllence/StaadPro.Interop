@@ -55,6 +55,10 @@ The shared View service invokes its captured `RawView` on the caller's thread un
 
 The gate serializes calls made through that adapter. It does not marshal the caller to a COM thread, enforce every apartment rule, or coordinate external UI, raw objects, other adapters or wrappers. Call from the established session apartment and coordinate shared native access. No background dispatch, implicit launch, save or effect read-back is supplied.
 
+## Close the active window
+
+Use `wrapper.View.CloseActiveWindow()` for the active graphical or table window. STAAD protects the first window and keeps at least one graphical window open. A true return acknowledges a close. A false return reports that STAAD could not close the active window. Use the Root adapter for closing a model and invoke View on the existing COM apartment.
+
 ## Contract evidence and verification
 
 The installed STAAD.Pro 2025 help documents void `HidePlate`, `HideSolid` and `HideSurface` functions, each with one input VARIANT containing its entity number. These agree with the previously recorded 2024/2025/2026 signatures. Native const VARIANT references describe automation inputs; the managed signatures expose no public reference outputs. The source function names, parameter names, types and order are preserved. Returning a named void-completion receipt follows the other View operations in this package.

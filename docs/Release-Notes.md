@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261216 - 16 December 2026
+
+`CloseActiveWindow` closes the active child window and returns STAAD's acknowledgement. `CheckSlidingState` evaluates an assumed contact state using existing displacement and reaction results. [Close the active window](View-Entity-Visibility.md#close-the-active-window) · [Check a sliding state](Support-Foundations.md#check-a-solved-sliding-support-state).
+
 ## 1.0.0-preview.20261215.1 - 15 December 2026
 
 `CreateSteelDesignCommand` submits a validated catalog-backed request. `ReadSlidingReaction` reads the signed reaction along the configured sliding axis. [Submit steel design commands](Commands-and-Support.md#submit-a-steel-design-command) · [Read sliding reactions](Support-Foundations.md#read-a-sliding-support-reaction).

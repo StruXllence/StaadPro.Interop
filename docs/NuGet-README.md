@@ -30,7 +30,7 @@ For a pinned SDK-style project reference, use a [published version](https://www.
   <TargetFramework>net481</TargetFramework>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261215.1" />
+  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261216" />
 </ItemGroup>
 ```
 Enable prerelease packages when searching in Visual Studio. The [installation guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md) covers runtime requirements, public and local feeds, and consumer setup.
@@ -62,9 +62,9 @@ internal static class Program
 ```
 Call OpenSTAAD on the application's established STA thread. For a specific model path or a different acquisition mode, see [connection and lifecycle guidance](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md#acquire-a-specific-model).
 
-## Version 1.0.0-preview.20261215.1
+## Version 1.0.0-preview.20261216
 
-`CreateSteelDesignCommand` submits a validated catalog-backed request. `ReadSlidingReaction` reads the signed reaction along the configured sliding axis. [Submit steel design commands](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Commands-and-Support.md#submit-a-steel-design-command) · [Read sliding reactions](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#read-a-sliding-support-reaction).
+`CloseActiveWindow` closes the active child window and returns STAAD's acknowledgement. `CheckSlidingState` evaluates an assumed contact state using existing displacement and reaction results. [Close the active window](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/View-Entity-Visibility.md#close-the-active-window) · [Check a sliding state](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#check-a-solved-sliding-support-state).
 
 ## Geometry and connectivity
 

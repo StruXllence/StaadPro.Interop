@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using StaadPro.Interop.Entities;
 using StaadPro.Interop.Models;
 using StaadPro.Interop.Models.View;
+using StaadPro.Interop.Services.Interop;
 
 namespace StaadPro.Interop.Services.View
 {
@@ -17,6 +18,9 @@ namespace StaadPro.Interop.Services.View
             this.wrapper = wrapper;
             this.native = native;
         }
+
+        internal bool CloseActiveWindow() =>
+            WithBinding(view => NativeValues.ReadBoolean((object)view.CloseActiveWindow(), "CloseActiveWindow status"));
 
         internal ViewOperationResult ShowFront() => RequestOrientation("ShowFront", view => view.ShowFront());
         internal ViewOperationResult ShowBack() => RequestOrientation("ShowBack", view => view.ShowBack());
@@ -134,12 +138,21 @@ namespace StaadPro.Interop.Services.View
 
         private ViewOperationResult RequestOrientation(string nativeFunction, Action<dynamic> request)
         {
+            return WithBinding(view =>
+            {
+                request(view);
+                return new ViewOperationResult(nativeFunction);
+            });
+        }
+
+        private T WithBinding<T>(Func<dynamic, T> request)
+        {
             lock (gate)
             {
                 CheckBinding();
-                request(native);
+                T result = request(native);
                 CheckBinding();
-                return new ViewOperationResult(nativeFunction);
+                return result;
             }
         }
     }

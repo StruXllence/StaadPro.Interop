@@ -26,6 +26,24 @@ namespace StaadPro.Interop.Adapters.Models
         /// <value>The same object that RawView exposed at construction; refresh the wrapper after reopening a model.</value>
         public dynamic ComObject { get; }
 
+        /// <summary>Closes the active graphical or table window in the acquired STAAD instance.</summary>
+        /// <returns>True when STAAD acknowledges closure. False when the window could not be closed.</returns>
+        /// <remarks>
+        /// The first window is protected, and STAAD requires one graphical window to stay open.
+        /// This targets the active child window. Use the Root adapter to close a model.
+        /// Call synchronously on the session's COM apartment and reacquire View after a wrapper refresh.
+        /// Native focus can change independently of this adapter. The call dispatches once, with no implicit save.
+        /// </remarks>
+        /// <exception cref="InvalidOperationException">The View binding was disposed or replaced, or the acknowledgement is invalid.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The native close failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native View lacks the window-close member.</exception>
+        /// <example><code>
+        /// bool closeWindow = false;
+        /// if (closeWindow)
+        ///     System.Console.WriteLine(view.CloseActiveWindow());
+        /// </code></example>
+        public bool CloseActiveWindow() => service.CloseActiveWindow();
+
         /// <summary>Requests the front orientation in the acquired instance's active graphical view.</summary>
         /// <returns>A ViewOperationResult with NativeFunction ShowFront and InvokedWithoutAcknowledgement. NativeReturnCode is null and IsSuccessful is false because native ShowFront returns void.</returns>
         /// <remarks><para>Ported from the main OSViewAdapter. Unlike Root application-window controls, this requests a graphical view orientation; it does not show a hidden application, create a window, run analysis, extract geometry or save. The native front convention belongs to STAAD. No orientation read-back or effect certification is provided.</para><para>Shared reviewed 2024/2025/2026 contract, corroborated by passive 2025/2026 metadata. Uses captured RawView on the caller's established COM apartment with a per-adapter gate and binding checks before/after dispatch. Reacquire after wrapper refresh. External UI/raw-object edits are not locked out. No automatic retry, fallback instance, rollback, model launch or implicit save occurs. Native errors propagate unchanged; post-call errors may follow a UI change. Native readiness/licensing and live compatibility remain separate acceptance work.</para></remarks>

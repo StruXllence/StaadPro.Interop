@@ -335,7 +335,7 @@ try {
     $workflowOutputSignatures = @($workflowContracts | ForEach-Object { $_.xmlSignature })
     foreach ($owner in @('Adapters.Interfaces.IOSOutput', 'Adapters.Models.OSOutputAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 138) { throw "Expected 138 documented Output queries for $owner." }
+        if ($entries.Count -ne 139) { throw "Expected 139 documented Output queries for $owner." }
         foreach ($name in @('ReadDisplacements','ReadReactions')) {
             $contract = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.$owner.$name(System.Int32,System.Int32)']")
             if ($null -eq $contract -or (@($contract.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'node,loadCase') {
@@ -374,7 +374,7 @@ try {
             $outputSnippets += 'using (var wrapper = new OpenStaadWrapper(' + $rootExpression + ')) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($outputSnippets.Count -ne 276) { throw 'Expected 276 Output XML examples.' }
+    if ($outputSnippets.Count -ne 278) { throw 'Expected 278 Output XML examples.' }
     $supportSnippets = @()
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
@@ -662,8 +662,8 @@ try {
     $viewGuide += $entityVisibilityGuide
     foreach ($owner in @('Adapters.Interfaces.IOSView', 'Adapters.Models.OSViewAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 24) { throw 'Expected twenty-four documented View functions.' }
-        foreach ($function in @('ShowFront','ShowBack','ShowLeft','ShowRight','ShowPlan','ShowBottom','ShowIsometric','RotateUp','RotateDown','RotateLeft','RotateRight','SpinLeft','SpinRight','ZoomAll','ZoomExtentsMainView','ShowAllMembers','HideAllMembers','ShowMember','ShowMembers','HideMember','HideMembers','HidePlate','HideSolid','HideSurface')) {
+        if ($entries.Count -ne 25) { throw 'Expected twenty-five documented View functions.' }
+        foreach ($function in @('ShowFront','ShowBack','ShowLeft','ShowRight','ShowPlan','ShowBottom','ShowIsometric','RotateUp','RotateDown','RotateLeft','RotateRight','SpinLeft','SpinRight','ZoomAll','ZoomExtentsMainView','ShowAllMembers','HideAllMembers','ShowMember','ShowMembers','HideMember','HideMembers','HidePlate','HideSolid','HideSurface','CloseActiveWindow')) {
             if ($viewGuide -notmatch $function) { throw "Missing View guidance for $function." }
         }
         foreach ($entry in $entries) {
@@ -674,7 +674,7 @@ try {
             $viewSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.ViewFoundationFixture.Root { View = new PackageVerification.ViewFoundationFixture.Native() })) {' + $newLine + $binding + $newLine + $entry.SelectSingleNode('example/code').InnerText + $newLine + '}'
         }
     }
-    if ($viewSnippets.Count -ne 48) { throw 'Expected forty-eight View XML examples.' }
+    if ($viewSnippets.Count -ne 50) { throw 'Expected fifty View XML examples.' }
     foreach ($method in @('HidePlate','HideSolid','HideSurface')) {
         $suffix = if ($method -eq 'HidePlate') { '(StaadPro.Interop.Entities.Plate)' } else { '(System.Int32)' }
         $contract = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Interfaces.IOSView.$method$suffix']")
@@ -1134,7 +1134,7 @@ public static class Program
         using (var wrapper = new OpenStaadWrapper(new FakeOutputRoot()))
         {
             var output = wrapper.Output;
-            Check(typeof(IOSOutput).GetMethods().Count(m => !m.IsSpecialName) == 138, "installed Output query count");
+            Check(typeof(IOSOutput).GetMethods().Count(m => !m.IsSpecialName) == 139, "installed Output query count");
             Check(output.GetMemberEndForces(17, MemberEnd.Start, 1).Data.Fx == 1.25, "installed local end actions");
             var displacements = output.ReadDisplacements(17, 1);
             Check(displacements.Length == 6 && displacements[0] == 1.25, "installed nodal displacement array");
@@ -1208,6 +1208,12 @@ public static class Program
             Check(tableNative.Arguments.Skip(18).Take(5).All(a => a.Skip(4).SequenceEqual(new object[] { 17, 34, 51 })), "ARGB forms keep RGB and ignore alpha");
             Check(tableNative.Arguments[23].Skip(4).SequenceEqual(new object[] { 255, 0, 0 }), "HSL native RGB");
             Check((int)tableNative.Arguments[24][4] == 1 && (int)tableNative.Arguments[25][4] == 4, "Native alignment code maps");
+        }
+        var closeNative = new PackageVerification.ViewFoundationFixture.Native { CloseReply = 1 };
+        using (var wrapper = new OpenStaadWrapper(new PackageVerification.ViewFoundationFixture.Root { View = closeNative }))
+        {
+            Check(wrapper.View.CloseActiveWindow() && closeNative.Calls.SequenceEqual(new[] { "CloseActiveWindow" }),
+                "installed native View close acknowledgement");
         }
         var viewNative = new PackageVerification.ViewFoundationFixture.Native();
         using (var wrapper = new OpenStaadWrapper(new PackageVerification.ViewFoundationFixture.Root { View = viewNative }))

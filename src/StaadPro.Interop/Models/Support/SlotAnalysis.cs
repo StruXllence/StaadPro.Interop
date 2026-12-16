@@ -96,12 +96,7 @@ namespace StaadPro.Interop.Models.Support
                 throw new ArgumentNullException(nameof(slot));
             ValidateFinite(displacement, nameof(displacement));
             ValidateFinite(reaction, nameof(reaction));
-            ValidateFinite(displacementTolerance, nameof(displacementTolerance));
-            ValidateFinite(forceTolerance, nameof(forceTolerance));
-            if (displacementTolerance < 0)
-                throw new ArgumentOutOfRangeException(nameof(displacementTolerance));
-            if (forceTolerance < 0)
-                throw new ArgumentOutOfRangeException(nameof(forceTolerance));
+            ValidateTolerances(displacementTolerance, forceTolerance);
 
             if (state == SlotContactState.Open)
             {
@@ -127,6 +122,16 @@ namespace StaadPro.Interop.Models.Support
                 throw new InvalidOperationException("The expected elastic reaction is outside the representable range.");
             return new SlotStateCheck(Math.Abs(reaction - expected) <= forceTolerance, state,
                 "Elastic contact requires reaction equal to stiffness times penetration.");
+        }
+
+        internal static void ValidateTolerances(double displacementTolerance, double forceTolerance)
+        {
+            ValidateFinite(displacementTolerance, nameof(displacementTolerance));
+            ValidateFinite(forceTolerance, nameof(forceTolerance));
+            if (displacementTolerance < 0)
+                throw new ArgumentOutOfRangeException(nameof(displacementTolerance));
+            if (forceTolerance < 0)
+                throw new ArgumentOutOfRangeException(nameof(forceTolerance));
         }
 
         private static void ValidateFinite(double value, string parameter)
