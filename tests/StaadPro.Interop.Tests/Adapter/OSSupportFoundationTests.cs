@@ -217,6 +217,30 @@ namespace StaadPro.Interop.Tests.Adapter
         }
 
         [Test]
+        public void AssignsOnlyOpenSlidingRestraintsAndPreservesOtherDegrees()
+        {
+            var native = new SupportFoundationFixture.Native { ObserveNewAssignments = true, TypeCode = 0, CreatedId = 31 };
+            var geometry = new SupportFoundationFixture.NodeGeometry();
+            var open = new SlotBaseRestraints(11, SlotDofRestraint.Released, SlotDofRestraint.Spring(35),
+                SlotDofRestraint.Fixed, SlotDofRestraint.Released, SlotDofRestraint.Spring(8), SlotDofRestraint.Fixed);
+            var slot = new SlotSupport(open, GlobalAxis.X, null, new SlotEnd(0.1, 90));
+            using (var wrapper = new OpenStaadWrapper(new SupportFoundationFixture.Root { Support = native, Geometry = geometry }))
+            {
+                Assert.Throws<ArgumentNullException>(() => wrapper.Support.AssignOpenSlidingSupport(null));
+                Assert.That(native.Calls, Is.Empty);
+                Assert.That(wrapper.Support.AssignOpenSlidingSupport(slot), Is.EqualTo(31));
+            }
+
+            Assert.That(geometry.Calls, Is.EqualTo(new[] { 11 }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportType", "CreateSupportFixedBut", "AssignSupportToNode",
+                "GetSupportType", "GetSupportInformationEx" }));
+            Assert.That(native.Arguments[1][0], Is.EqualTo(new[] { 1d, 0, 0, 1, 0, 0 }));
+            Assert.That(native.Arguments[1][1], Is.EqualTo(new[] { 0d, 35, 0, 0, 8, 0 }));
+            Assert.That(native.Arguments[2][0], Is.EqualTo(new[] { 11 }));
+            Assert.That(native.Arguments[2][1], Is.EqualTo(31));
+        }
+
+        [Test]
         public void LinearSupportAssignmentRejectsUnqualifiedNodesExistingSupportsAndFailedReadBack()
         {
             var native = new SupportFoundationFixture.Native { ObserveNewAssignments = true };
@@ -320,7 +344,7 @@ namespace StaadPro.Interop.Tests.Adapter
                 foreach(var p in type.GetProperties(BindingFlags.Public|BindingFlags.Instance|BindingFlags.DeclaredOnly))Assert.That(xml["P:"+type.FullName+"."+p.Name].Element("summary")?.Value,Is.Not.Null.And.Not.Empty);
                 if(type.IsEnum)foreach(string n in Enum.GetNames(type))Assert.That(xml["F:"+type.FullName+"."+n].Element("summary")?.Value,Is.Not.Null.And.Not.Empty);
             }
-            Assert.That(typeof(IOSSupport).GetMethods().Count(m=>!m.IsSpecialName),Is.EqualTo(58));
+            Assert.That(typeof(IOSSupport).GetMethods().Count(m=>!m.IsSpecialName),Is.EqualTo(59));
         }
         [Test]
         public void CountsRejectFlagsAndMalformedNumericCoercionWhileZeroIsData()

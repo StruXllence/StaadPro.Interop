@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261217.1 - 17 December 2026
+
+`SetActiveWindow(windowId)` activates a graphical or table window and returns the native success status as one or zero. `AssignOpenSlidingSupport(slot)` assigns a sliding support’s open-state restraints to an unsupported node and returns the verified support reference. [Activate a window](View-Entity-Visibility.md#select-the-active-window) · [Open sliding supports](Support-Foundations.md#assign-an-open-sliding-support).
+
 ## 1.0.0-preview.20261217 - 17 December 2026
 
 Added `GetWindowCount()` and `GetWindowTitle(int windowId)` to inspect graphical and table windows. Both preserve the documented OpenSTAAD return values, including a zero count on error and an empty title for an absent ID. [Read window count and titles](View-Entity-Visibility.md#read-window-count-and-titles).

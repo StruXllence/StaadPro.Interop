@@ -249,6 +249,34 @@ namespace StaadPro.Interop.Tests.Adapter
             }
         }
 
+        [TestCase(true, 1)]
+        [TestCase(1, 1)]
+        [TestCase(false, 0)]
+        [TestCase(0, 0)]
+        public void ActivatesTheRequestedWindowOnceAndReturnsTheAcknowledgement(object reply, int expected)
+        {
+            var native = new Native { ActiveWindowReply = reply };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.That(wrapper.View.SetActiveWindow(windowId: 2), Is.EqualTo(expected));
+
+            Assert.That(native.WindowIds, Is.EqualTo(new[] { 2 }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SetActiveWindow" }));
+        }
+
+        [Test]
+        public void RejectsInvalidActivationInputAndNativeRepliesWithoutRetry()
+        {
+            var native = new Native { ActiveWindowReply = 2 };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.View.SetActiveWindow(0));
+                Assert.That(native.Calls, Is.Empty);
+                Assert.Throws<InvalidOperationException>(() => wrapper.View.SetActiveWindow(1));
+            }
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SetActiveWindow" }));
+        }
+
         [TestCaseSource(nameof(Names))]
         public void OrientationHasMatchingCompleteComparativeXmlAndNamedReturnType(string name)
         {

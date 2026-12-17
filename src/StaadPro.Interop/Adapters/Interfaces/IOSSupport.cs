@@ -679,6 +679,28 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// </code></example>
         int AssignNewLinearSupport(SlotBaseRestraints definition);
 
+        /// <summary>Creates and assigns the ordinary open-state restraints of a sliding support to its node.</summary>
+        /// <param name="slot">The sliding support whose open-state definition and target node will be used.</param>
+        /// <returns>The positive OpenSTAAD support reference, confirmed on the target node.</returns>
+        /// <remarks>
+        /// <para>Use this method when applying the released translation and five other global restraints recorded in <see cref="SlotSupport.OpenSupport"/>.
+        /// Use <see cref="AssignNewLinearSupport(SlotBaseRestraints)"/> to assign a standalone six-degree definition.
+        /// This method applies the open state. Stops, clearances and contact behavior are available for use in a separate analysis workflow.</para>
+        /// <para>The node must exist and have no assigned support. Supply stiffnesses in the model's expected units.
+        /// Creation and assignment are separate native steps. Inspect the model before retrying after an error because a definition or assignment may already exist.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="slot"/> is null.</exception>
+        /// <exception cref="InvalidOperationException">The node already has an assigned support, the binding is unavailable, or OpenSTAAD failed to confirm creation or assignment.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The native support operation failed.</exception>
+        /// <example><code>
+        /// var axis = StaadPro.Interop.Enums.GlobalAxis.X;
+        /// var open = StaadPro.Interop.Models.Support.SlotBaseRestraints.GuidedPin(11, axis);
+        /// var slot = new StaadPro.Interop.Models.Support.SlotSupport(open, axis, null, new StaadPro.Interop.Models.Support.SlotEnd(0.1));
+        /// int reference = support.AssignOpenSlidingSupport(slot);
+        /// System.Console.WriteLine(reference);
+        /// </code></example>
+        int AssignOpenSlidingSupport(SlotSupport slot);
+
         /// <summary>Reads a support item’s GUID as parsed and exact native text.</summary>
         /// <param name="supportId">Known positive native support item/definition reference, not a node number or zero-based index. Creation returns a reference but does not assign it.</param>
         /// <returns>A qualified status/data result with owned payload and requested identity. Inspect IsSuccessful before Data; unsuccessful access throws. Counts, native type codes and Boolean flags are decoded independently.</returns>

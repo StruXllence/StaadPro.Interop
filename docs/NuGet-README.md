@@ -4,6 +4,10 @@
 
 [![Build and Test](https://github.com/StruXllence/StaadPro.Interop/actions/workflows/build-and-test.yml/badge.svg?branch=main)](https://github.com/StruXllence/StaadPro.Interop/actions/workflows/build-and-test.yml?query=branch%3Amain) [![NuGet latest preview](https://img.shields.io/nuget/vpre/StaadPro.Interop?style=flat-square&label=nuget&color=F78C1E)](https://www.nuget.org/packages/StaadPro.Interop) [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-007EC6?style=flat-square)](https://github.com/StruXllence/StaadPro.Interop/blob/main/LICENSE) [![.NET Framework 4.8.1 Windows](https://img.shields.io/badge/.NET%20Framework-4.8.1%20Windows-512BD4?style=flat-square&logo=dotnet&logoColor=white)](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md)
 
+**More from StruXllence**
+
+[![Draftzy](https://img.shields.io/badge/Draftzy-CAD-2563EB?style=flat-square)](https://struxllence.com/apps/windows/draftzy/) [![DiskContour](https://img.shields.io/badge/DiskContour-Storage%20analyzer-087E8B?style=flat-square)](https://struxllence.com/software/#diskcontour) [![Typluency](https://img.shields.io/badge/Typluency-Typing%20tutor-6D28D9?style=flat-square)](https://struxllence.com/apps/windows/typluency/)
+
 **Automate Bentley STAAD.Pro from C#.** Read or update analytical geometry, work with loads and supports, and retrieve analysis results through typed OpenSTAAD APIs with XML IntelliSense.
 
 [GitHub source and examples](https://github.com/StruXllence/StaadPro.Interop#quick-start) · [API guides](https://github.com/StruXllence/StaadPro.Interop#api-guides) · [Release notes](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Release-Notes.md)
@@ -30,7 +34,7 @@ For a pinned SDK-style project reference, use a [published version](https://www.
   <TargetFramework>net481</TargetFramework>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261217" />
+  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261217.1" />
 </ItemGroup>
 ```
 Enable prerelease packages when searching in Visual Studio. The [installation guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md) covers runtime requirements, public and local feeds, and consumer setup.
@@ -62,9 +66,9 @@ internal static class Program
 ```
 Call OpenSTAAD on the application's established STA thread. For a specific model path or a different acquisition mode, see [connection and lifecycle guidance](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md#acquire-a-specific-model).
 
-## Version 1.0.0-preview.20261217
+## Version 1.0.0-preview.20261217.1
 
-`GetWindowCount()` reads the number of open graphical and table windows. `GetWindowTitle(windowId)` reads the title for a one-based window ID. [Read window count and titles](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/View-Entity-Visibility.md#read-window-count-and-titles).
+`SetActiveWindow(windowId)` activates a graphical or table window and returns the native success status as one or zero. `AssignOpenSlidingSupport(slot)` assigns a sliding support’s open-state restraints to an unsupported node and returns the verified support reference. [Activate a window](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/View-Entity-Visibility.md#select-the-active-window) · [Open sliding supports](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#assign-an-open-sliding-support).
 
 ## Geometry and connectivity
 

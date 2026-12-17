@@ -497,6 +497,19 @@ Call `wrapper.Support.GetSupport(nodeId)` to read an ordinary nodal support's na
 Use `slot.GetContactStop(state)` to retrieve the configured negative or positive stop. An open state or a missing stop raises an exception. Read `slot.Negative` and `slot.Positive` directly when checking whether optional stops exist.
 
 
+## Assign an open sliding support
+
+Use `AssignOpenSlidingSupport(slot)` when assigning the open state of a configured `SlotSupport`. The analytical node must exist and be unsupported. The sliding translation remains free and the other five degrees keep the supplied restraints and stiffnesses. The returned positive support reference was verified on the node. Use `AssignNewLinearSupport` for an ordinary restraint value and prepare engaged stops separately.
+
+```csharp
+var axis = StaadPro.Interop.Enums.GlobalAxis.X;
+var open = StaadPro.Interop.Models.Support.SlotBaseRestraints.GuidedPin(11, axis);
+var slot = new StaadPro.Interop.Models.Support.SlotSupport(open, axis, null, new StaadPro.Interop.Models.Support.SlotEnd(0.1));
+int reference = wrapper.Support.AssignOpenSlidingSupport(slot);
+```
+
+A failed assignment or verification can leave a support definition or assignment in the model. Inspect the node and support inventory before retrying.
+
 ## Match a support catalog and assign a new support
 
 Call `GetSupport(nId, allSupports)` with a node ID and support objects whose definition IDs come from the active model. The lookup returns the same catalog object, so any attached metadata is preserved. If several objects have the reported reference, the first one wins. No ordinary support or no matching catalog object yields null.

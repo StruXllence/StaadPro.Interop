@@ -379,7 +379,7 @@ try {
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 58) { throw "Expected 58 Support contracts for $owner." }
+        if ($entries.Count -ne 59) { throw "Expected 59 Support contracts for $owner." }
         $fluentAssignments = @{
             'AssignSupportToNode(StaadPro.Interop.Interfaces.ISupport,StaadPro.Interop.Entities.Node)' = 'supportInstance,node'
             'AssignSupportToNodes(StaadPro.Interop.Interfaces.ISupport,System.Collections.Generic.IEnumerable{System.Int32})' = 'supportInstance,nodeIds'
@@ -403,6 +403,7 @@ try {
             'GetSupport(System.Int32)' = 'nodeId'
             'GetSupport(System.Int32,System.Collections.Generic.IEnumerable{StaadPro.Interop.Interfaces.ISupport})' = 'nId,allSupports'
             'AssignNewLinearSupport(StaadPro.Interop.Models.Support.SlotBaseRestraints)' = 'definition'
+            'AssignOpenSlidingSupport(StaadPro.Interop.Models.Support.SlotSupport)' = 'slot'
             'GetNodalSupports(System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Node})' = 'forNodes'
             'GetElasticMatSupport(System.Int32,System.Func{System.Int32,StaadPro.Interop.Entities.Node})' = 'supportId,getNodeById'
             'PopulateElasticMatSupport(StaadPro.Interop.Entities.ElasticMatSupport,System.Func{System.Int32,StaadPro.Interop.Entities.Node})' = 'emSupport,getNodeById'
@@ -430,17 +431,17 @@ try {
             $binding = if ($owner.EndsWith('IOSSupport')) { 'IOSSupport support = wrapper.Support;' } else { 'var support = new StaadPro.Interop.Adapters.Models.OSSupportAdapter(wrapper);' }
             $example = $entry.SelectSingleNode('example/code').InnerText
             $supportFixture = if ($methodName -in @('CreateElasticMat', 'CreateElasticFooting', 'RemoveElasticMat', 'RemoveElasticMatFromNode', 'RemovePlateMat', 'RemoveElasticFooting', 'RemoveElasticFootingFromNode', 'AssignSupportToEntities')) { 'CommandsSupportFixture' } else { 'SupportFoundationFixture' }
-            $geometry = if ($methodName -eq 'AssignNewLinearSupport' -or
+            $geometry = if ($methodName -in @('AssignNewLinearSupport', 'AssignOpenSlidingSupport') -or
                 $entry.name -match '(GetAllElasticMatSupports|GetAllNodalSupports|GetAllPlateMatSupports|GetAllSupportNodes|GetSupportNodes)\(StaadPro\.Interop\.Adapters\.Interfaces\.IOSGeometry[),]') {
                 ', Geometry = new PackageVerification.SupportFoundationFixture.NodeGeometry()'
             } else { '' }
-            $nativeSetup = if ($methodName -eq 'AssignNewLinearSupport') { ' { TypeCode = 0, ObserveNewAssignments = true }' } else { '()' }
+            $nativeSetup = if ($methodName -in @('AssignNewLinearSupport', 'AssignOpenSlidingSupport')) { ' { TypeCode = 0, ObserveNewAssignments = true }' } else { '()' }
             $nativeType = if ($methodName -eq 'SetOneWaySpring2026') { 'OneWaySpringNative' } else { 'Native' }
             $versionSetup = if ($methodName -eq 'SetOneWaySpring2026') { ', Revision = 1' } else { '' }
             $supportSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.' + $supportFixture + '.Root { Support = new PackageVerification.' + $supportFixture + '.' + $nativeType + $nativeSetup + $geometry + $versionSetup + ' })) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($supportSnippets.Count -ne 116) { throw 'Expected 116 Support adapter XML examples.' }
+    if ($supportSnippets.Count -ne 118) { throw 'Expected 118 Support adapter XML examples.' }
     $slotStopId = 'M:StaadPro.Interop.Models.Support.SlotSupport.GetContactStop(StaadPro.Interop.Models.Support.SlotContactState)'
     $slotStop = $xml.SelectSingleNode("//member[@name='$slotStopId']")
     foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
@@ -662,8 +663,8 @@ try {
     $viewGuide += $entityVisibilityGuide
     foreach ($owner in @('Adapters.Interfaces.IOSView', 'Adapters.Models.OSViewAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 27) { throw 'Expected twenty-seven documented View functions.' }
-        foreach ($function in @('ShowFront','ShowBack','ShowLeft','ShowRight','ShowPlan','ShowBottom','ShowIsometric','RotateUp','RotateDown','RotateLeft','RotateRight','SpinLeft','SpinRight','ZoomAll','ZoomExtentsMainView','ShowAllMembers','HideAllMembers','ShowMember','ShowMembers','HideMember','HideMembers','HidePlate','HideSolid','HideSurface','CloseActiveWindow','GetWindowCount','GetWindowTitle')) {
+        if ($entries.Count -ne 28) { throw 'Expected twenty-eight documented View functions.' }
+        foreach ($function in @('ShowFront','ShowBack','ShowLeft','ShowRight','ShowPlan','ShowBottom','ShowIsometric','RotateUp','RotateDown','RotateLeft','RotateRight','SpinLeft','SpinRight','ZoomAll','ZoomExtentsMainView','ShowAllMembers','HideAllMembers','ShowMember','ShowMembers','HideMember','HideMembers','HidePlate','HideSolid','HideSurface','CloseActiveWindow','GetWindowCount','GetWindowTitle','SetActiveWindow')) {
             if ($viewGuide -notmatch $function) { throw "Missing View guidance for $function." }
         }
         foreach ($entry in $entries) {
@@ -674,12 +675,12 @@ try {
             $viewSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.ViewFoundationFixture.Root { View = new PackageVerification.ViewFoundationFixture.Native() })) {' + $newLine + $binding + $newLine + $entry.SelectSingleNode('example/code').InnerText + $newLine + '}'
         }
     }
-    if ($viewSnippets.Count -ne 54) { throw 'Expected fifty-four View XML examples.' }
-    foreach ($signature in @('HidePlate(StaadPro.Interop.Entities.Plate)', 'HideSolid(System.Int32)', 'HideSurface(System.Int32)', 'GetWindowCount', 'GetWindowTitle(System.Int32)')) {
+    if ($viewSnippets.Count -ne 56) { throw 'Expected fifty-six View XML examples.' }
+    foreach ($signature in @('HidePlate(StaadPro.Interop.Entities.Plate)', 'HideSolid(System.Int32)', 'HideSurface(System.Int32)', 'GetWindowCount', 'GetWindowTitle(System.Int32)', 'SetActiveWindow(System.Int32)')) {
         $contract = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Interfaces.IOSView.$signature']")
         $implementation = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Models.OSViewAdapter.$signature']")
         if ($null -eq $contract -or $null -eq $implementation -or $contract.InnerXml -cne $implementation.InnerXml) { throw "Missing or mismatched View IntelliSense for $signature." }
-        if ($signature -eq 'GetWindowTitle(System.Int32)' -and $null -eq $contract.SelectSingleNode("param[@name='windowId']")) {
+        if ($signature -in @('GetWindowTitle(System.Int32)', 'SetActiveWindow(System.Int32)') -and $null -eq $contract.SelectSingleNode("param[@name='windowId']")) {
             throw 'Missing windowId IntelliSense.'
         }
     }
@@ -687,7 +688,9 @@ try {
     if ([string]::IsNullOrWhiteSpace($entityVisibilityCode)) { throw 'Missing entity visibility guide example.' }
     $windowQueryCode = [regex]::Match($entityVisibilityGuide, '(?ms)^## Read window count and titles\r?\n.*?```csharp\s*\r?\n(.*?)```').Groups[1].Value
     if ([string]::IsNullOrWhiteSpace($windowQueryCode)) { throw 'Missing window query guide example.' }
-    $entityVisibilityCode += [Environment]::NewLine + $windowQueryCode
+    $activationCode = [regex]::Match($entityVisibilityGuide, '(?ms)^## Select the active window\r?\n.*?```csharp\s*\r?\n(.*?)```').Groups[1].Value
+    if ([string]::IsNullOrWhiteSpace($activationCode)) { throw 'Missing window activation guide example.' }
+    $entityVisibilityCode += [Environment]::NewLine + $windowQueryCode + [Environment]::NewLine + $activationCode
     $designGuide = Read-PackageEntry 'docs/Design.md'
     $designSnippets = @()
     foreach ($owner in @('Adapters.Interfaces.IOSDesign', 'Adapters.Models.OSDesignAdapter')) {
@@ -1232,6 +1235,12 @@ public static class Program
             Check(windowNative.WindowIds.SequenceEqual(new[] { 2, 3 }) &&
                 windowNative.Calls.SequenceEqual(new[] { "GetWindowCount", "GetWindowTitle", "GetWindowCount", "GetWindowTitle" }),
                 "installed View queries preserve the index and dispatch once");
+            windowNative.ActiveWindowReply = true;
+            Check(concrete.SetActiveWindow(windowId: 3) == 1, "installed View activation acknowledgement");
+            windowNative.ActiveWindowReply = 0;
+            Check(wrapper.View.SetActiveWindow(windowId: 4) == 0 && windowNative.WindowIds.SequenceEqual(new[] { 2, 3, 3, 4 }) &&
+                windowNative.Calls.Skip(4).SequenceEqual(new[] { "SetActiveWindow", "SetActiveWindow" }),
+                "installed View activation preserves IDs and rejection status");
         }
         var viewNative = new PackageVerification.ViewFoundationFixture.Native();
         using (var wrapper = new OpenStaadWrapper(new PackageVerification.ViewFoundationFixture.Root { View = viewNative }))

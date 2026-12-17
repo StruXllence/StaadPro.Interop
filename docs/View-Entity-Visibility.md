@@ -75,6 +75,18 @@ if (count > 0)
 }
 ```
 
+## Select the active window
+
+Call `SetActiveWindow(windowId)` to switch focus to a graphical or table window in the acquired STAAD.Pro instance. Pass a positive one-based ID. A return of `1` confirms activation and `0` reports native rejection. Check the current list with `GetWindowCount()` and `GetWindowTitle(windowId)` if you need to choose a window by its title. The list can change before activation.
+
+```csharp
+int windowId = 1;
+if (wrapper.View.SetActiveWindow(windowId) == 1)
+    System.Console.WriteLine(wrapper.View.GetWindowTitle(windowId));
+```
+
+Bentley documents the same `SetActiveWindow(long id)` contract for STAAD.Pro 2024, 2025 and 2026. The wrapper makes one native call on the existing COM apartment and validates its Boolean or integral acknowledgement.
+
 ## Contract evidence and verification
 
 The installed STAAD.Pro 2025 help documents void `HidePlate`, `HideSolid` and `HideSurface` functions, each with one input VARIANT containing its entity number. These agree with the previously recorded 2024/2025/2026 signatures. Native const VARIANT references describe automation inputs; the managed signatures expose no public reference outputs. The source function names, parameter names, types and order are preserved. Returning a named void-completion receipt follows the other View operations in this package.

@@ -43,6 +43,15 @@ namespace StaadPro.Interop.Services.View
             });
         }
 
+        internal int SetActiveWindow(int windowId)
+        {
+            if (windowId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(windowId), "Window IDs start at one.");
+
+            return WithBinding(view =>
+                NativeValues.ReadBoolean((object)view.SetActiveWindow(windowId), "SetActiveWindow status") ? 1 : 0);
+        }
+
         internal ViewOperationResult ShowFront() => RequestOrientation("ShowFront", view => view.ShowFront());
         internal ViewOperationResult ShowBack() => RequestOrientation("ShowBack", view => view.ShowBack());
         internal ViewOperationResult ShowLeft() => RequestOrientation("ShowLeft", view => view.ShowLeft());

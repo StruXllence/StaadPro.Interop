@@ -35,5 +35,22 @@ if (title.Length &gt; 0)
     System.Console.WriteLine(title);
       </code></example>
     </member>
+    <member name="SetActiveWindow">
+      <summary>Activates a graphical or table window in the acquired STAAD.Pro instance.</summary>
+      <param name="windowId">The positive one-based window index in creation order.</param>
+      <returns>One when OpenSTAAD confirms activation or zero when it reports failure.</returns>
+      <remarks>
+        <para>Changes the active window for later View operations. Use <see cref="StaadPro.Interop.Adapters.Interfaces.IOSView.GetWindowCount()"/> and <see cref="StaadPro.Interop.Adapters.Interfaces.IOSView.GetWindowTitle(int)"/> to inspect the current list. The list can change before activation.</para>
+        <para>Submits the index once on the captured View binding. Use the wrapper's COM apartment and reacquire View after a wrapper refresh.</para>
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException"><paramref name="windowId"/> is less than one.</exception>
+      <exception cref="System.InvalidOperationException">The binding was disposed or replaced, or the native response was neither a Boolean nor an integral zero or one.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native activation call failed.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native View lacks the activation member.</exception>
+      <example><code>
+if (view.SetActiveWindow(windowId: 1) == 1)
+    System.Console.WriteLine(view.GetWindowTitle(windowId: 1));
+      </code></example>
+    </member>
   </members>
 </doc>

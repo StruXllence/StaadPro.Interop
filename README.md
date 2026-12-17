@@ -61,9 +61,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261217
+## Latest preview — 1.0.0-preview.20261217.1
 
-`GetWindowCount()` reads the number of open graphical and table windows. `GetWindowTitle(windowId)` reads the title for a one-based window ID. [Read window count and titles](docs/View-Entity-Visibility.md#read-window-count-and-titles).
+`SetActiveWindow(windowId)` activates a graphical or table window and returns the native success status as one or zero. `AssignOpenSlidingSupport(slot)` assigns a sliding support’s open-state restraints to an unsupported node and returns the verified support reference. [Activate a window](docs/View-Entity-Visibility.md#select-the-active-window) · [Open sliding supports](docs/Support-Foundations.md#assign-an-open-sliding-support).
 
 ## Detached geometry diagnostics
 

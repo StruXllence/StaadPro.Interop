@@ -302,6 +302,20 @@
       "inputContract": "Pass the positive one-based window ID as an unchanged Int32.",
       "resultContract": "Returns OpenSTAAD title text as supplied and maps a native null title to an empty string.",
       "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SetActiveWindow",
+      "returnType": "int",
+      "nativeName": "SetActiveWindow",
+      "parameters": "int windowId",
+      "contractsByYear": {
+        "2024": "VARIANT OSViewUI::SetActiveWindow(long id)",
+        "2025": "VARIANT OSViewUI::SetActiveWindow(long id)",
+        "2026": "VARIANT OSViewUI::SetActiveWindow(long id)"
+      },
+      "inputContract": "Pass the positive one-based window ID as an unchanged Int32.",
+      "resultContract": "Returns one for acknowledged activation or zero for native rejection.",
+      "nativeRuntimeQualified": false
     }
   ],
   "nativeRuntimeQualified": false
