@@ -52,6 +52,21 @@ namespace StaadPro.Interop.Services.View
                 NativeValues.ReadBoolean((object)view.SetActiveWindow(windowId), "SetActiveWindow status") ? 1 : 0);
         }
 
+        internal int SetActiveWindowPositionAndSize(int left, int top, int pxWidth, int pxHeight)
+        {
+            if (left < 0)
+                throw new ArgumentOutOfRangeException(nameof(left), "The left offset must be nonnegative.");
+            if (top < 0)
+                throw new ArgumentOutOfRangeException(nameof(top), "The top offset must be nonnegative.");
+            if (pxWidth <= 0 || pxWidth > int.MaxValue - left)
+                throw new ArgumentOutOfRangeException(nameof(pxWidth), "The width must be positive and its right edge must fit in an Int32.");
+            if (pxHeight <= 0 || pxHeight > int.MaxValue - top)
+                throw new ArgumentOutOfRangeException(nameof(pxHeight), "The height must be positive and its bottom edge must fit in an Int32.");
+
+            return WithBinding(view => NativeValues.ReadBoolean(
+                (object)view.SetWindowPosition(left, top, pxWidth, pxHeight), "SetWindowPosition status") ? 1 : 0);
+        }
+
         internal ViewOperationResult ShowFront() => RequestOrientation("ShowFront", view => view.ShowFront());
         internal ViewOperationResult ShowBack() => RequestOrientation("ShowBack", view => view.ShowBack());
         internal ViewOperationResult ShowLeft() => RequestOrientation("ShowLeft", view => view.ShowLeft());

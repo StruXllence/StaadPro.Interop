@@ -37,6 +37,19 @@ namespace StaadPro.Interop.Models.Support
         /// <summary>Gets the immutable restraints in FX, FY, FZ, MX, MY and MZ order.</summary>
         public IReadOnlyList<SlotDofRestraint> Degrees { get; }
 
+        /// <summary>Exports a global restraint value as a fixed-but creation definition.</summary>
+        /// <param name="restraints">The six ordinary global restraints to export.</param>
+        /// <returns>A detached <see cref="FixedButSupportDefinition"/> with release flags and stiffnesses in FX, FY, FZ, MX, MY and MZ order.</returns>
+        /// <remarks>Released degrees have true release flags and no spring. Fixed degrees have false flags and zero stiffness. Elastic degrees keep their stiffness and use false release flags. Specify a node separately when importing or assigning the definition. The conversion performs no native access or unit conversion.</remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="restraints"/> is null.</exception>
+        /// <example><code>
+        /// var restraint = StaadPro.Interop.Models.Support.SlotBaseRestraints.GuidedPin(17, StaadPro.Interop.Enums.GlobalAxis.X);
+        /// var definition = StaadPro.Interop.Models.Support.SlotBaseRestraints.ToFixedBut(restraint);
+        /// System.Console.WriteLine(definition.ToReleaseFlags().Fx);
+        /// </code></example>
+        public static FixedButSupportDefinition ToFixedBut(SlotBaseRestraints restraints) =>
+            FixedButSupportDefinition.FromSlotRestraints(restraints);
+
         /// <summary>Returns a copy with one global translation released.</summary>
         /// <param name="axis">Global translation to release.</param>
         /// <returns>A detached restraint for the same node. The five other restraints and their stiffnesses are preserved.</returns>

@@ -8,6 +8,8 @@
 
 [![Draftzy](https://img.shields.io/badge/Draftzy-CAD-2563EB?style=flat-square)](https://struxllence.com/apps/windows/draftzy/) [![DiskContour](https://img.shields.io/badge/DiskContour-Storage%20analyzer-087E8B?style=flat-square)](https://struxllence.com/software/#diskcontour) [![Typluency](https://img.shields.io/badge/Typluency-Typing%20tutor-6D28D9?style=flat-square)](https://struxllence.com/apps/windows/typluency/)
 
+Explore [ReInventCapture](https://struxllence.com/apps/windows/reinventcapture/), whose Windows installer is pending, and follow [ReInventAudio](https://struxllence.com/software/#reinventaudio) and [ReInventVideo](https://struxllence.com/software/#reinventvideo) in development. [Windows software catalog](https://struxllence.com/software/).
+
 **Automate Bentley STAAD.Pro from C#.** Read or update analytical geometry, work with loads and supports, and retrieve analysis results through typed OpenSTAAD APIs with XML IntelliSense.
 
 [GitHub source and examples](https://github.com/StruXllence/StaadPro.Interop#quick-start) · [API guides](https://github.com/StruXllence/StaadPro.Interop#api-guides) · [Release notes](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Release-Notes.md)
@@ -34,7 +36,7 @@ For a pinned SDK-style project reference, use a [published version](https://www.
   <TargetFramework>net481</TargetFramework>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261217.1" />
+  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261217.2" />
 </ItemGroup>
 ```
 Enable prerelease packages when searching in Visual Studio. The [installation guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md) covers runtime requirements, public and local feeds, and consumer setup.
@@ -66,9 +68,9 @@ internal static class Program
 ```
 Call OpenSTAAD on the application's established STA thread. For a specific model path or a different acquisition mode, see [connection and lifecycle guidance](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md#acquire-a-specific-model).
 
-## Version 1.0.0-preview.20261217.1
+## Version 1.0.0-preview.20261217.2
 
-`SetActiveWindow(windowId)` activates a graphical or table window and returns the native success status as one or zero. `AssignOpenSlidingSupport(slot)` assigns a sliding support’s open-state restraints to an unsupported node and returns the verified support reference. [Activate a window](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/View-Entity-Visibility.md#select-the-active-window) · [Open sliding supports](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#assign-an-open-sliding-support).
+`SetActiveWindowPositionAndSize` locates and resizes the active graphical or table window in application-desktop pixels. `SlotBaseRestraints.ToFixedBut` exports the six global degrees to a detached creation definition. [Place the active window](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/View-Entity-Visibility.md#move-and-resize-the-active-window) · [Export fixed-but restraints](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#export-fixed-but-restraints).
 
 ## Geometry and connectivity
 

@@ -40,6 +40,20 @@ namespace StaadPro.Interop.Tests.Adapter
         private static void Failed(object r,SupportQueryStatus status){Assert.That(Value(r,"Status"),Is.EqualTo(status));Assert.That(Value(r,"IsSuccessful"),Is.False);Assert.Throws<TargetInvocationException>(()=>Value(r,"Data"));}
 
         [Test]
+        public void ExportsFixedButRestraintsWithAllGlobalDegreesPreserved()
+        {
+            var restraints = new SlotBaseRestraints(17,
+                SlotDofRestraint.Released, SlotDofRestraint.Spring(250), SlotDofRestraint.Fixed,
+                SlotDofRestraint.Spring(60), SlotDofRestraint.Released, SlotDofRestraint.Fixed);
+
+            var packet = SlotBaseRestraints.ToFixedBut(restraints);
+            Assert.That(packet.ToReleaseFlags().ToDoubleArray(), Is.EqualTo(new double[] { 1, 0, 0, 0, 1, 0 }));
+            Assert.That(packet.ToSpringConstants().ToArray(), Is.EqualTo(new double[] { 0, 250, 0, 60, 0, 0 }));
+            Assert.That(SlotBaseRestraints.FromFixedBut(17, packet).Degrees, Is.EqualTo(restraints.Degrees));
+            Assert.Throws<ArgumentNullException>(() => SlotBaseRestraints.ToFixedBut(null));
+        }
+
+        [Test]
         public void SupportTypeBatchCapturesOnceAndQueriesDistinctIdsInAscendingOrder()
         {
             var native = new SupportFoundationFixture.Native();

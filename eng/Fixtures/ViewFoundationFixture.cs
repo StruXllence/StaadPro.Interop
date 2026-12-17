@@ -40,6 +40,16 @@ namespace PackageVerification
                 return ActiveWindowReply;
             }
 
+            public object WindowPositionReply = true;
+            public int[] WindowPosition;
+
+            public object SetWindowPosition(int left, int top, int width, int height)
+            {
+                WindowPosition = new[] { left, top, width, height };
+                Record("SetWindowPosition");
+                return WindowPositionReply;
+            }
+
             public object WindowCountReply = 2;
             public object WindowTitleReply = "Graphic window";
             public readonly List<int> WindowIds = new List<int>();

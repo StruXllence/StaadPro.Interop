@@ -87,8 +87,17 @@ if (wrapper.View.SetActiveWindow(windowId) == 1)
 
 Bentley documents the same `SetActiveWindow(long id)` contract for STAAD.Pro 2024, 2025 and 2026. The wrapper makes one native call on the existing COM apartment and validates its Boolean or integral acknowledgement.
 
+## Move and resize the active window
+
+Call `SetActiveWindowPositionAndSize(left, top, pxWidth, pxHeight)` with nonnegative offsets from the application desktop's upper-left corner and positive dimensions in pixels. The entire rectangle must fit inside the STAAD.Pro application desktop. OpenSTAAD applies the change to the active graphical or table window and can restore a minimized or maximized window before placing it. A result of `1` means OpenSTAAD accepted placement. A result of `0` means it rejected placement.
+
+```csharp
+int placementStatus = wrapper.View.SetActiveWindowPositionAndSize(left: 20, top: 30, pxWidth: 640, pxHeight: 480);
+System.Console.WriteLine(placementStatus);
+```
+
 ## Contract evidence and verification
 
 The installed STAAD.Pro 2025 help documents void `HidePlate`, `HideSolid` and `HideSurface` functions, each with one input VARIANT containing its entity number. These agree with the previously recorded 2024/2025/2026 signatures. Native const VARIANT references describe automation inputs; the managed signatures expose no public reference outputs. The source function names, parameter names, types and order are preserved. Returning a named void-completion receipt follows the other View operations in this package.
 
-Managed tests cover positive ID boundaries, nulls, nonpositive IDs, correct native routes and boxed Int32 inputs, plate identity snapshots, repeated calls, instance isolation, caller-thread dispatch, the shared gate, original errors and binding replacement/disposal before or during calls. Installed-package verification checks matching expanded XML on both public surfaces, compiles the guide and all 48 View XML examples, and exercises the new native signatures with a managed stand-in. No live graphical change was performed; COM marshaling, native licensing and UI effects across STAAD builds require separate qualification.
+Managed tests cover entity ID boundaries, correct native routes, boxed Int32 inputs, caller-thread dispatch, native acknowledgements and binding lifetime. Installed-package verification checks matching expanded XML, compiles the guide and View examples, and exercises the native call shapes with managed fixtures. Live graphical effects across STAAD.Pro builds require separate qualification.

@@ -52,5 +52,25 @@ if (view.SetActiveWindow(windowId: 1) == 1)
     System.Console.WriteLine(view.GetWindowTitle(windowId: 1));
       </code></example>
     </member>
+    <member name="SetActiveWindowPositionAndSize">
+      <summary>Moves and resizes the active graphical or table window in the acquired STAAD.Pro instance.</summary>
+      <param name="left">Nonnegative horizontal offset in pixels from the application desktop's upper-left corner.</param>
+      <param name="top">Nonnegative vertical offset in pixels from the application desktop's upper-left corner.</param>
+      <param name="pxWidth">Positive width in pixels. The right edge must fit in the application desktop.</param>
+      <param name="pxHeight">Positive height in pixels. The bottom edge must fit in the application desktop.</param>
+      <returns>One when OpenSTAAD accepts the placement or zero when it rejects the placement.</returns>
+      <remarks>
+        <para>Calls <c>SetWindowPosition</c> once for the current active window. OpenSTAAD decides whether the full rectangle fits within the application desktop. It can restore a minimized or maximized window when placing it. Use <see cref="StaadPro.Interop.Adapters.Interfaces.IOSView.SetActiveWindow(int)"/> first to select a different window.</para>
+        <para>Use the wrapper's COM apartment and reacquire View after a wrapper refresh. The result reports the native acknowledgement.</para>
+      </remarks>
+      <exception cref="ArgumentOutOfRangeException">An offset is negative, a dimension is nonpositive, or a right or bottom edge exceeds the Int32 range.</exception>
+      <exception cref="InvalidOperationException">The binding was disposed or replaced, or the native response was neither a Boolean nor an integral zero or one.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native placement call failed.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native View lacks the placement member.</exception>
+      <example><code>
+int status = view.SetActiveWindowPositionAndSize(left: 20, top: 30, pxWidth: 640, pxHeight: 480);
+System.Console.WriteLine(status);
+      </code></example>
+    </member>
   </members>
 </doc>

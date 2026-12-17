@@ -277,6 +277,38 @@ namespace StaadPro.Interop.Tests.Adapter
             Assert.That(native.Calls, Is.EqualTo(new[] { "SetActiveWindow" }));
         }
 
+        [TestCase(true, 1)]
+        [TestCase(1, 1)]
+        [TestCase(false, 0)]
+        [TestCase(0, 0)]
+        public void PlacesTheActiveWindowWithTheSuppliedDesktopRectangle(object reply, int expected)
+        {
+            var native = new Native { WindowPositionReply = reply };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.That(wrapper.View.SetActiveWindowPositionAndSize(left: 0, top: 24, pxWidth: 640, pxHeight: 480),
+                    Is.EqualTo(expected));
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SetWindowPosition" }));
+            Assert.That(native.WindowPosition, Is.EqualTo(new[] { 0, 24, 640, 480 }));
+        }
+
+        [Test]
+        public void RejectsInvalidWindowRectanglesAndMalformedReplies()
+        {
+            var native = new Native { WindowPositionReply = "1" };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                var view = wrapper.View;
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => view.SetActiveWindowPositionAndSize(-1, 0, 1, 1)).ParamName, Is.EqualTo("left"));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => view.SetActiveWindowPositionAndSize(0, -1, 1, 1)).ParamName, Is.EqualTo("top"));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => view.SetActiveWindowPositionAndSize(0, 0, 0, 1)).ParamName, Is.EqualTo("pxWidth"));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => view.SetActiveWindowPositionAndSize(0, int.MaxValue, 1, 1)).ParamName, Is.EqualTo("pxHeight"));
+                Assert.That(native.Calls, Is.Empty);
+                Assert.Throws<InvalidOperationException>(() => view.SetActiveWindowPositionAndSize(0, 0, 1, 1));
+            }
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SetWindowPosition" }));
+        }
+
         [TestCaseSource(nameof(Names))]
         public void OrientationHasMatchingCompleteComparativeXmlAndNamedReturnType(string name)
         {

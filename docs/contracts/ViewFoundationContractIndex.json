@@ -316,6 +316,18 @@
       "inputContract": "Pass the positive one-based window ID as an unchanged Int32.",
       "resultContract": "Returns one for acknowledged activation or zero for native rejection.",
       "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SetActiveWindowPositionAndSize",
+      "returnType": "int",
+      "nativeName": "SetWindowPosition",
+      "parameters": "int left, int top, int pxWidth, int pxHeight",
+      "contractsByYear": {
+        "2025": "VARIANT OSViewUI::SetWindowPosition(long xTop, long yTop, long xWindow, long yWindow)"
+      },
+      "inputContract": "Offsets are nonnegative application-desktop pixels. Dimensions are positive and their edges fit in Int32. OpenSTAAD checks desktop fit.",
+      "resultContract": "Returns one for acknowledged placement or zero for native rejection.",
+      "nativeRuntimeQualified": false
     }
   ],
   "nativeRuntimeQualified": false

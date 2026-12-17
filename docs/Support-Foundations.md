@@ -657,3 +657,7 @@ Call `wrapper.Output.CheckSlidingState(slot, state, loadCaseId, displacementTole
 Call `SlotAnalysis.CheckState(slot, state, displacement, reaction, displacementTolerance, forceTolerance)` with results for the assumed state. Supply signed translation and reaction on the structure along the slot's global sliding axis. Use consistent units for the clearances, stiffnesses and tolerances.
 
 For an open state, the check evaluates travel clearance and near-zero reaction. For an engaged state, it checks travel at a rigid stop or the force-displacement relationship at an elastic stop. Use the returned admissibility, suggested state and message to inspect the supplied solution.
+
+## Export fixed-but restraints
+
+Use `SlotBaseRestraints.ToFixedBut(restraints)` to prepare a `FixedButSupportDefinition` from a detached open-state restraint. The conversion preserves all six degrees in FX, FY, FZ, MX, MY and MZ order, including stiffnesses in the supplied model units. Read the values through `ToReleaseFlags()` and `ToSpringConstants()`. To reconstruct the restraint value, pass a node number and the definition to `SlotBaseRestraints.FromFixedBut`.

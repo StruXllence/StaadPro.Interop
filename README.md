@@ -4,6 +4,12 @@
 
 [![Build and Test](https://github.com/StruXllence/StaadPro.Interop/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/StruXllence/StaadPro.Interop/actions/workflows/build-and-test.yml) [![NuGet preview](https://img.shields.io/nuget/vpre/StaadPro.Interop?style=flat-square)](https://www.nuget.org/packages/StaadPro.Interop) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE) [![Runtime: .NET Framework 4.8.1](https://img.shields.io/badge/.NET_Framework-4.8.1-512BD4?style=flat-square)](docs/Installation.md)
 
+**More from StruXllence**
+
+[![Draftzy](https://img.shields.io/badge/Draftzy-CAD-2563EB?style=flat-square)](https://struxllence.com/apps/windows/draftzy/) [![DiskContour](https://img.shields.io/badge/DiskContour-Storage%20analyzer-087E8B?style=flat-square)](https://struxllence.com/software/#diskcontour) [![Typluency](https://img.shields.io/badge/Typluency-Typing%20tutor-6D28D9?style=flat-square)](https://struxllence.com/apps/windows/typluency/)
+
+Explore [ReInventCapture](https://struxllence.com/apps/windows/reinventcapture/), whose Windows installer is pending, and follow [ReInventAudio](https://struxllence.com/software/#reinventaudio) and [ReInventVideo](https://struxllence.com/software/#reinventvideo) in development. [Windows software catalog](https://struxllence.com/software/).
+
 **Automate Bentley STAAD.Pro from C#.** Read or update analytical geometry, work with loads and supports, and retrieve analysis results through typed OpenSTAAD APIs with XML IntelliSense.
 
 Use `StaadPro.Interop` for **.NET Framework 4.8.1** applications on Windows. For modern .NET applications on Windows, use [StaadPro.Interop.Core](https://github.com/StruXllence/StaadPro.Interop.Core). Live automation uses a separately installed and licensed STAAD.Pro session.
@@ -61,9 +67,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261217.1
+## Latest preview — 1.0.0-preview.20261217.2
 
-`SetActiveWindow(windowId)` activates a graphical or table window and returns the native success status as one or zero. `AssignOpenSlidingSupport(slot)` assigns a sliding support’s open-state restraints to an unsupported node and returns the verified support reference. [Activate a window](docs/View-Entity-Visibility.md#select-the-active-window) · [Open sliding supports](docs/Support-Foundations.md#assign-an-open-sliding-support).
+`SetActiveWindowPositionAndSize` locates and resizes the active graphical or table window in application-desktop pixels. `SlotBaseRestraints.ToFixedBut` exports the six global degrees to a detached creation definition. [Place the active window](docs/View-Entity-Visibility.md#move-and-resize-the-active-window) · [Export fixed-but restraints](docs/Support-Foundations.md#export-fixed-but-restraints).
 
 ## Detached geometry diagnostics
 

@@ -47,6 +47,16 @@ try {
     }
     if (!$readme.Contains('https://img.shields.io/badge/StruXllence%20Themes-Install-007ACC?style=flat-square') -or $readme.Contains('img.shields.io/visual-studio-marketplace/')) { throw 'The packaged Marketplace installation badge is missing or uses a retired endpoint.' }
     if(!$readme.Contains('https://marketplace.visualstudio.com/items?itemName=StruXllence.struxllence-themes') -or !$readme.Contains('code --install-extension StruXllence.struxllence-themes')){throw 'Missing packaged Marketplace installation links.'}
+    foreach ($link in @(
+        'https://struxllence.com/apps/windows/draftzy/',
+        'https://struxllence.com/software/#diskcontour',
+        'https://struxllence.com/apps/windows/typluency/',
+        'https://struxllence.com/apps/windows/reinventcapture/',
+        'https://struxllence.com/software/#reinventaudio',
+        'https://struxllence.com/software/#reinventvideo'
+    )) {
+        if (!$readme.Contains($link)) { throw "Missing software link in packaged README ($link)." }
+    }
     $license = Read-PackageEntry 'LICENSE'
     $notice = Read-PackageEntry 'NOTICE.md'
     $citation = Read-PackageEntry 'CITATION.cff'
@@ -463,6 +473,12 @@ try {
     }
     if ($supportGuide -notmatch 'FromFixedBut') { throw 'Missing fixed-but import usage guidance.' }
     $supportSnippets += '{' + $newLine + $fromFixed.SelectSingleNode('example/code').InnerText + $newLine + '}'
+    $toFixedId = 'M:StaadPro.Interop.Models.Support.SlotBaseRestraints.ToFixedBut(StaadPro.Interop.Models.Support.SlotBaseRestraints)'
+    $toFixed = $xml.SelectSingleNode("//member[@name='$toFixedId']")
+    foreach ($tag in @('summary',"param[@name='restraints']",'returns','remarks','exception','example/code')) {
+        if ($null -eq $toFixed -or $null -eq $toFixed.SelectSingleNode($tag)) { throw "Incomplete $tag for $toFixedId." }
+    }
+    $supportSnippets += '{' + $newLine + $toFixed.SelectSingleNode('example/code').InnerText + $newLine + '}'
     $formatterId = 'M:StaadPro.Interop.Models.Support.StaadInput.FormatLinearSupport(StaadPro.Interop.Models.Support.SlotBaseRestraints)'
     $formatter = $xml.SelectSingleNode("//member[@name='$formatterId']")
     foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
@@ -663,8 +679,8 @@ try {
     $viewGuide += $entityVisibilityGuide
     foreach ($owner in @('Adapters.Interfaces.IOSView', 'Adapters.Models.OSViewAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 28) { throw 'Expected twenty-eight documented View functions.' }
-        foreach ($function in @('ShowFront','ShowBack','ShowLeft','ShowRight','ShowPlan','ShowBottom','ShowIsometric','RotateUp','RotateDown','RotateLeft','RotateRight','SpinLeft','SpinRight','ZoomAll','ZoomExtentsMainView','ShowAllMembers','HideAllMembers','ShowMember','ShowMembers','HideMember','HideMembers','HidePlate','HideSolid','HideSurface','CloseActiveWindow','GetWindowCount','GetWindowTitle','SetActiveWindow')) {
+        if ($entries.Count -ne 29) { throw 'Expected 29 documented View functions.' }
+        foreach ($function in @('ShowFront','ShowBack','ShowLeft','ShowRight','ShowPlan','ShowBottom','ShowIsometric','RotateUp','RotateDown','RotateLeft','RotateRight','SpinLeft','SpinRight','ZoomAll','ZoomExtentsMainView','ShowAllMembers','HideAllMembers','ShowMember','ShowMembers','HideMember','HideMembers','HidePlate','HideSolid','HideSurface','CloseActiveWindow','GetWindowCount','GetWindowTitle','SetActiveWindow','SetActiveWindowPositionAndSize')) {
             if ($viewGuide -notmatch $function) { throw "Missing View guidance for $function." }
         }
         foreach ($entry in $entries) {
@@ -675,13 +691,17 @@ try {
             $viewSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.ViewFoundationFixture.Root { View = new PackageVerification.ViewFoundationFixture.Native() })) {' + $newLine + $binding + $newLine + $entry.SelectSingleNode('example/code').InnerText + $newLine + '}'
         }
     }
-    if ($viewSnippets.Count -ne 56) { throw 'Expected fifty-six View XML examples.' }
-    foreach ($signature in @('HidePlate(StaadPro.Interop.Entities.Plate)', 'HideSolid(System.Int32)', 'HideSurface(System.Int32)', 'GetWindowCount', 'GetWindowTitle(System.Int32)', 'SetActiveWindow(System.Int32)')) {
+    if ($viewSnippets.Count -ne 58) { throw 'Expected 58 View XML examples.' }
+    foreach ($signature in @('HidePlate(StaadPro.Interop.Entities.Plate)', 'HideSolid(System.Int32)', 'HideSurface(System.Int32)', 'GetWindowCount', 'GetWindowTitle(System.Int32)', 'SetActiveWindow(System.Int32)', 'SetActiveWindowPositionAndSize(System.Int32,System.Int32,System.Int32,System.Int32)')) {
         $contract = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Interfaces.IOSView.$signature']")
         $implementation = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Models.OSViewAdapter.$signature']")
         if ($null -eq $contract -or $null -eq $implementation -or $contract.InnerXml -cne $implementation.InnerXml) { throw "Missing or mismatched View IntelliSense for $signature." }
         if ($signature -in @('GetWindowTitle(System.Int32)', 'SetActiveWindow(System.Int32)') -and $null -eq $contract.SelectSingleNode("param[@name='windowId']")) {
             throw 'Missing windowId IntelliSense.'
+        }
+        if ($signature.StartsWith('SetActiveWindowPositionAndSize(') -and
+            (@($contract.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'left,top,pxWidth,pxHeight') {
+            throw 'Incorrect window positioning parameters.'
         }
     }
     $entityVisibilityCode = [regex]::Match($entityVisibilityGuide, '(?s)```csharp\s*\r?\n(.*?)```').Groups[1].Value
@@ -690,7 +710,9 @@ try {
     if ([string]::IsNullOrWhiteSpace($windowQueryCode)) { throw 'Missing window query guide example.' }
     $activationCode = [regex]::Match($entityVisibilityGuide, '(?ms)^## Select the active window\r?\n.*?```csharp\s*\r?\n(.*?)```').Groups[1].Value
     if ([string]::IsNullOrWhiteSpace($activationCode)) { throw 'Missing window activation guide example.' }
-    $entityVisibilityCode += [Environment]::NewLine + $windowQueryCode + [Environment]::NewLine + $activationCode
+    $positionCode = [regex]::Match($entityVisibilityGuide, '(?ms)^## Move and resize the active window\r?\n.*?```csharp\s*\r?\n(.*?)```').Groups[1].Value
+    if ([string]::IsNullOrWhiteSpace($positionCode)) { throw 'Missing window positioning guide example.' }
+    $entityVisibilityCode += [Environment]::NewLine + $windowQueryCode + [Environment]::NewLine + $activationCode + [Environment]::NewLine + $positionCode
     $designGuide = Read-PackageEntry 'docs/Design.md'
     $designSnippets = @()
     foreach ($owner in @('Adapters.Interfaces.IOSDesign', 'Adapters.Models.OSDesignAdapter')) {
@@ -1241,6 +1263,9 @@ public static class Program
             Check(wrapper.View.SetActiveWindow(windowId: 4) == 0 && windowNative.WindowIds.SequenceEqual(new[] { 2, 3, 3, 4 }) &&
                 windowNative.Calls.Skip(4).SequenceEqual(new[] { "SetActiveWindow", "SetActiveWindow" }),
                 "installed View activation preserves IDs and rejection status");
+            Check(concrete.SetActiveWindowPositionAndSize(left: 20, top: 30, pxWidth: 640, pxHeight: 480) == 1 &&
+                windowNative.WindowPosition.SequenceEqual(new[] { 20, 30, 640, 480 }) && windowNative.Calls.Last() == "SetWindowPosition",
+                "installed View placement preserves coordinates and native acknowledgement");
         }
         var viewNative = new PackageVerification.ViewFoundationFixture.Native();
         using (var wrapper = new OpenStaadWrapper(new PackageVerification.ViewFoundationFixture.Root { View = viewNative }))
