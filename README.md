@@ -67,9 +67,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261218.1
+## Latest preview — 1.0.0-preview.20261218.2
 
-`CreateNewViewForSelections(viewOptions)` displays selected objects in a new or active window. `OpenView` opens a saved view and preserves OpenSTAAD's integer status. [Open a view of selected objects](docs/View-Entity-Visibility.md#open-a-view-of-selected-objects) · [Open a saved view](docs/View-Entity-Visibility.md#open-a-saved-view).
+`SaveView` saves the active graphical view under a name, with an explicit overwrite choice. `RenameActiveView` renames the active saved view. Both return OpenSTAAD's status, including the duplicate-name result. [Save and rename a view](docs/View-Entity-Visibility.md#save-and-rename-a-view).
 
 ## Detached geometry diagnostics
 

@@ -71,6 +71,12 @@ namespace StaadPro.Interop.Adapters.Models
         public int OpenView(string viewName, ViewOptions viewOptions = ViewOptions.ViewInNewWindow) =>
             service.OpenView(viewName, viewOptions);
 
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SaveView']/*" />
+        public int SaveView(string viewName, bool overwrite) => service.SaveView(viewName, overwrite);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='RenameActiveView']/*" />
+        public int RenameActiveView(string newName) => service.RenameActiveView(newName);
+
         /// <summary>Requests the front orientation in the acquired instance's active graphical view.</summary>
         /// <returns>A ViewOperationResult with NativeFunction ShowFront and InvokedWithoutAcknowledgement. NativeReturnCode is null and IsSuccessful is false because native ShowFront returns void.</returns>
         /// <remarks><para>Ported from the main OSViewAdapter. Unlike Root application-window controls, this requests a graphical view orientation; it does not show a hidden application, create a window, run analysis, extract geometry or save. The native front convention belongs to STAAD. No orientation read-back or effect certification is provided.</para><para>Shared reviewed 2024/2025/2026 contract, corroborated by passive 2025/2026 metadata. Uses captured RawView on the caller's established COM apartment with a per-adapter gate and binding checks before/after dispatch. Reacquire after wrapper refresh. External UI/raw-object edits are not locked out. No automatic retry, fallback instance, rollback, model launch or implicit save occurs. Native errors propagate unchanged; post-call errors may follow a UI change. Native readiness/licensing and live compatibility remain separate acceptance work.</para></remarks>

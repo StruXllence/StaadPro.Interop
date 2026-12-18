@@ -389,6 +389,69 @@ namespace StaadPro.Interop.Tests.Adapter
             Assert.That(native.Calls, Is.EqualTo(new[] { "OpenView" }));
         }
 
+        [TestCase(false, 2)]
+        [TestCase(true, 1)]
+        [TestCase(false, 0)]
+        [TestCase(true, -1)]
+        [TestCase(false, -100)]
+        public void SaveViewPreservesTheNameOverwriteOptionAndNativeStatus(bool overwrite, int status)
+        {
+            var native = new Native { SaveViewReply = status };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.That(wrapper.View.SaveView(viewName: "  Framing plan  ", overwrite: overwrite), Is.EqualTo(status));
+
+            Assert.That(native.SavedViewName, Is.EqualTo("  Framing plan  "));
+            Assert.That(native.SaveOverwriteOption, Is.EqualTo(overwrite ? 1 : 0));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SaveView" }));
+            Assert.That(native.Threads, Is.EqualTo(new[] { Thread.CurrentThread.ManagedThreadId }));
+        }
+
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(0)]
+        [TestCase(-1)]
+        [TestCase(-100)]
+        public void RenameActiveViewPreservesTheNameAndNativeStatus(int status)
+        {
+            var native = new Native { RenameViewReply = (short)status };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.That(wrapper.View.RenameActiveView(newName: "  Detailed framing  "), Is.EqualTo(status));
+
+            Assert.That(native.RenamedViewName, Is.EqualTo("  Detailed framing  "));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "RenameView" }));
+            Assert.That(native.Threads, Is.EqualTo(new[] { Thread.CurrentThread.ManagedThreadId }));
+        }
+
+        [Test]
+        public void SavedViewUpdatesValidateBothNamesBeforeDispatch()
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                Assert.That(Assert.Throws<ArgumentNullException>(() => wrapper.View.SaveView(null, false)).ParamName, Is.EqualTo("viewName"));
+                Assert.That(Assert.Throws<ArgumentNullException>(() => wrapper.View.RenameActiveView(null)).ParamName, Is.EqualTo("newName"));
+                foreach (string invalidName in new[] { " ", "Frame\0Detail" })
+                {
+                    Assert.That(Assert.Throws<ArgumentException>(() => wrapper.View.SaveView(invalidName, false)).ParamName, Is.EqualTo("viewName"));
+                    Assert.That(Assert.Throws<ArgumentException>(() => wrapper.View.RenameActiveView(invalidName)).ParamName, Is.EqualTo("newName"));
+                }
+            }
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [TestCase(true)]
+        [TestCase(2147483648L)]
+        public void SavedViewUpdatesRejectMalformedNativeStatuses(object reply)
+        {
+            var native = new Native { SaveViewReply = reply, RenameViewReply = reply };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                Assert.Throws<InvalidOperationException>(() => wrapper.View.SaveView("Framing plan", false));
+                Assert.Throws<InvalidOperationException>(() => wrapper.View.RenameActiveView("Detailed framing"));
+            }
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SaveView", "RenameView" }));
+        }
+
         [Test]
         public void ValidatesViewOptionsAndSavedNamesBeforeNativeDispatch()
         {

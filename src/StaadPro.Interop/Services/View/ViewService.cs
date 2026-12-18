@@ -101,13 +101,30 @@ namespace StaadPro.Interop.Services.View
 
         internal int OpenView(string viewName, ViewOptions viewOptions)
         {
-            if (viewName == null)
-                throw new ArgumentNullException(nameof(viewName));
-            if (string.IsNullOrWhiteSpace(viewName) || viewName.IndexOf('\0') >= 0)
-                throw new ArgumentException("Supply a nonblank saved view name without null characters.", nameof(viewName));
-
+            ValidateSavedViewName(viewName, nameof(viewName));
             int option = ToWindowOption(viewOptions);
             return WithBinding(view => NativeValues.ReadInt32((object)view.OpenView(viewName, option), "OpenView status"));
+        }
+
+        internal int SaveView(string viewName, bool overwrite)
+        {
+            ValidateSavedViewName(viewName, nameof(viewName));
+            int overwriteOption = overwrite ? 1 : 0;
+            return WithBinding(view => NativeValues.ReadInt32((object)view.SaveView(viewName, overwriteOption), "SaveView status"));
+        }
+
+        internal int RenameActiveView(string newName)
+        {
+            ValidateSavedViewName(newName, nameof(newName));
+            return WithBinding(view => NativeValues.ReadInt32((object)view.RenameView(newName), "RenameView status"));
+        }
+
+        private static void ValidateSavedViewName(string name, string parameterName)
+        {
+            if (name == null)
+                throw new ArgumentNullException(parameterName);
+            if (string.IsNullOrWhiteSpace(name) || name.IndexOf('\0') >= 0)
+                throw new ArgumentException("Supply a nonblank saved view name without null characters.", parameterName);
         }
 
         private static int ToWindowOption(ViewOptions viewOptions)

@@ -376,6 +376,30 @@
       "inputContract": "Passes the saved name as supplied and zero for a new window or one for the active window.",
       "resultContract": "Preserves the native integral status, including the separate missing-name result.",
       "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SaveView",
+      "returnType": "int",
+      "nativeName": "SaveView",
+      "parameters": "string viewName, bool overwrite",
+      "contractsByYear": {
+        "2025": "long OSViewUI::SaveView(LPCTSTR viewName, BOOL overWrite)"
+      },
+      "inputContract": "Passes the supplied name and zero to preserve or one to replace a same-named saved view.",
+      "resultContract": "Preserves the native integral status, including code 2 for a duplicate name without overwrite.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "RenameActiveView",
+      "returnType": "int",
+      "nativeName": "RenameView",
+      "parameters": "string newName",
+      "contractsByYear": {
+        "2025": "long OSViewUI::RenameView(LPCTSTR viewName)"
+      },
+      "inputContract": "Passes the supplied new name for the active saved graphical view.",
+      "resultContract": "Preserves the native integral status, including code 2 for an existing name.",
+      "nativeRuntimeQualified": false
     }
   ],
   "nativeRuntimeQualified": false

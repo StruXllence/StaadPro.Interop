@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261218.2 - 18 December 2026
+
+Added `SaveView` to name the active graphical view with an explicit overwrite choice. Added `RenameActiveView` to rename the open saved view. Both preserve the native result, including a separate duplicate-name status. [Save and rename a view](View-Entity-Visibility.md#save-and-rename-a-view).
+
 ## 1.0.0-preview.20261218.1 - 18 December 2026
 
 Added `CreateNewViewForSelections(ViewOptions viewOptions)` to display selected objects in a new or active window with native acknowledgement checks. Added `OpenView` to open a saved view and return its native status, including a missing-name result. [Open a view of selected objects](View-Entity-Visibility.md#open-a-view-of-selected-objects) · [Open a saved view](View-Entity-Visibility.md#open-a-saved-view).

@@ -60,6 +60,11 @@ namespace PackageVerification
             public object SelectionViewReply = true;
             public object OpenViewReply = 1;
             public string OpenedViewName;
+            public object SaveViewReply = 1;
+            public object RenameViewReply = 1;
+            public string SavedViewName;
+            public string RenamedViewName;
+            public int SaveOverwriteOption;
 
             public object CreateNewViewForSelectionsEx(int option)
             {
@@ -74,6 +79,21 @@ namespace PackageVerification
                 ViewOptionCodes.Add(option);
                 Record("OpenView");
                 return OpenViewReply;
+            }
+
+            public object SaveView(string viewName, int overwriteOption)
+            {
+                SavedViewName = viewName;
+                SaveOverwriteOption = overwriteOption;
+                Record("SaveView");
+                return SaveViewReply;
+            }
+
+            public object RenameView(string viewName)
+            {
+                RenamedViewName = viewName;
+                Record("RenameView");
+                return RenameViewReply;
             }
 
             public object SetWindowPosition(int left, int top, int width, int height)

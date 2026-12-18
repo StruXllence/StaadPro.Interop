@@ -131,3 +131,18 @@ Call `OpenView(viewName)` to open a saved graphical view in a new window. Pass `
 int openViewStatus = wrapper.View.OpenView(viewName: "Framing plan");
 System.Console.WriteLine(openViewStatus);
 ```
+
+## Save and rename a view
+
+Call `SaveView(viewName, overwrite)` with the graphical window active. Pass `false` to preserve a saved view with that name. Pass `true` when you want to replace it. [Bentley saved-view workflow](https://bentleysystems.service-now.com/community?id=kb_article_view&sysparm_article=KB0041476).
+
+Use `RenameActiveView(newName)` after opening the saved view and making it active. Choose an unused name. STAAD.Pro treats Whole Structure and untitled views as ineligible. Both operations return `1` for success, `2` for a duplicate name, `0` for failure, `-1` for a general error and `-100` for an invalid native argument.
+
+```csharp
+int saveStatus = wrapper.View.SaveView(viewName: "Framing plan", overwrite: false);
+if (saveStatus == 1 && wrapper.View.OpenView(viewName: "Framing plan") == 1)
+{
+    int renameStatus = wrapper.View.RenameActiveView(newName: "Detailed framing");
+    System.Console.WriteLine(renameStatus);
+}
+```

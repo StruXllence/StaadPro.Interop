@@ -136,5 +136,43 @@ int status = view.OpenView(viewName: "Framing plan");
 System.Console.WriteLine(status);
       </code></example>
     </member>
+    <member name="SaveView">
+      <summary>Saves the active graphical view in the acquired STAAD.Pro instance's named view collection.</summary>
+      <param name="viewName">The name to save. It must contain non-whitespace text and have no null characters. The adapter passes the name as supplied.</param>
+      <param name="overwrite">True allows replacement of a saved view with the same name. False preserves the existing view and allows OpenSTAAD to report a duplicate.</param>
+      <returns>The native integral status. One confirms the save. Two indicates that the name exists and overwrite is false. Zero means unsuccessful, minus one means a general error, and minus one hundred indicates an invalid native argument.</returns>
+      <remarks>
+        <para>Make the graphical window you want to save active first. The adapter submits one <c>SaveView</c> call with a native overwrite option of zero or one. Check the returned status before reopening the saved view. Save the model separately when needed.</para>
+        <para>Use the View adapter on its COM apartment. Reacquire it after the wrapper's native interfaces are refreshed.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="viewName"/> is null.</exception>
+      <exception cref="ArgumentException"><paramref name="viewName"/> is blank or contains a null character.</exception>
+      <exception cref="InvalidOperationException">The binding is unusable or the native status cannot be read as an Int32.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native save call fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native View lacks the save command.</exception>
+      <example><code>
+int saveStatus = view.SaveView(viewName: "Framing plan", overwrite: false);
+System.Console.WriteLine(saveStatus);
+      </code></example>
+    </member>
+    <member name="RenameActiveView">
+      <summary>Renames the open saved view in the acquired STAAD.Pro instance's active graphical window.</summary>
+      <param name="newName">A new name containing non-whitespace text and no null characters. The adapter passes the name as supplied.</param>
+      <returns>The native integral status. One confirms the rename. Two indicates that the name is already used. Zero means unsuccessful, minus one means a general error, and minus one hundred indicates an invalid native argument.</returns>
+      <remarks>
+        <para>Open the saved view and make it active before renaming. STAAD.Pro treats Whole Structure and untitled views as ineligible. Choose an unused name or detach the conflicting saved view before calling. The adapter sends one <c>RenameView</c> request and leaves eligibility and name conflicts to OpenSTAAD.</para>
+        <para>Use the acquired View on its COM apartment and reacquire it after a wrapper refresh. Check the status before using the new saved name.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="newName"/> is null.</exception>
+      <exception cref="ArgumentException"><paramref name="newName"/> is blank or contains a null character.</exception>
+      <exception cref="InvalidOperationException">The binding is unusable or the native status cannot be read as an Int32.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native rename call fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native View lacks the rename command.</exception>
+      <example><code>
+// With the saved view in the active graphical window:
+int renameStatus = view.RenameActiveView(newName: "Detailed framing");
+System.Console.WriteLine(renameStatus);
+      </code></example>
+    </member>
   </members>
 </doc>
