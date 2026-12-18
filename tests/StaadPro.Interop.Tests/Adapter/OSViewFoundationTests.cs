@@ -473,6 +473,80 @@ namespace StaadPro.Interop.Tests.Adapter
             Assert.That(native.Calls, Is.EqualTo(new[] { "OpenView" }));
         }
 
+        [Test]
+        public void DetachAndRefreshDispatchOnceOnTheCallerThread()
+        {
+            var native = new Native { DetachViewReply = (short)1 };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                wrapper.View.DetachActiveView();
+                new OSViewAdapter(wrapper).RefreshView();
+            }
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { "DetachView", "RefreshView" }));
+            int caller = Thread.CurrentThread.ManagedThreadId;
+            Assert.That(native.Threads, Is.EqualTo(new[] { caller, caller }));
+        }
+
+        [TestCase(0)]
+        [TestCase(-1)]
+        [TestCase(true)]
+        [TestCase(2147483648L)]
+        public void DetachRequiresIntegralSuccessWithoutRetry(object reply)
+        {
+            var native = new Native { DetachViewReply = reply };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.Throws<InvalidOperationException>(() => wrapper.View.DetachActiveView());
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { "DetachView" }));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void DetachOrRefreshDetectsAReplacedBindingDuringDispatch(bool detach)
+        {
+            var native = new Native();
+            var replacement = new Native();
+            var root = new Root { View = native };
+            using (var wrapper = new OpenStaadWrapper(root))
+            {
+                var captured = wrapper.View;
+                native.OnCall = () =>
+                {
+                    root.View = replacement;
+                    wrapper.RefreshComObjects();
+                };
+
+                Assert.Throws<InvalidOperationException>(() =>
+                {
+                    if (detach) captured.DetachActiveView();
+                    else captured.RefreshView();
+                });
+            }
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { detach ? "DetachView" : "RefreshView" }));
+            Assert.That(replacement.Calls, Is.Empty);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void DetachOrRefreshPropagatesTheNativeException(bool detach)
+        {
+            var failure = new COMException("View request failed.", unchecked((int)0x80004005));
+            var native = new Native { OnCall = () => throw failure };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                var thrown = Assert.Throws<COMException>(() =>
+                {
+                    if (detach) wrapper.View.DetachActiveView();
+                    else wrapper.View.RefreshView();
+                });
+                Assert.That(thrown, Is.SameAs(failure));
+            }
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { detach ? "DetachView" : "RefreshView" }));
+        }
+
         [TestCaseSource(nameof(Names))]
         public void OrientationHasMatchingCompleteComparativeXmlAndNamedReturnType(string name)
         {

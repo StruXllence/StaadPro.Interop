@@ -400,6 +400,30 @@
       "inputContract": "Passes the supplied new name for the active saved graphical view.",
       "resultContract": "Preserves the native integral status, including code 2 for an existing name.",
       "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "DetachActiveView",
+      "returnType": "void",
+      "nativeName": "DetachView",
+      "parameters": "",
+      "contractsByYear": {
+        "2025": "long OSViewUI::DetachView()"
+      },
+      "inputContract": "Uses the open saved view in the active graphical window.",
+      "resultContract": "Requires integer status 1. The detached window stays open as untitled.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "RefreshView",
+      "returnType": "void",
+      "nativeName": "RefreshView",
+      "parameters": "",
+      "contractsByYear": {
+        "2025": "void OSViewUI::RefreshView()"
+      },
+      "inputContract": "Uses the active graphical window.",
+      "resultContract": "Dispatches a single redraw request with the native void contract.",
+      "nativeRuntimeQualified": false
     }
   ],
   "nativeRuntimeQualified": false

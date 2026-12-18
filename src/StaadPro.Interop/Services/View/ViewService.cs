@@ -119,6 +119,22 @@ namespace StaadPro.Interop.Services.View
             return WithBinding(view => NativeValues.ReadInt32((object)view.RenameView(newName), "RenameView status"));
         }
 
+        internal void DetachActiveView() =>
+            WithBinding(view =>
+            {
+                int status = NativeValues.ReadInt32((object)view.DetachView(), "DetachView status");
+                if (status != 1)
+                    throw new InvalidOperationException($"OpenSTAAD did not detach the active saved view (status {status}).");
+                return true;
+            });
+
+        internal void RefreshView() =>
+            WithBinding(view =>
+            {
+                view.RefreshView();
+                return true;
+            });
+
         private static void ValidateSavedViewName(string name, string parameterName)
         {
             if (name == null)

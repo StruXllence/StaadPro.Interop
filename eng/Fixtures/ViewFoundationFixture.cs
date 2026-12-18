@@ -65,6 +65,7 @@ namespace PackageVerification
             public string SavedViewName;
             public string RenamedViewName;
             public int SaveOverwriteOption;
+            public object DetachViewReply = 1;
 
             public object CreateNewViewForSelectionsEx(int option)
             {
@@ -95,6 +96,14 @@ namespace PackageVerification
                 Record("RenameView");
                 return RenameViewReply;
             }
+
+            public object DetachView()
+            {
+                Record("DetachView");
+                return DetachViewReply;
+            }
+
+            public void RefreshView() => Record("RefreshView");
 
             public object SetWindowPosition(int left, int top, int width, int height)
             {

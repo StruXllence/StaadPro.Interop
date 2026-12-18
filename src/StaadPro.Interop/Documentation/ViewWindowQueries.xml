@@ -174,5 +174,33 @@ int renameStatus = view.RenameActiveView(newName: "Detailed framing");
 System.Console.WriteLine(renameStatus);
       </code></example>
     </member>
+    <member name="DetachActiveView">
+      <summary>Removes the active saved view from the named view collection. The graphical window remains open as an untitled view.</summary>
+      <remarks>
+        <para>Open the saved view and make its graphical window active before calling. STAAD.Pro treats Whole Structure and untitled views as ineligible. To keep a reusable saved view, save it under another name beforehand.</para>
+        <para>The adapter calls <c>DetachView</c> once and requires native integer status 1. Status 0 indicates failure and status −1 indicates a general error. Use the acquired View on its COM apartment and reacquire it after a wrapper refresh.</para>
+      </remarks>
+      <exception cref="InvalidOperationException">The binding is unusable, or the native detach command fails to return integral success status 1.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native detach call fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native View lacks the detach command.</exception>
+      <example><code>
+if (view.OpenView(viewName: "Temporary detail") == 1)
+    view.DetachActiveView();
+      </code></example>
+    </member>
+    <member name="RefreshView">
+      <summary>Requests a redraw of the active STAAD.Pro graphical window.</summary>
+      <remarks>
+        <para>Call after changes that should be displayed in the active graphical view. The adapter sends one <c>RefreshView</c> request. The native command returns void, so completion indicates that the request returned while the binding was current.</para>
+        <para>Use the acquired View on its COM apartment. Reacquire it after the wrapper's native interfaces are refreshed.</para>
+      </remarks>
+      <exception cref="InvalidOperationException">The View binding is disposed or replaced.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native redraw call fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native View lacks the refresh command.</exception>
+      <example><code>
+// With the graphical window that should be redrawn active:
+view.RefreshView();
+      </code></example>
+    </member>
   </members>
 </doc>

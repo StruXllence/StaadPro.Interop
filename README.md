@@ -67,9 +67,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261218.2
+## Latest preview — 1.0.0-preview.20261218.3
 
-`SaveView` saves the active graphical view under a name, with an explicit overwrite choice. `RenameActiveView` renames the active saved view. Both return OpenSTAAD's status, including the duplicate-name result. [Save and rename a view](docs/View-Entity-Visibility.md#save-and-rename-a-view).
+`DetachActiveView` removes the active saved view from the named collection and leaves the window open as untitled. `RefreshView` requests a redraw of the active graphical window. [Detach and refresh a view](docs/View-Entity-Visibility.md#detach-and-refresh-a-view).
 
 ## Detached geometry diagnostics
 

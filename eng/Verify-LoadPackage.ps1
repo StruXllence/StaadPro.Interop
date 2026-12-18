@@ -679,13 +679,13 @@ try {
     $viewGuide += $entityVisibilityGuide
     foreach ($owner in @('Adapters.Interfaces.IOSView', 'Adapters.Models.OSViewAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 35) { throw 'Expected 35 documented View functions.' }
-        foreach ($function in @('ShowFront','ShowBack','ShowLeft','ShowRight','ShowPlan','ShowBottom','ShowIsometric','RotateUp','RotateDown','RotateLeft','RotateRight','SpinLeft','SpinRight','ZoomAll','ZoomExtentsMainView','ShowAllMembers','HideAllMembers','ShowMember','ShowMembers','HideMember','HideMembers','HidePlate','HideSolid','HideSurface','CloseActiveWindow','GetWindowCount','GetWindowTitle','SetActiveWindow','SetActiveWindowPositionAndSize','GetApplicationDesktopSize','CreateNewViewForSelections','OpenView','SaveView','RenameActiveView')) {
+        if ($entries.Count -ne 37) { throw 'Expected 37 documented View functions.' }
+        foreach ($function in @('ShowFront','ShowBack','ShowLeft','ShowRight','ShowPlan','ShowBottom','ShowIsometric','RotateUp','RotateDown','RotateLeft','RotateRight','SpinLeft','SpinRight','ZoomAll','ZoomExtentsMainView','ShowAllMembers','HideAllMembers','ShowMember','ShowMembers','HideMember','HideMembers','HidePlate','HideSolid','HideSurface','CloseActiveWindow','GetWindowCount','GetWindowTitle','SetActiveWindow','SetActiveWindowPositionAndSize','GetApplicationDesktopSize','CreateNewViewForSelections','OpenView','SaveView','RenameActiveView','DetachActiveView','RefreshView')) {
             if ($viewGuide -notmatch $function) { throw "Missing View guidance for $function." }
         }
         foreach ($entry in $entries) {
             $viewTags = @('summary','remarks','example/code')
-            if ($entry.name -notmatch '\.CreateNewViewForSelections(?:\(|$)') { $viewTags += 'returns' }
+            if ($entry.name -notmatch '\.(?:CreateNewViewForSelections(?:\(|$)|DetachActiveView$|RefreshView$)') { $viewTags += 'returns' }
             foreach ($tag in $viewTags) {
                 if ([string]::IsNullOrWhiteSpace($entry.SelectSingleNode($tag).InnerText)) { throw "Incomplete View $tag." }
             }
@@ -693,13 +693,14 @@ try {
             $viewSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.ViewFoundationFixture.Root { View = new PackageVerification.ViewFoundationFixture.Native() })) {' + $newLine + $binding + $newLine + $entry.SelectSingleNode('example/code').InnerText + $newLine + '}'
         }
     }
-    if ($viewSnippets.Count -ne 70) { throw 'Expected 70 View XML examples.' }
+    if ($viewSnippets.Count -ne 74) { throw 'Expected 74 View XML examples.' }
     foreach ($signature in @(
         'HidePlate(StaadPro.Interop.Entities.Plate)', 'HideSolid(System.Int32)', 'HideSurface(System.Int32)',
         'GetWindowCount', 'GetWindowTitle(System.Int32)', 'SetActiveWindow(System.Int32)',
         'SetActiveWindowPositionAndSize(System.Int32,System.Int32,System.Int32,System.Int32)', 'GetApplicationDesktopSize',
         'CreateNewViewForSelections', 'CreateNewViewForSelections(StaadPro.Interop.Enums.ViewOptions)',
-        'OpenView(System.String,StaadPro.Interop.Enums.ViewOptions)', 'SaveView(System.String,System.Boolean)', 'RenameActiveView(System.String)'
+        'OpenView(System.String,StaadPro.Interop.Enums.ViewOptions)', 'SaveView(System.String,System.Boolean)', 'RenameActiveView(System.String)',
+        'DetachActiveView', 'RefreshView'
     )) {
         $contract = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Interfaces.IOSView.$signature']")
         $implementation = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Models.OSViewAdapter.$signature']")
@@ -737,7 +738,7 @@ try {
     $positionCode = [regex]::Match($entityVisibilityGuide, '(?ms)^## Move and resize the active window\r?\n.*?```csharp\s*\r?\n(.*?)```').Groups[1].Value
     if ([string]::IsNullOrWhiteSpace($positionCode)) { throw 'Missing window positioning guide example.' }
     $entityVisibilityCode += [Environment]::NewLine + $windowQueryCode + [Environment]::NewLine + $activationCode + [Environment]::NewLine + $positionCode
-    foreach ($heading in @('Read the application desktop size','Open a view of selected objects','Open a saved view','Save and rename a view')) {
+    foreach ($heading in @('Read the application desktop size','Open a view of selected objects','Open a saved view','Save and rename a view','Detach and refresh a view')) {
         $pattern = '(?ms)^## ' + [regex]::Escape($heading) + '\r?\n.*?```csharp\s*\r?\n(.*?)```'
         $snippet = [regex]::Match($entityVisibilityGuide, $pattern).Groups[1].Value
         if ([string]::IsNullOrWhiteSpace($snippet)) { throw "Missing guide example for $heading." }
@@ -1321,6 +1322,11 @@ public static class Program
             Check(wrapper.View.RenameActiveView(newName: "  Detailed framing  ") == 1 &&
                 windowNative.RenamedViewName == "  Detailed framing  " && windowNative.Calls.Last() == "RenameView",
                 "installed rename active view name and acknowledgement");
+            windowNative.DetachViewReply = (short)1;
+            wrapper.View.DetachActiveView();
+            concrete.RefreshView();
+            Check(windowNative.Calls.Skip(windowNative.Calls.Count - 2).SequenceEqual(new[] { "DetachView", "RefreshView" }),
+                "installed detach and refresh dispatch");
         }
         var viewNative = new PackageVerification.ViewFoundationFixture.Native();
         using (var wrapper = new OpenStaadWrapper(new PackageVerification.ViewFoundationFixture.Root { View = viewNative }))

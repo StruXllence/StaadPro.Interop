@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261218.3 - 18 December 2026
+
+Added `DetachActiveView` to remove a named view while keeping its untitled window open. The adapter requires native confirmation. Added `RefreshView` to request a redraw of the active graphical window. [Detach and refresh a view](View-Entity-Visibility.md#detach-and-refresh-a-view).
+
 ## 1.0.0-preview.20261218.2 - 18 December 2026
 
 Added `SaveView` to name the active graphical view with an explicit overwrite choice. Added `RenameActiveView` to rename the open saved view. Both preserve the native result, including a separate duplicate-name status. [Save and rename a view](View-Entity-Visibility.md#save-and-rename-a-view).

@@ -146,3 +146,17 @@ if (saveStatus == 1 && wrapper.View.OpenView(viewName: "Framing plan") == 1)
     System.Console.WriteLine(renameStatus);
 }
 ```
+
+## Detach and refresh a view
+
+Open the saved view and make its window active before calling `DetachActiveView()`. A confirmed detachment removes the name from the saved collection and leaves the graphical window open as untitled. STAAD.Pro treats Whole Structure and untitled views as ineligible. The method throws if OpenSTAAD returns a status other than integer `1`.
+
+Call `RefreshView()` when the active graphical window should redraw, for example after changing geometry. The native redraw command returns void.
+
+```csharp
+if (wrapper.View.OpenView(viewName: "Temporary detail") == 1)
+{
+    wrapper.View.DetachActiveView();
+    wrapper.View.RefreshView();
+}
+```
