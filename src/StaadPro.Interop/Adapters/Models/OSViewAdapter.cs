@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using StaadPro.Interop.Entities;
+using StaadPro.Interop.Enums;
 using StaadPro.Interop.Models.View;
 using StaadPro.Interop.Services.View;
 using System;
@@ -62,6 +63,13 @@ namespace StaadPro.Interop.Adapters.Models
 
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='CreateNewViewForSelections']/*" />
         public void CreateNewViewForSelections() => service.CreateNewViewForSelections();
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='CreateNewViewForSelectionsWithOptions']/*" />
+        public void CreateNewViewForSelections(ViewOptions viewOptions) => service.CreateNewViewForSelections(viewOptions);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='OpenView']/*" />
+        public int OpenView(string viewName, ViewOptions viewOptions = ViewOptions.ViewInNewWindow) =>
+            service.OpenView(viewName, viewOptions);
 
         /// <summary>Requests the front orientation in the acquired instance's active graphical view.</summary>
         /// <returns>A ViewOperationResult with NativeFunction ShowFront and InvokedWithoutAcknowledgement. NativeReturnCode is null and IsSuccessful is false because native ShowFront returns void.</returns>

@@ -67,9 +67,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261218
+## Latest preview — 1.0.0-preview.20261218.1
 
-`GetApplicationDesktopSize` reads the STAAD.Pro desktop's pixel dimensions for window placement. `CreateNewViewForSelections` requests a new graphical window for selected objects in the active view. [Read the application desktop size](docs/View-Entity-Visibility.md#read-the-application-desktop-size) · [Open a view of selected objects](docs/View-Entity-Visibility.md#open-a-view-of-selected-objects).
+`CreateNewViewForSelections(viewOptions)` displays selected objects in a new or active window. `OpenView` opens a saved view and preserves OpenSTAAD's integer status. [Open a view of selected objects](docs/View-Entity-Visibility.md#open-a-view-of-selected-objects) · [Open a saved view](docs/View-Entity-Visibility.md#open-a-saved-view).
 
 ## Detached geometry diagnostics
 

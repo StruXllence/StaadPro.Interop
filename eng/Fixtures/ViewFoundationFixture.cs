@@ -56,6 +56,26 @@ namespace PackageVerification
 
             public void CreateNewViewForSelections() => Record("CreateNewViewForSelections");
 
+            public readonly List<int> ViewOptionCodes = new List<int>();
+            public object SelectionViewReply = true;
+            public object OpenViewReply = 1;
+            public string OpenedViewName;
+
+            public object CreateNewViewForSelectionsEx(int option)
+            {
+                ViewOptionCodes.Add(option);
+                Record("CreateNewViewForSelectionsEx");
+                return SelectionViewReply;
+            }
+
+            public object OpenView(string viewName, int option)
+            {
+                OpenedViewName = viewName;
+                ViewOptionCodes.Add(option);
+                Record("OpenView");
+                return OpenViewReply;
+            }
+
             public object SetWindowPosition(int left, int top, int width, int height)
             {
                 WindowPosition = new[] { left, top, width, height };

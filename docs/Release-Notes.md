@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261218.1 - 18 December 2026
+
+Added `CreateNewViewForSelections(ViewOptions viewOptions)` to display selected objects in a new or active window with native acknowledgement checks. Added `OpenView` to open a saved view and return its native status, including a missing-name result. [Open a view of selected objects](View-Entity-Visibility.md#open-a-view-of-selected-objects) · [Open a saved view](View-Entity-Visibility.md#open-a-saved-view).
+
 ## 1.0.0-preview.20261218 - 18 December 2026
 
 Added `GetApplicationDesktopSize` with a named pixel-size result and `CreateNewViewForSelections` for graphical objects currently selected in the active window. [Read the application desktop size](View-Entity-Visibility.md#read-the-application-desktop-size) · [Open a view of selected objects](View-Entity-Visibility.md#open-a-view-of-selected-objects).

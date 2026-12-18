@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using StaadPro.Interop.Entities;
+using StaadPro.Interop.Enums;
 using StaadPro.Interop.Models;
 using StaadPro.Interop.Models.View;
 using StaadPro.Interop.Services.Interop;
@@ -85,6 +86,36 @@ namespace StaadPro.Interop.Services.View
                 view.CreateNewViewForSelections();
                 return true;
             });
+
+        internal void CreateNewViewForSelections(ViewOptions viewOptions)
+        {
+            int option = ToWindowOption(viewOptions);
+            WithBinding(view =>
+            {
+                object reply = view.CreateNewViewForSelectionsEx(option);
+                if (!NativeValues.ReadBoolean(reply, "CreateNewViewForSelectionsEx status"))
+                    throw new InvalidOperationException("OpenSTAAD did not confirm creation of the selection view.");
+                return true;
+            });
+        }
+
+        internal int OpenView(string viewName, ViewOptions viewOptions)
+        {
+            if (viewName == null)
+                throw new ArgumentNullException(nameof(viewName));
+            if (string.IsNullOrWhiteSpace(viewName) || viewName.IndexOf('\0') >= 0)
+                throw new ArgumentException("Supply a nonblank saved view name without null characters.", nameof(viewName));
+
+            int option = ToWindowOption(viewOptions);
+            return WithBinding(view => NativeValues.ReadInt32((object)view.OpenView(viewName, option), "OpenView status"));
+        }
+
+        private static int ToWindowOption(ViewOptions viewOptions)
+        {
+            if (viewOptions != ViewOptions.ViewInNewWindow && viewOptions != ViewOptions.ViewInActiveWindow)
+                throw new ArgumentOutOfRangeException(nameof(viewOptions));
+            return (int)viewOptions;
+        }
 
         internal ViewOperationResult ShowFront() => RequestOrientation("ShowFront", view => view.ShowFront());
         internal ViewOperationResult ShowBack() => RequestOrientation("ShowBack", view => view.ShowBack());

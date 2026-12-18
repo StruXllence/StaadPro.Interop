@@ -120,3 +120,14 @@ Select entities in the active graphical window, then call `CreateNewViewForSelec
 ```csharp
 wrapper.View.CreateNewViewForSelections();
 ```
+
+Use `CreateNewViewForSelections(ViewOptions.ViewInActiveWindow)` to display the selection in the active window. Pass `ViewOptions.ViewInNewWindow` to open another window with an acknowledged request. The overload throws if OpenSTAAD rejects creation. [Bentley OpenSTAAD release notes](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Readme-v16/en/GUID-26663003-A71E-43E4-AC17-605F829CDDC9.html).
+
+## Open a saved view
+
+Call `OpenView(viewName)` to open a saved graphical view in a new window. Pass `ViewOptions.ViewInActiveWindow` to use the active window instead. The adapter sends the nonblank name as supplied. A status of `1` confirms the open, `2` indicates a missing name, `0` signals failure, `-1` signals a general error and `-100` signals an invalid argument reported by OpenSTAAD.
+
+```csharp
+int openViewStatus = wrapper.View.OpenView(viewName: "Framing plan");
+System.Console.WriteLine(openViewStatus);
+```

@@ -10,6 +10,7 @@ using NUnit.Framework;
 using StaadPro.Interop.Adapters.Interfaces;
 using StaadPro.Interop.Adapters.Models;
 using StaadPro.Interop.Entities;
+using StaadPro.Interop.Enums;
 using StaadPro.Interop.Enums.View;
 using StaadPro.Interop.Models;
 using StaadPro.Interop.Models.View;
@@ -346,6 +347,67 @@ namespace StaadPro.Interop.Tests.Adapter
 
             Assert.That(native.Calls, Is.EqualTo(new[] { "CreateNewViewForSelections" }));
             Assert.That(native.Threads, Is.EqualTo(new[] { Thread.CurrentThread.ManagedThreadId }));
+        }
+
+        [TestCase(ViewOptions.ViewInNewWindow, 0)]
+        [TestCase(ViewOptions.ViewInActiveWindow, 1)]
+        public void CreatesSelectionViewInTheRequestedWindow(ViewOptions option, int nativeCode)
+        {
+            var native = new Native { SelectionViewReply = true };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                wrapper.View.CreateNewViewForSelections(option);
+
+            Assert.That(native.ViewOptionCodes, Is.EqualTo(new[] { nativeCode }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "CreateNewViewForSelectionsEx" }));
+        }
+
+        [TestCase(false)]
+        [TestCase(2)]
+        public void RejectsAnUnconfirmedOptionsAwareSelectionView(object reply)
+        {
+            var native = new Native { SelectionViewReply = reply };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.Throws<InvalidOperationException>(() =>
+                    wrapper.View.CreateNewViewForSelections(ViewOptions.ViewInActiveWindow));
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { "CreateNewViewForSelectionsEx" }));
+        }
+
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(0)]
+        [TestCase(-1)]
+        [TestCase(-100)]
+        public void OpenViewPreservesTheSavedNameDefaultPlacementAndNativeStatus(int status)
+        {
+            var native = new Native { OpenViewReply = status };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.That(wrapper.View.OpenView(viewName: "  Framing plan  "), Is.EqualTo(status));
+
+            Assert.That(native.OpenedViewName, Is.EqualTo("  Framing plan  "));
+            Assert.That(native.ViewOptionCodes, Is.EqualTo(new[] { 0 }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "OpenView" }));
+        }
+
+        [Test]
+        public void ValidatesViewOptionsAndSavedNamesBeforeNativeDispatch()
+        {
+            var native = new Native { OpenViewReply = true };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.View.CreateNewViewForSelections((ViewOptions)2)).ParamName,
+                    Is.EqualTo("viewOptions"));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.View.OpenView("Frame", (ViewOptions)2)).ParamName,
+                    Is.EqualTo("viewOptions"));
+                Assert.Throws<ArgumentNullException>(() => wrapper.View.OpenView(null));
+                Assert.Throws<ArgumentException>(() => wrapper.View.OpenView(" "));
+                Assert.Throws<ArgumentException>(() => wrapper.View.OpenView("Frame\0Detail"));
+                Assert.That(native.Calls, Is.Empty);
+
+                Assert.Throws<InvalidOperationException>(() => wrapper.View.OpenView("Frame", ViewOptions.ViewInActiveWindow));
+            }
+            Assert.That(native.ViewOptionCodes, Is.EqualTo(new[] { 1 }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "OpenView" }));
         }
 
         [TestCaseSource(nameof(Names))]

@@ -352,6 +352,30 @@
       "inputContract": "Uses the selection displayed in the active graphical window.",
       "resultContract": "Requests a new window and preserves the native void contract.",
       "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "CreateNewViewForSelections",
+      "returnType": "void",
+      "nativeName": "CreateNewViewForSelectionsEx",
+      "parameters": "ViewOptions viewOptions",
+      "contractsByYear": {
+        "2025": "VARIANT OSViewUI::CreateNewViewForSelectionsEx(long windowOptions)"
+      },
+      "inputContract": "Passes zero for a new window or one for the active window.",
+      "resultContract": "Requires a successful Boolean acknowledgement before returning from the void operation.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "OpenView",
+      "returnType": "int",
+      "nativeName": "OpenView",
+      "parameters": "string viewName, ViewOptions viewOptions = ViewOptions.ViewInNewWindow",
+      "contractsByYear": {
+        "2025": "long OSViewUI::OpenView(LPCTSTR viewName, BOOL windowOptions)"
+      },
+      "inputContract": "Passes the saved name as supplied and zero for a new window or one for the active window.",
+      "resultContract": "Preserves the native integral status, including the separate missing-name result.",
+      "nativeRuntimeQualified": false
     }
   ],
   "nativeRuntimeQualified": false

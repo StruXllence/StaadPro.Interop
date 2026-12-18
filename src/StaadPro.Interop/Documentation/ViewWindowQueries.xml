@@ -101,5 +101,40 @@ System.Console.WriteLine(desktop.WidthPixels + " x " + desktop.HeightPixels);
 view.CreateNewViewForSelections();
       </code></example>
     </member>
+    <member name="CreateNewViewForSelectionsWithOptions">
+      <summary>Creates a graphical view of the selected objects and chooses where to display it.</summary>
+      <param name="viewOptions"><see cref="StaadPro.Interop.Enums.ViewOptions.ViewInNewWindow"/> opens another window. <see cref="StaadPro.Interop.Enums.ViewOptions.ViewInActiveWindow"/> displays the selection in the active window.</param>
+      <remarks>
+        <para>Select the objects in the active graphical window first. The adapter sends one <c>CreateNewViewForSelectionsEx</c> request with native option zero or one and requires a successful acknowledgement. A rejected request raises an exception because this overload returns void.</para>
+        <para>Call on the acquired instance's COM apartment and reacquire View after a wrapper refresh. Creating a window can change which window is active.</para>
+      </remarks>
+      <exception cref="ArgumentOutOfRangeException"><paramref name="viewOptions"/> is undefined.</exception>
+      <exception cref="InvalidOperationException">The binding is unusable or the native creation acknowledgement is unsuccessful or malformed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native creation call fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native View lacks the options-aware command.</exception>
+      <example><code>
+view.CreateNewViewForSelections(StaadPro.Interop.Enums.ViewOptions.ViewInActiveWindow);
+      </code></example>
+    </member>
+    <member name="OpenView">
+      <summary>Opens a previously saved view in the acquired STAAD.Pro instance.</summary>
+      <param name="viewName">The saved view's name. It must contain non-whitespace text and must have no null characters. The adapter passes the text as supplied.</param>
+      <param name="viewOptions">The destination window. The default, <see cref="StaadPro.Interop.Enums.ViewOptions.ViewInNewWindow"/>, opens a new window and makes it active.</param>
+      <returns>The native integral status. One means the view opened, two means the name was not found, zero means the operation was unsuccessful, minus one is a general error, and minus one hundred indicates an invalid native argument.</returns>
+      <remarks>
+        <para>Pass the exact saved view name. The adapter submits a single <c>OpenView</c> call with the requested destination. Inspect the returned status before performing another operation on the active view.</para>
+        <para>Use the acquired View on its COM apartment and reacquire it after a wrapper refresh.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="viewName"/> is null.</exception>
+      <exception cref="ArgumentException"><paramref name="viewName"/> is blank or contains a null character.</exception>
+      <exception cref="ArgumentOutOfRangeException"><paramref name="viewOptions"/> is undefined.</exception>
+      <exception cref="InvalidOperationException">The binding is unusable or the native status is outside the Int32 contract.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native call fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native View lacks the saved-view command.</exception>
+      <example><code>
+int status = view.OpenView(viewName: "Framing plan");
+System.Console.WriteLine(status);
+      </code></example>
+    </member>
   </members>
 </doc>
