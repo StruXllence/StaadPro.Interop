@@ -72,5 +72,34 @@ int status = view.SetActiveWindowPositionAndSize(left: 20, top: 30, pxWidth: 640
 System.Console.WriteLine(status);
       </code></example>
     </member>
+    <member name="GetApplicationDesktopSize">
+      <summary>Reads the STAAD.Pro application desktop's width and height in pixels.</summary>
+      <returns>An <see cref="StaadPro.Interop.Models.View.ApplicationDesktopSize"/> with positive width and height measured at the time of the call.</returns>
+      <remarks>
+        <para>Reads the area inside STAAD.Pro that contains graphical and table windows. Use the dimensions when choosing coordinates for <see cref="StaadPro.Interop.Adapters.Interfaces.IOSView.SetActiveWindowPositionAndSize(int,int,int,int)"/>. A later UI resize can change these values.</para>
+        <para>The adapter makes one native query on the acquired View binding and returns only acknowledged, fully written dimensions. Use the established COM apartment and reacquire View after a wrapper refresh.</para>
+      </remarks>
+      <exception cref="InvalidOperationException">The binding was disposed or replaced, or the native acknowledgement or dimensions are invalid.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native query fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native View lacks the desktop-size query.</exception>
+      <example><code>
+var desktop = view.GetApplicationDesktopSize();
+System.Console.WriteLine(desktop.WidthPixels + " x " + desktop.HeightPixels);
+      </code></example>
+    </member>
+    <member name="CreateNewViewForSelections">
+      <summary>Requests a new graphical window for selected objects displayed in the active window.</summary>
+      <remarks>
+        <para>Select the desired entities in the active graphical window first. The adapter sends one <c>CreateNewViewForSelections</c> request for that selection. OpenSTAAD returns void. Query the window inventory separately if you need confirmation.</para>
+        <para>Use the acquired instance's COM apartment and reacquire View after a wrapper refresh. This operation changes the graphical workspace and can change the active window.</para>
+      </remarks>
+      <exception cref="InvalidOperationException">The captured View binding was disposed or replaced.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native view creation call fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native View lacks the selection-view operation.</exception>
+      <example><code>
+// With the desired objects selected in the active graphical window:
+view.CreateNewViewForSelections();
+      </code></example>
+    </member>
   </members>
 </doc>

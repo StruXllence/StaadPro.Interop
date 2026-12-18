@@ -98,6 +98,25 @@ System.Console.WriteLine(placementStatus);
 
 ## Contract evidence and verification
 
+The installed STAAD.Pro 2025 help describes a Boolean acknowledgement and two 32-bit pixel outputs for the desktop-size query. It also describes `CreateNewViewForSelections` as a void request for the selected objects currently displayed in the active view.
+
 The installed STAAD.Pro 2025 help documents void `HidePlate`, `HideSolid` and `HideSurface` functions, each with one input VARIANT containing its entity number. These agree with the previously recorded 2024/2025/2026 signatures. Native const VARIANT references describe automation inputs; the managed signatures expose no public reference outputs. The source function names, parameter names, types and order are preserved. Returning a named void-completion receipt follows the other View operations in this package.
 
 Managed tests cover entity ID boundaries, correct native routes, boxed Int32 inputs, caller-thread dispatch, native acknowledgements and binding lifetime. Installed-package verification checks matching expanded XML, compiles the guide and View examples, and exercises the native call shapes with managed fixtures. Live graphical effects across STAAD.Pro builds require separate qualification.
+
+## Read the application desktop size
+
+`GetApplicationDesktopSize()` returns `WidthPixels` and `HeightPixels` for the area that holds STAAD.Pro child windows. Use the dimensions for placement with `SetActiveWindowPositionAndSize`. The query requires native confirmation and two positive dimensions.
+
+```csharp
+var desktopSize = wrapper.View.GetApplicationDesktopSize();
+System.Console.WriteLine(desktopSize.WidthPixels + " x " + desktopSize.HeightPixels);
+```
+
+## Open a view of selected objects
+
+Select entities in the active graphical window, then call `CreateNewViewForSelections()` to request a new window showing the selection. OpenSTAAD returns void. Inspect the window list if you need to confirm the result.
+
+```csharp
+wrapper.View.CreateNewViewForSelections();
+```

@@ -42,6 +42,19 @@ namespace PackageVerification
 
             public object WindowPositionReply = true;
             public int[] WindowPosition;
+            public object DesktopSizeReply = true;
+            public int? DesktopWidth = 1280;
+            public int? DesktopHeight = 720;
+
+            public object GetApplicationDesktopSize(ref int width, ref int height)
+            {
+                if (DesktopWidth.HasValue) width = DesktopWidth.Value;
+                if (DesktopHeight.HasValue) height = DesktopHeight.Value;
+                Record("GetApplicationDesktopSize");
+                return DesktopSizeReply;
+            }
+
+            public void CreateNewViewForSelections() => Record("CreateNewViewForSelections");
 
             public object SetWindowPosition(int left, int top, int width, int height)
             {

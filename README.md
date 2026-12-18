@@ -67,9 +67,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261217.2
+## Latest preview — 1.0.0-preview.20261218
 
-`SetActiveWindowPositionAndSize` locates and resizes the active graphical or table window in application-desktop pixels. `SlotBaseRestraints.ToFixedBut` exports the six global degrees to a detached creation definition. [Place the active window](docs/View-Entity-Visibility.md#move-and-resize-the-active-window) · [Export fixed-but restraints](docs/Support-Foundations.md#export-fixed-but-restraints).
+`GetApplicationDesktopSize` reads the STAAD.Pro desktop's pixel dimensions for window placement. `CreateNewViewForSelections` requests a new graphical window for selected objects in the active view. [Read the application desktop size](docs/View-Entity-Visibility.md#read-the-application-desktop-size) · [Open a view of selected objects](docs/View-Entity-Visibility.md#open-a-view-of-selected-objects).
 
 ## Detached geometry diagnostics
 

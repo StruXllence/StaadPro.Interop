@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261218 - 18 December 2026
+
+Added `GetApplicationDesktopSize` with a named pixel-size result and `CreateNewViewForSelections` for graphical objects currently selected in the active window. [Read the application desktop size](View-Entity-Visibility.md#read-the-application-desktop-size) · [Open a view of selected objects](View-Entity-Visibility.md#open-a-view-of-selected-objects).
+
 ## 1.0.0-preview.20261217.2 - 17 December 2026
 
 Added `SetActiveWindowPositionAndSize` to move and resize the active STAAD.Pro window and return the native acceptance status. Added `SlotBaseRestraints.ToFixedBut` to export six global release flags and spring stiffnesses as a detached creation definition. [Place the active window](View-Entity-Visibility.md#move-and-resize-the-active-window) · [Export fixed-but restraints](Support-Foundations.md#export-fixed-but-restraints).

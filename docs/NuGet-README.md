@@ -36,7 +36,7 @@ For a pinned SDK-style project reference, use a [published version](https://www.
   <TargetFramework>net481</TargetFramework>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261217.2" />
+  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261218" />
 </ItemGroup>
 ```
 Enable prerelease packages when searching in Visual Studio. The [installation guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md) covers runtime requirements, public and local feeds, and consumer setup.
@@ -68,9 +68,9 @@ internal static class Program
 ```
 Call OpenSTAAD on the application's established STA thread. For a specific model path or a different acquisition mode, see [connection and lifecycle guidance](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md#acquire-a-specific-model).
 
-## Version 1.0.0-preview.20261217.2
+## Version 1.0.0-preview.20261218
 
-`SetActiveWindowPositionAndSize` locates and resizes the active graphical or table window in application-desktop pixels. `SlotBaseRestraints.ToFixedBut` exports the six global degrees to a detached creation definition. [Place the active window](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/View-Entity-Visibility.md#move-and-resize-the-active-window) · [Export fixed-but restraints](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#export-fixed-but-restraints).
+`GetApplicationDesktopSize` reads the STAAD.Pro desktop's pixel dimensions for window placement. `CreateNewViewForSelections` requests a new graphical window for selected objects in the active view. [Read the application desktop size](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/View-Entity-Visibility.md#read-the-application-desktop-size) · [Open a view of selected objects](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/View-Entity-Visibility.md#open-a-view-of-selected-objects).
 
 ## Geometry and connectivity
 

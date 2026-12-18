@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-17",
+  "date": "2026-12-18",
   "functions": [
     {
       "managedName": "ShowFront",
@@ -327,6 +327,30 @@
       },
       "inputContract": "Offsets are nonnegative application-desktop pixels. Dimensions are positive and their edges fit in Int32. OpenSTAAD checks desktop fit.",
       "resultContract": "Returns one for acknowledged placement or zero for native rejection.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "GetApplicationDesktopSize",
+      "returnType": "ApplicationDesktopSize",
+      "nativeName": "GetApplicationDesktopSize",
+      "parameters": "",
+      "contractsByYear": {
+        "2025": "VARIANT OSViewUI::GetApplicationDesktopSize(long *xDim, long *yDim)"
+      },
+      "inputContract": "Provides two internal 32-bit output slots.",
+      "resultContract": "Returns an acknowledged, fully written positive width and height in application-desktop pixels.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "CreateNewViewForSelections",
+      "returnType": "void",
+      "nativeName": "CreateNewViewForSelections",
+      "parameters": "",
+      "contractsByYear": {
+        "2025": "void OSViewUI::CreateNewViewForSelections()"
+      },
+      "inputContract": "Uses the selection displayed in the active graphical window.",
+      "resultContract": "Requests a new window and preserves the native void contract.",
       "nativeRuntimeQualified": false
     }
   ],

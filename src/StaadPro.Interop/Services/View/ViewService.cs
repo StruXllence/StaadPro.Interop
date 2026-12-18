@@ -67,6 +67,25 @@ namespace StaadPro.Interop.Services.View
                 (object)view.SetWindowPosition(left, top, pxWidth, pxHeight), "SetWindowPosition status") ? 1 : 0);
         }
 
+        internal ApplicationDesktopSize GetApplicationDesktopSize() =>
+            WithBinding(view =>
+            {
+                int width = int.MinValue;
+                int height = int.MinValue;
+                object acknowledgement = view.GetApplicationDesktopSize(ref width, ref height);
+                if (!NativeValues.ReadBoolean(acknowledgement, "GetApplicationDesktopSize status") || width <= 0 || height <= 0)
+                    throw new InvalidOperationException("OpenSTAAD did not report a valid application desktop size.");
+
+                return new ApplicationDesktopSize(width, height);
+            });
+
+        internal void CreateNewViewForSelections() =>
+            WithBinding(view =>
+            {
+                view.CreateNewViewForSelections();
+                return true;
+            });
+
         internal ViewOperationResult ShowFront() => RequestOrientation("ShowFront", view => view.ShowFront());
         internal ViewOperationResult ShowBack() => RequestOrientation("ShowBack", view => view.ShowBack());
         internal ViewOperationResult ShowLeft() => RequestOrientation("ShowLeft", view => view.ShowLeft());

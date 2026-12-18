@@ -309,6 +309,45 @@ namespace StaadPro.Interop.Tests.Adapter
             Assert.That(native.Calls, Is.EqualTo(new[] { "SetWindowPosition" }));
         }
 
+        [TestCase(true)]
+        [TestCase(1)]
+        public void ReadsAcknowledgedDesktopDimensionsInPixelOrder(object reply)
+        {
+            var native = new Native { DesktopSizeReply = reply, DesktopWidth = 1536, DesktopHeight = 864 };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                var size = wrapper.View.GetApplicationDesktopSize();
+                Assert.That(size.WidthPixels, Is.EqualTo(1536));
+                Assert.That(size.HeightPixels, Is.EqualTo(864));
+            }
+            Assert.That(native.Calls, Is.EqualTo(new[] { "GetApplicationDesktopSize" }));
+        }
+
+        [TestCase(false, 1280, 720)]
+        [TestCase("1", 1280, 720)]
+        [TestCase(true, null, 720)]
+        [TestCase(true, 1280, null)]
+        [TestCase(true, 1280, 0)]
+        public void RejectsUnacknowledgedIncompleteOrInvalidDesktopSizes(object reply, int? width, int? height)
+        {
+            var native = new Native { DesktopSizeReply = reply, DesktopWidth = width, DesktopHeight = height };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.Throws<InvalidOperationException>(() => wrapper.View.GetApplicationDesktopSize());
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { "GetApplicationDesktopSize" }));
+        }
+
+        [Test]
+        public void RequestsASelectionViewOnceOnTheCallingThread()
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                wrapper.View.CreateNewViewForSelections();
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { "CreateNewViewForSelections" }));
+            Assert.That(native.Threads, Is.EqualTo(new[] { Thread.CurrentThread.ManagedThreadId }));
+        }
+
         [TestCaseSource(nameof(Names))]
         public void OrientationHasMatchingCompleteComparativeXmlAndNamedReturnType(string name)
         {
