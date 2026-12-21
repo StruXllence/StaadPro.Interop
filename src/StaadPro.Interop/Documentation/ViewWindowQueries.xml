@@ -202,5 +202,25 @@ if (view.OpenView(viewName: "Temporary detail") == 1)
 view.RefreshView();
       </code></example>
     </member>
+    <member name="HidePlates">
+      <summary>Requests that the acquired graphical view hide a sequence of analytical plates.</summary>
+      <param name="plates">Non-null records with positive plate IDs from the acquired model. The adapter captures IDs in input order and preserves repetitions.</param>
+      <remarks>
+        <para>Use this method to validate the whole selection before hiding multiple plates. An empty sequence makes no native calls.
+        The adapter invokes native <c>HidePlate</c> once per captured ID. Use <c>HidePlate</c> for a single request with a managed completion receipt.</para>
+        <para>Call on the session's COM apartment. OpenSTAAD supplies no acknowledgement. The adapter stops at the first native or binding failure.
+        Plates processed before that failure can already be hidden. The request changes only graphical visibility.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="plates"/> is null.</exception>
+      <exception cref="System.ArgumentException">The sequence contains a null plate.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">A plate ID is nonpositive.</exception>
+      <exception cref="System.InvalidOperationException">The captured View binding is disposed or replaced.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native hide request fails. Earlier requests may have completed.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native View lacks <c>HidePlate</c>.</exception>
+      <example><code>
+var plates = new[] { new StaadPro.Interop.Entities.Plate { Id = 17 }, new StaadPro.Interop.Entities.Plate { Id = 21 } };
+view.HidePlates(plates);
+      </code></example>
+    </member>
   </members>
 </doc>

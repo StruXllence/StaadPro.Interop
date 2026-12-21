@@ -512,6 +512,9 @@ namespace StaadPro.Interop.Adapters.Models
         /// }</code></example>
         public ViewOperationResult HidePlate(Plate plate) => service.HidePlate(plate);
 
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='HidePlates']/*" />
+        public void HidePlates(IEnumerable<Plate> plates) => service.HidePlates(plates);
+
         /// <summary>Requests hiding one specified analytical solid in the acquired STAAD graphical view.</summary>
         /// <param name="solidId">A positive Int32 number identifying an existing solid in the acquired model. Passed unchanged; it is not a member/plate number or a collection index. Model membership and graphical readiness are the caller's responsibility.</param>
         /// <returns>A <see cref="ViewOperationResult"/> naming HideSolid with

@@ -525,6 +525,15 @@ try {
     }
     if ($slotOpen.SelectSingleNode('param').name -cne 'slot') { throw 'Incorrect slot formatter parameter name.' }
     $supportSnippets += '{' + $newLine + $slotOpen.SelectSingleNode('example/code').InnerText + $newLine + '}'
+    $unconfiguredOpenId = 'M:StaadPro.Interop.Models.Support.StaadInput.BuildOpen(StaadPro.Interop.Models.Support.SlotBaseRestraints,StaadPro.Interop.Enums.GlobalAxis)'
+    $unconfiguredOpen = $xml.SelectSingleNode("//member[@name='$unconfiguredOpenId']")
+    foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
+        if ($null -eq $unconfiguredOpen -or $null -eq $unconfiguredOpen.SelectSingleNode($tag)) { throw "Incomplete $tag for $unconfiguredOpenId." }
+    }
+    if ((@($unconfiguredOpen.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'support,slidingAxis') {
+        throw 'Incorrect open-support formatter parameter names.'
+    }
+    $supportSnippets += '{' + $newLine + $unconfiguredOpen.SelectSingleNode('example/code').InnerText + $newLine + '}'
     $contactId = 'M:StaadPro.Interop.Models.Support.StaadInput.BuildContact(StaadPro.Interop.Models.Support.SlotSupport,StaadPro.Interop.Models.Support.SlotContactState,StaadPro.Interop.Models.Support.AxialStopAnchor)'
     $contact = $xml.SelectSingleNode("//member[@name='$contactId']")
     foreach ($tag in @('summary','param','returns','remarks','exception','example/code')) {
@@ -679,13 +688,13 @@ try {
     $viewGuide += $entityVisibilityGuide
     foreach ($owner in @('Adapters.Interfaces.IOSView', 'Adapters.Models.OSViewAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 37) { throw 'Expected 37 documented View functions.' }
-        foreach ($function in @('ShowFront','ShowBack','ShowLeft','ShowRight','ShowPlan','ShowBottom','ShowIsometric','RotateUp','RotateDown','RotateLeft','RotateRight','SpinLeft','SpinRight','ZoomAll','ZoomExtentsMainView','ShowAllMembers','HideAllMembers','ShowMember','ShowMembers','HideMember','HideMembers','HidePlate','HideSolid','HideSurface','CloseActiveWindow','GetWindowCount','GetWindowTitle','SetActiveWindow','SetActiveWindowPositionAndSize','GetApplicationDesktopSize','CreateNewViewForSelections','OpenView','SaveView','RenameActiveView','DetachActiveView','RefreshView')) {
+        if ($entries.Count -ne 38) { throw 'Expected 38 documented View functions.' }
+        foreach ($function in @('ShowFront','ShowBack','ShowLeft','ShowRight','ShowPlan','ShowBottom','ShowIsometric','RotateUp','RotateDown','RotateLeft','RotateRight','SpinLeft','SpinRight','ZoomAll','ZoomExtentsMainView','ShowAllMembers','HideAllMembers','ShowMember','ShowMembers','HideMember','HideMembers','HidePlate','HidePlates','HideSolid','HideSurface','CloseActiveWindow','GetWindowCount','GetWindowTitle','SetActiveWindow','SetActiveWindowPositionAndSize','GetApplicationDesktopSize','CreateNewViewForSelections','OpenView','SaveView','RenameActiveView','DetachActiveView','RefreshView')) {
             if ($viewGuide -notmatch $function) { throw "Missing View guidance for $function." }
         }
         foreach ($entry in $entries) {
             $viewTags = @('summary','remarks','example/code')
-            if ($entry.name -notmatch '\.(?:CreateNewViewForSelections(?:\(|$)|DetachActiveView$|RefreshView$)') { $viewTags += 'returns' }
+            if ($entry.name -notmatch '\.(?:CreateNewViewForSelections(?:\(|$)|DetachActiveView$|RefreshView$|HidePlates\()') { $viewTags += 'returns' }
             foreach ($tag in $viewTags) {
                 if ([string]::IsNullOrWhiteSpace($entry.SelectSingleNode($tag).InnerText)) { throw "Incomplete View $tag." }
             }
@@ -693,9 +702,9 @@ try {
             $viewSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.ViewFoundationFixture.Root { View = new PackageVerification.ViewFoundationFixture.Native() })) {' + $newLine + $binding + $newLine + $entry.SelectSingleNode('example/code').InnerText + $newLine + '}'
         }
     }
-    if ($viewSnippets.Count -ne 74) { throw 'Expected 74 View XML examples.' }
+    if ($viewSnippets.Count -ne 76) { throw 'Expected 76 View XML examples.' }
     foreach ($signature in @(
-        'HidePlate(StaadPro.Interop.Entities.Plate)', 'HideSolid(System.Int32)', 'HideSurface(System.Int32)',
+        'HidePlate(StaadPro.Interop.Entities.Plate)', 'HidePlates(System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate})', 'HideSolid(System.Int32)', 'HideSurface(System.Int32)',
         'GetWindowCount', 'GetWindowTitle(System.Int32)', 'SetActiveWindow(System.Int32)',
         'SetActiveWindowPositionAndSize(System.Int32,System.Int32,System.Int32,System.Int32)', 'GetApplicationDesktopSize',
         'CreateNewViewForSelections', 'CreateNewViewForSelections(StaadPro.Interop.Enums.ViewOptions)',
@@ -724,12 +733,15 @@ try {
             (@($contract.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'viewName,overwrite') {
             throw 'Incorrect save-view parameters.'
         }
+        if ($signature.StartsWith('HidePlates(') -and $contract.SelectSingleNode('param').name -cne 'plates') {
+            throw 'Incorrect plate sequence parameter.'
+        }
         if ($signature.StartsWith('RenameActiveView(') -and
             (@($contract.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'newName') {
             throw 'Incorrect rename-view parameter.'
         }
     }
-    $entityVisibilityCode = [regex]::Match($entityVisibilityGuide, '(?s)```csharp\s*\r?\n(.*?)```').Groups[1].Value
+    $entityVisibilityCode = [regex]::Match($entityVisibilityGuide, '(?ms)^## Example\r?\n.*?```csharp\s*\r?\n(.*?)```').Groups[1].Value
     if ([string]::IsNullOrWhiteSpace($entityVisibilityCode)) { throw 'Missing entity visibility guide example.' }
     $windowQueryCode = [regex]::Match($entityVisibilityGuide, '(?ms)^## Read window count and titles\r?\n.*?```csharp\s*\r?\n(.*?)```').Groups[1].Value
     if ([string]::IsNullOrWhiteSpace($windowQueryCode)) { throw 'Missing window query guide example.' }
@@ -738,7 +750,7 @@ try {
     $positionCode = [regex]::Match($entityVisibilityGuide, '(?ms)^## Move and resize the active window\r?\n.*?```csharp\s*\r?\n(.*?)```').Groups[1].Value
     if ([string]::IsNullOrWhiteSpace($positionCode)) { throw 'Missing window positioning guide example.' }
     $entityVisibilityCode += [Environment]::NewLine + $windowQueryCode + [Environment]::NewLine + $activationCode + [Environment]::NewLine + $positionCode
-    foreach ($heading in @('Read the application desktop size','Open a view of selected objects','Open a saved view','Save and rename a view','Detach and refresh a view')) {
+    foreach ($heading in @('Read the application desktop size','Open a view of selected objects','Open a saved view','Save and rename a view','Detach and refresh a view','Hide a sequence of plates')) {
         $pattern = '(?ms)^## ' + [regex]::Escape($heading) + '\r?\n.*?```csharp\s*\r?\n(.*?)```'
         $snippet = [regex]::Match($entityVisibilityGuide, $pattern).Groups[1].Value
         if ([string]::IsNullOrWhiteSpace($snippet)) { throw "Missing guide example for $heading." }
@@ -1434,6 +1446,10 @@ public static class Program
                     Check(method.ReturnType==typeof(StaadPro.Interop.Models.View.ViewOperationResult) && parameter.ParameterType==(methodName=="HidePlate"?typeof(Plate):typeof(int)) && parameter.Name==(methodName=="HidePlate"?"plate":methodName=="HideSolid"?"solidId":"surfaceId") && !parameter.IsOptional && !parameter.ParameterType.IsByRef, "Entity public signature "+methodName);
                 }
             }
+            int beforePlateBatch = viewNative.Calls.Count;
+            wrapper.View.HidePlates(new[] { new Plate { Id = 17 }, new Plate { Id = 29 }, new Plate { Id = 17 } });
+            Check(viewNative.Calls.Skip(beforePlateBatch).SequenceEqual(new[] { "HidePlate", "HidePlate", "HidePlate" }) &&
+                viewNative.HiddenPlateIds.Skip(1).SequenceEqual(new[] { 17, 29, 17 }), "Installed plate batch preserves every captured ID");
             int callsBeforeInvalidAngle = viewNative.Calls.Count;
             try { wrapper.View.RotateUp(double.NaN); throw new Exception("Nonfinite angle was accepted."); }
             catch (ArgumentOutOfRangeException error) { Check(error.ParamName == "angleDegrees", "Native angle argument name"); }

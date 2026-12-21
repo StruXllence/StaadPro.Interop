@@ -468,6 +468,18 @@ var fixedBut = new FixedButSupportDefinition(
 var slider = fixedBut.WithReleasedTranslation(StaadPro.Interop.Enums.GlobalAxis.X);
 ~~~
 
+## Format an open sliding support from base restraints
+
+Pass ordinary global restraints and the intended release direction to `StaadInput.BuildOpen(support, slidingAxis)`. It releases the chosen translation and removes any spring along that axis. It preserves the other five restraints and produces a `SUPPORTS` command fragment for the original node.
+
+~~~csharp
+var baseRestraints = new SlotBaseRestraints(17, default, SlotDofRestraint.Spring(2500), default, default, default, default);
+var openCommands = StaadInput.BuildOpen(baseRestraints, slidingAxis: GlobalAxis.Y);
+System.Console.WriteLine(openCommands.Sections[StaadInput.SupportLines]);
+~~~
+
+Use `BuildOpen(slot)` for the open state of a configured slot. Use `AssignOpenSlidingSupport(slot)` to create and assign that open state in the active model.
+
 ## Read supported nodes and prepare a sliding definition
 
 Call `GetAllSupportNodes(wrapper.Geometry, nThreads: 1)` to read and hydrate the unique node IDs reported by the native Support inventory. Use `GetSupportedNodeIds` when coordinates are unnecessary. The reader uses the current Geometry binding, reads only supported nodes, and returns no result if the inventory or coordinates cannot be verified.

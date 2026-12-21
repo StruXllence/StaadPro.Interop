@@ -67,9 +67,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261218.3
+## Latest preview — 1.0.0-preview.20261221
 
-`DetachActiveView` removes the active saved view from the named collection and leaves the window open as untitled. `RefreshView` requests a redraw of the active graphical window. [Detach and refresh a view](docs/View-Entity-Visibility.md#detach-and-refresh-a-view).
+Added `HidePlates` to validate a plate selection before requesting each graphical visibility change. Added `StaadInput.BuildOpen` for base restraints and a sliding axis, so the open-state `SUPPORTS` fragment can be prepared directly. [Hide a sequence of plates](docs/View-Entity-Visibility.md#hide-a-sequence-of-plates) · [Format an open sliding support](docs/Support-Foundations.md#format-an-open-sliding-support-from-base-restraints).
 
 ## Detached geometry diagnostics
 

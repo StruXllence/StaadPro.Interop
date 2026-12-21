@@ -324,6 +324,36 @@ namespace StaadPro.Interop.Models.Support
             return BuildZeroClearanceSpring(support, axis, compressionOnly);
         }
 
+        /// <summary>Formats a support's open sliding state from ordinary global restraints.</summary>
+        /// <param name="support">The node and six ordinary global restraints to use as the starting definition.</param>
+        /// <param name="slidingAxis">The global X, Y or Z translation to release.</param>
+        /// <returns>A detached command set containing only the SUPPORTS fragment for the same support and reaction node.</returns>
+        /// <remarks>
+        /// Removes the selected translation's restraint or spring and preserves the other five degrees, their stiffnesses and units.
+        /// Use this overload when only an open state is needed. <see cref="BuildOpen(SlotSupport)"/> formats the open restraints of an already configured slot.
+        /// Both overloads produce command text for later use. Use <see cref="FormatLinearSupport"/> to keep all six supplied restraints.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="support"/> is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="slidingAxis"/> is undefined or a retained spring field exceeds the command width.</exception>
+        /// <example><code>
+        /// var spring = StaadPro.Interop.Models.Support.SlotDofRestraint.Spring(2500);
+        /// var support = new StaadPro.Interop.Models.Support.SlotBaseRestraints(17, default, spring, default, default, default, default);
+        /// var commands = StaadPro.Interop.Models.Support.StaadInput.BuildOpen(support, slidingAxis: StaadPro.Interop.Enums.GlobalAxis.Y);
+        /// System.Console.WriteLine(commands.Sections[StaadPro.Interop.Models.Support.StaadInput.SupportLines]);
+        /// </code></example>
+        public static StaadSupportCommands BuildOpen(SlotBaseRestraints support, GlobalAxis slidingAxis)
+        {
+            if (support == null)
+                throw new ArgumentNullException(nameof(support));
+            if (slidingAxis != GlobalAxis.X && slidingAxis != GlobalAxis.Y && slidingAxis != GlobalAxis.Z)
+                throw new ArgumentOutOfRangeException(nameof(slidingAxis));
+
+            SlotBaseRestraints open = support.Degrees[(int)slidingAxis].Kind == SlotDofKind.Released
+                ? support
+                : support.WithReleasedAxis(slidingAxis);
+            return FormatOpenSupport(open);
+        }
+
         /// <summary>Builds the ordinary STAAD support declaration for the open state of a defined slot.</summary>
         /// <param name="slot">The sliding support with a released translation and one or two stops.</param>
         /// <returns>A detached command set containing one SUPPORTS placement fragment for the original support node.</returns>
@@ -342,12 +372,14 @@ namespace StaadPro.Interop.Models.Support
             if (slot == null)
                 throw new ArgumentNullException(nameof(slot));
 
-            SlotBaseRestraints support = slot.OpenSupport;
-            return new StaadSupportCommands(new Dictionary<string, string>(1, StringComparer.Ordinal)
+            return FormatOpenSupport(slot.OpenSupport);
+        }
+
+        private static StaadSupportCommands FormatOpenSupport(SlotBaseRestraints support) =>
+            new StaadSupportCommands(new Dictionary<string, string>(1, StringComparer.Ordinal)
             {
                 [SupportLines] = FormatLinearSupport(support)
             }, support.Node);
-        }
 
         /// <summary>Builds the support line and multilinear spring command for a single sliding translation.</summary>
         /// <param name="slot">A validated slot with elastic stops and no open-state springs. An absent stop allows free travel in its direction.</param>

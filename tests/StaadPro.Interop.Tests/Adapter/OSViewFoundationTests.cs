@@ -547,6 +547,82 @@ namespace StaadPro.Interop.Tests.Adapter
             Assert.That(native.Calls, Is.EqualTo(new[] { detach ? "DetachView" : "RefreshView" }));
         }
 
+        [Test]
+        public void HidesPlatesOncePerCapturedIdInInputOrder()
+        {
+            var native = new Native();
+            int enumerations = 0;
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                wrapper.View.HidePlates(Selection());
+
+            Assert.That(enumerations, Is.EqualTo(1));
+            Assert.That(native.HiddenPlateIds, Is.EqualTo(new[] { 17, 29, 17 }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "HidePlate", "HidePlate", "HidePlate" }));
+            Assert.That(native.Threads, Is.All.EqualTo(Thread.CurrentThread.ManagedThreadId));
+
+            IEnumerable<Plate> Selection()
+            {
+                enumerations++;
+                var plate = new Plate { Id = 17 };
+                yield return plate;
+                plate.Id = 29;
+                yield return plate;
+                plate.Id = 17;
+                yield return plate;
+            }
+        }
+
+        [Test]
+        public void ValidatesTheCompletePlateSelectionBeforeNativeDispatch()
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                var valid = new Plate { Id = 17 };
+                Assert.That(Assert.Throws<ArgumentNullException>(() => wrapper.View.HidePlates(null)).ParamName, Is.EqualTo("plates"));
+                Assert.That(Assert.Throws<ArgumentException>(() =>
+                    wrapper.View.HidePlates(new[] { valid, null })).ParamName, Is.EqualTo("plates"));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    wrapper.View.HidePlates(new[] { valid, new Plate() })).ParamName, Is.EqualTo("plates"));
+                wrapper.View.HidePlates(Array.Empty<Plate>());
+            }
+
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void StopsHidingPlatesAtTheFirstNativeError()
+        {
+            var native = new Native();
+            var failure = new COMException("The graphical view rejected the request.");
+            native.OnCall = () =>
+            {
+                if (native.Calls.Count == 2)
+                    throw failure;
+            };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                var plates = new[] { new Plate { Id = 17 }, new Plate { Id = 29 }, new Plate { Id = 31 } };
+                Assert.That(Assert.Throws<COMException>(() => wrapper.View.HidePlates(plates)), Is.SameAs(failure));
+            }
+
+            Assert.That(native.HiddenPlateIds, Is.EqualTo(new[] { 17, 29 }));
+        }
+
+        [Test]
+        public void StopsThePlateBatchAfterTheViewBindingIsDisposed()
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                native.OnCall = wrapper.Dispose;
+                var plates = new[] { new Plate { Id = 17 }, new Plate { Id = 29 } };
+                Assert.Throws<InvalidOperationException>(() => wrapper.View.HidePlates(plates));
+            }
+
+            Assert.That(native.HiddenPlateIds, Is.EqualTo(new[] { 17 }));
+        }
+
         [TestCaseSource(nameof(Names))]
         public void OrientationHasMatchingCompleteComparativeXmlAndNamedReturnType(string name)
         {

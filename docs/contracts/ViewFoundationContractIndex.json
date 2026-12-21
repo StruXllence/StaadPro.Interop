@@ -424,6 +424,20 @@
       "inputContract": "Uses the active graphical window.",
       "resultContract": "Dispatches a single redraw request with the native void contract.",
       "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "HidePlates",
+      "returnType": "void",
+      "nativeName": "HidePlate",
+      "parameters": "IEnumerable<Plate> plates",
+      "contractsByYear": {
+        "2024": "void OSViewUI::HidePlate(const VARIANT FAR&nPlate)",
+        "2025": "void OSViewUI::HidePlate(const VARIANT FAR&nPlate)",
+        "2026": "void OSViewUI::HidePlate(const VARIANT FAR&nPlate)"
+      },
+      "inputContract": "Captures each valid positive plate ID in input order before dispatch. Preserves repetitions. An empty selection makes no native calls.",
+      "resultContract": "Dispatches the reviewed single-plate native call for each captured ID and stops on the first failure.",
+      "nativeRuntimeQualified": false
     }
   ],
   "nativeRuntimeQualified": false

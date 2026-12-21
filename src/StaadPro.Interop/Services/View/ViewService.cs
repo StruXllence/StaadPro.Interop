@@ -220,6 +220,36 @@ namespace StaadPro.Interop.Services.View
             return RequestOrientation("HidePlate", view => view.HidePlate(plateId));
         }
 
+        internal void HidePlates(IEnumerable<Plate> plates)
+        {
+            if (plates == null)
+                throw new ArgumentNullException(nameof(plates));
+
+            var plateIds = new List<int>();
+            foreach (Plate plate in plates)
+            {
+                if (plate == null)
+                    throw new ArgumentException("The sequence contains a null plate.", nameof(plates));
+                int id = plate.Id;
+                if (id <= 0)
+                    throw new ArgumentOutOfRangeException(nameof(plates), "Every plate must identify a positive analytical plate number.");
+                plateIds.Add(id);
+            }
+
+            if (plateIds.Count == 0)
+                return;
+
+            WithBinding(view =>
+            {
+                foreach (int plateId in plateIds)
+                {
+                    view.HidePlate(plateId);
+                    CheckBinding();
+                }
+                return true;
+            });
+        }
+
         internal ViewOperationResult HideSolid(int solidId)
         {
             if (solidId <= 0)

@@ -69,6 +69,31 @@ namespace StaadPro.Interop.Tests.Adapter
             Assert.That(open.Degrees[1].Stiffness, Is.EqualTo(12.5));
         }
 
+        [Test, SetCulture("de-DE")]
+        public void FormatsAnOpenSupportWithoutStopsAndPreservesTheOtherDegrees()
+        {
+            var baseSupport = new SlotBaseRestraints(21, SlotDofRestraint.Spring(12.5), SlotDofRestraint.Spring(25),
+                default, SlotDofRestraint.Released, SlotDofRestraint.Spring(8.75), default);
+            var commands = StaadInput.BuildOpen(baseSupport, slidingAxis: GlobalAxis.Y);
+
+            Assert.That(commands.Sections.Count, Is.EqualTo(1));
+            Assert.That(commands.Sections[StaadInput.SupportLines], Is.EqualTo("21 FIXED BUT FY MX KFX 12.5 KMY 8.75"));
+            Assert.That(commands.SupportNode, Is.EqualTo(21));
+            Assert.That(commands.ReactionNode, Is.EqualTo(21));
+            Assert.That(commands.AuxiliaryNode, Is.Null);
+            Assert.That(commands.AuxiliaryMember, Is.Null);
+            Assert.That(baseSupport.Degrees[1].Stiffness, Is.EqualTo(25));
+        }
+
+        [Test]
+        public void ValidatesTheRestraintAndSlidingAxisBeforeFormatting()
+        {
+            var baseSupport = SlotBaseRestraints.GuidedPin(21, GlobalAxis.X);
+            Assert.That(Assert.Throws<ArgumentNullException>(() => StaadInput.BuildOpen(null, GlobalAxis.X)).ParamName, Is.EqualTo("support"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                StaadInput.BuildOpen(baseSupport, (GlobalAxis)3)).ParamName, Is.EqualTo("slidingAxis"));
+        }
+
         [Test]
         public void ContactStopReturnsTheConfiguredInstanceAndRejectsUnavailableStates()
         {

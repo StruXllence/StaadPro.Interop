@@ -8,6 +8,17 @@ Preview `1.0.0-preview.20261109` adds `HidePlate(Plate plate)`, `HideSolid(int s
 | `HideSolid(solidId)` | The supplied Int32 `solidId` | Hide the identified solid |
 | `HideSurface(surfaceId)` | The supplied Int32 `surfaceId` | Hide the identified surface |
 
+## Hide a sequence of plates
+
+Pass plate records to `HidePlates(plates)` when they belong to the current analytical model. The adapter captures and validates every ID before requesting any graphical changes. It calls OpenSTAAD once per ID in the supplied order, including repeats. The empty sequence makes no native calls.
+
+```csharp
+var platesToHide = new[] { new StaadPro.Interop.Entities.Plate { Id = 17 }, new StaadPro.Interop.Entities.Plate { Id = 21 } };
+wrapper.View.HidePlates(platesToHide);
+```
+
+The method stops at the first native failure or replaced binding. Earlier plates can already be hidden. Use `HidePlate` to submit one request with a managed completion receipt.
+
 ## Entity identity and validation
 
 `HidePlate` needs a non-null `Plate` with a positive analytical plate number. Only `Id` is read, once before dispatch. `A`, `B`, `C`, `D`, connectivity and other geometry fields are not required or queried. The managed object is not modified or sent to COM. A later change to the caller's object cannot change the captured ID, but the caller must coordinate concurrent edits while it is being captured.

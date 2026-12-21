@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261221 - 21 December 2026
+
+Added `HidePlates` to validate a plate selection before requesting each graphical visibility change. Added `StaadInput.BuildOpen` for base restraints and a sliding axis, so the open-state `SUPPORTS` fragment can be prepared directly. [Hide a sequence of plates](View-Entity-Visibility.md#hide-a-sequence-of-plates) · [Format an open sliding support](Support-Foundations.md#format-an-open-sliding-support-from-base-restraints).
+
 ## 1.0.0-preview.20261218.3 - 18 December 2026
 
 Added `DetachActiveView` to remove a named view while keeping its untitled window open. The adapter requires native confirmation. Added `RefreshView` to request a redraw of the active graphical window. [Detach and refresh a view](View-Entity-Visibility.md#detach-and-refresh-a-view).
