@@ -8,6 +8,21 @@ namespace StaadPro.Interop.Tests.Adapter
     [TestFixture]
     public sealed class LinearSupportFormattingTests
     {
+        [Test, SetCulture("de-DE")]
+        public void FormatsATypedFixedButDefinitionAtTheSuppliedNode()
+        {
+            var original = new SlotBaseRestraints(17, default, SlotDofRestraint.Spring(12.5), SlotDofRestraint.Released,
+                SlotDofRestraint.Spring(8), default, SlotDofRestraint.Released);
+            var definition = SlotBaseRestraints.ToFixedBut(original);
+
+            Assert.That(StaadInput.FormatLinearSupport(nodeId: 29, definition: definition),
+                Is.EqualTo("29 FIXED BUT FZ MZ KFY 12.5 KMX 8"));
+            Assert.That(Assert.Throws<ArgumentNullException>(() => StaadInput.FormatLinearSupport(29, null)).ParamName,
+                Is.EqualTo("definition"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => StaadInput.FormatLinearSupport(0, definition)).ParamName,
+                Is.EqualTo("nodeId"));
+        }
+
         [Test]
         public void OmitsImplicitFixedDegreesAndQualifiesMissingInput()
         {

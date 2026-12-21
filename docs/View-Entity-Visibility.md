@@ -19,6 +19,17 @@ wrapper.View.HidePlates(platesToHide);
 
 The method stops at the first native failure or replaced binding. Earlier plates can already be hidden. Use `HidePlate` to submit one request with a managed completion receipt.
 
+## Hide a sequence of solids
+
+Call `HideSolids(solidIds)` with the analytical numbers in the acquired model. The adapter validates and snapshots all numbers first, then issues one native request per ID in the supplied order. Repeated IDs stay in the sequence, and an empty input makes no native calls.
+
+```csharp
+var solidIdsToHide = new[] { 14, 27 };
+wrapper.View.HideSolids(solidIdsToHide);
+```
+
+If a native call or binding fails, the batch stops there. Earlier solids can already be hidden.
+
 ## Entity identity and validation
 
 `HidePlate` needs a non-null `Plate` with a positive analytical plate number. Only `Id` is read, once before dispatch. `A`, `B`, `C`, `D`, connectivity and other geometry fields are not required or queried. The managed object is not modified or sent to COM. A later change to the caller's object cannot change the captured ID, but the caller must coordinate concurrent edits while it is being captured.

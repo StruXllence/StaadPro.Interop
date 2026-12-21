@@ -438,6 +438,20 @@
       "inputContract": "Captures each valid positive plate ID in input order before dispatch. Preserves repetitions. An empty selection makes no native calls.",
       "resultContract": "Dispatches the reviewed single-plate native call for each captured ID and stops on the first failure.",
       "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "HideSolids",
+      "returnType": "void",
+      "nativeName": "HideSolid",
+      "parameters": "IEnumerable<int> solidIds",
+      "contractsByYear": {
+        "2024": "void OSViewUI::HideSolid(const VARIANT FAR&nSolid)",
+        "2025": "void OSViewUI::HideSolid(const VARIANT FAR&nSolid)",
+        "2026": "void OSViewUI::HideSolid(const VARIANT FAR&nSolid)"
+      },
+      "inputContract": "Captures positive solid IDs before dispatch, preserving order and repetitions. An empty sequence makes no native calls.",
+      "resultContract": "Dispatches the reviewed single-solid native call for each captured ID and stops on the first failure.",
+      "nativeRuntimeQualified": false
     }
   ],
   "nativeRuntimeQualified": false

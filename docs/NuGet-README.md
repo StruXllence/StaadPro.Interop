@@ -36,7 +36,7 @@ For a pinned SDK-style project reference, use a [published version](https://www.
   <TargetFramework>net481</TargetFramework>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261221" />
+  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261221.1" />
 </ItemGroup>
 ```
 Enable prerelease packages when searching in Visual Studio. The [installation guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md) covers runtime requirements, public and local feeds, and consumer setup.
@@ -68,9 +68,9 @@ internal static class Program
 ```
 Call OpenSTAAD on the application's established STA thread. For a specific model path or a different acquisition mode, see [connection and lifecycle guidance](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md#acquire-a-specific-model).
 
-## Version 1.0.0-preview.20261221
+## Version 1.0.0-preview.20261221.1
 
-Added `HidePlates` to validate a plate selection before requesting each graphical visibility change. Added `StaadInput.BuildOpen` for base restraints and a sliding axis, so the open-state `SUPPORTS` fragment can be prepared directly. [Hide a sequence of plates](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/View-Entity-Visibility.md#hide-a-sequence-of-plates) · [Format an open sliding support](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#format-an-open-sliding-support-from-base-restraints).
+Added `HideSolids` for a validated sequence of analytical solid numbers. Added `StaadInput.FormatLinearSupport` for a node number and a typed fixed-but definition. [Hide a sequence of solids](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/View-Entity-Visibility.md#hide-a-sequence-of-solids) · [Format fixed-but supports](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#format-a-typed-fixed-but-definition).
 
 ## Geometry and connectivity
 

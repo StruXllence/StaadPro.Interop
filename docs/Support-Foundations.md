@@ -480,6 +480,16 @@ System.Console.WriteLine(openCommands.Sections[StaadInput.SupportLines]);
 
 Use `BuildOpen(slot)` for the open state of a configured slot. Use `AssignOpenSlidingSupport(slot)` to create and assign that open state in the active model.
 
+## Format a typed fixed-but definition
+
+Use `StaadInput.FormatLinearSupport(nodeId, definition)` to generate a `SUPPORTS` declaration from a `FixedButSupportDefinition`. The method preserves the definition’s release flags and stiffnesses at the requested node. Use `BuildOpen` when the sliding translation still needs to be released.
+
+~~~csharp
+var restraint = SlotBaseRestraints.GuidedPin(17, GlobalAxis.X);
+var definition = SlotBaseRestraints.ToFixedBut(restraint);
+System.Console.WriteLine(StaadInput.FormatLinearSupport(nodeId: 29, definition: definition));
+~~~
+
 ## Read supported nodes and prepare a sliding definition
 
 Call `GetAllSupportNodes(wrapper.Geometry, nThreads: 1)` to read and hydrate the unique node IDs reported by the native Support inventory. Use `GetSupportedNodeIds` when coordinates are unnecessary. The reader uses the current Geometry binding, reads only supported nodes, and returns no result if the inventory or coordinates cannot be verified.

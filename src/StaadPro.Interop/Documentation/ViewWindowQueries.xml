@@ -222,5 +222,21 @@ var plates = new[] { new StaadPro.Interop.Entities.Plate { Id = 17 }, new StaadP
 view.HidePlates(plates);
       </code></example>
     </member>
+    <member name="HideSolids">
+      <summary>Requests that the acquired graphical view hide the supplied analytical solids.</summary>
+      <param name="solidIds">Non-null sequence of positive analytical solid numbers from the acquired model. IDs are captured in input order, including repetitions.</param>
+      <remarks>
+        <para>Validates the full sequence before issuing one native <c>HideSolid</c> request per ID. An empty sequence makes no native calls. Use <c>HideSolid</c> for a single request with a managed completion receipt.</para>
+        <para>Call on the session's COM apartment. The batch stops when a native call fails or the captured binding is lost. Earlier requests can already have changed graphical visibility.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="solidIds"/> is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">The sequence contains a nonpositive solid number.</exception>
+      <exception cref="System.InvalidOperationException">The captured View binding is disposed or replaced.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native hide request fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View lacks <c>HideSolid</c>.</exception>
+      <example><code>
+view.HideSolids(new[] { 14, 27 });
+      </code></example>
+    </member>
   </members>
 </doc>

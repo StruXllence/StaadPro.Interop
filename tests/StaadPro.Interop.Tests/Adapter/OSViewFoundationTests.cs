@@ -548,6 +548,57 @@ namespace StaadPro.Interop.Tests.Adapter
         }
 
         [Test]
+        public void HidesEachCapturedSolidInOrderOnTheCallingThread()
+        {
+            var native = new Native();
+            int enumerations = 0;
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                wrapper.View.HideSolids(Selection());
+
+            Assert.That(enumerations, Is.EqualTo(1));
+            Assert.That(native.HiddenSolidIds, Is.EqualTo(new[] { 14, int.MaxValue, 14 }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "HideSolid", "HideSolid", "HideSolid" }));
+            Assert.That(native.Threads, Is.All.EqualTo(Thread.CurrentThread.ManagedThreadId));
+
+            IEnumerable<int> Selection()
+            {
+                enumerations++;
+                yield return 14;
+                yield return int.MaxValue;
+                yield return 14;
+            }
+        }
+
+        [Test]
+        public void ValidatesAllSolidIdsBeforeDispatch()
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                Assert.That(Assert.Throws<ArgumentNullException>(() => wrapper.View.HideSolids(null)).ParamName,
+                    Is.EqualTo("solidIds"));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.View.HideSolids(new[] { 14, 0 })).ParamName,
+                    Is.EqualTo("solidIds"));
+                wrapper.View.HideSolids(Array.Empty<int>());
+            }
+
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void StopsHidingSolidsWhenTheBindingIsDisposedDuringDispatch()
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                native.OnCall = wrapper.Dispose;
+                Assert.Throws<InvalidOperationException>(() => wrapper.View.HideSolids(new[] { 14, 27 }));
+            }
+
+            Assert.That(native.HiddenSolidIds, Is.EqualTo(new[] { 14 }));
+        }
+
+        [Test]
         public void HidesPlatesOncePerCapturedIdInInputOrder()
         {
             var native = new Native();

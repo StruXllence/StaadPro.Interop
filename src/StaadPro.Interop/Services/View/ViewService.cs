@@ -236,18 +236,7 @@ namespace StaadPro.Interop.Services.View
                 plateIds.Add(id);
             }
 
-            if (plateIds.Count == 0)
-                return;
-
-            WithBinding(view =>
-            {
-                foreach (int plateId in plateIds)
-                {
-                    view.HidePlate(plateId);
-                    CheckBinding();
-                }
-                return true;
-            });
+            HideEntities(plateIds, (view, id) => view.HidePlate(id));
         }
 
         internal ViewOperationResult HideSolid(int solidId)
@@ -257,11 +246,43 @@ namespace StaadPro.Interop.Services.View
             return RequestOrientation("HideSolid", view => view.HideSolid(solidId));
         }
 
+        internal void HideSolids(IEnumerable<int> solidIds)
+        {
+            if (solidIds == null)
+                throw new ArgumentNullException(nameof(solidIds));
+
+            var ids = new List<int>();
+            foreach (int id in solidIds)
+            {
+                if (id <= 0)
+                    throw new ArgumentOutOfRangeException(nameof(solidIds), "Every solid number must be positive.");
+                ids.Add(id);
+            }
+
+            HideEntities(ids, (view, id) => view.HideSolid(id));
+        }
+
         internal ViewOperationResult HideSurface(int surfaceId)
         {
             if (surfaceId <= 0)
                 throw new ArgumentOutOfRangeException(nameof(surfaceId), "A positive surface number in the acquired model is required.");
             return RequestOrientation("HideSurface", view => view.HideSurface(surfaceId));
+        }
+
+        private void HideEntities(List<int> ids, Action<dynamic, int> hide)
+        {
+            if (ids.Count == 0)
+                return;
+
+            WithBinding(view =>
+            {
+                foreach (int id in ids)
+                {
+                    hide((object)view, id);
+                    CheckBinding();
+                }
+                return true;
+            });
         }
 
         private static int[] SnapshotMemberIds(IEnumerable<Beam> beams)
