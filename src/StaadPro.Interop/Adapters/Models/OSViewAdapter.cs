@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using StaadPro.Interop.Common;
 using StaadPro.Interop.Entities;
 using StaadPro.Interop.Enums;
 using StaadPro.Interop.Models.View;
@@ -595,5 +596,11 @@ namespace StaadPro.Interop.Adapters.Models
         ///     System.Console.WriteLine(receipt.NativeFunction + ": " + receipt.Status);
         /// }</code></example>
         public ViewOperationResult HideSurface(int surfaceId) => service.HideSurface(surfaceId);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='HideSurfaces']/*" />
+        public void HideSurfaces(IEnumerable<int> surfaceIds) => service.HideSurfaces(surfaceIds);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='HideEntity']/*" />
+        public void HideEntity(IEntity entity) => service.HideEntity(entity);
     }
 }

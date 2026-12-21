@@ -9,6 +9,7 @@ using Microsoft.CSharp.RuntimeBinder;
 using NUnit.Framework;
 using StaadPro.Interop.Adapters.Interfaces;
 using StaadPro.Interop.Adapters.Models;
+using StaadPro.Interop.Common;
 using StaadPro.Interop.Entities;
 using StaadPro.Interop.Enums;
 using StaadPro.Interop.Enums.View;
@@ -545,6 +546,117 @@ namespace StaadPro.Interop.Tests.Adapter
             }
 
             Assert.That(native.Calls, Is.EqualTo(new[] { detach ? "DetachView" : "RefreshView" }));
+        }
+
+        [Test]
+        public void SurfaceBatchCapturesEveryIdOnceInOrder()
+        {
+            var native = new Native();
+            int enumerations = 0;
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                wrapper.View.HideSurfaces(Selection());
+
+            Assert.That(enumerations, Is.EqualTo(1));
+            Assert.That(native.HiddenSurfaceIds, Is.EqualTo(new[] { 63, int.MaxValue, 63 }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "HideSurface", "HideSurface", "HideSurface" }));
+            Assert.That(native.Threads, Is.All.EqualTo(Thread.CurrentThread.ManagedThreadId));
+
+            IEnumerable<int> Selection()
+            {
+                enumerations++;
+                yield return 63;
+                yield return int.MaxValue;
+                yield return 63;
+            }
+        }
+
+        [Test]
+        public void EntityVisibilityUsesTheGenericNativeRouteAndCapturedId()
+        {
+            var native = new Native();
+            var plate = new Plate { Id = int.MaxValue };
+            IEntity record = plate;
+            native.OnCall = () => plate.Id = 21;
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                new OSViewAdapter(wrapper).HideEntity(entity: record);
+
+            Assert.That(native.HiddenEntityIds, Is.EqualTo(new[] { int.MaxValue }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "HideEntity" }));
+            Assert.That(native.Threads, Is.EqualTo(new[] { Thread.CurrentThread.ManagedThreadId }));
+        }
+
+        [Test]
+        public void SurfaceAndEntityVisibilityValidateBeforeDispatch()
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                Assert.That(Assert.Throws<ArgumentNullException>(() => wrapper.View.HideSurfaces(null)).ParamName,
+                    Is.EqualTo("surfaceIds"));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.View.HideSurfaces(new[] { 63, -1 })).ParamName,
+                    Is.EqualTo("surfaceIds"));
+                Assert.That(Assert.Throws<ArgumentNullException>(() => wrapper.View.HideEntity(null)).ParamName,
+                    Is.EqualTo("entity"));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.View.HideEntity(new Plate { Id = 0 })).ParamName,
+                    Is.EqualTo("entity"));
+                wrapper.View.HideSurfaces(Array.Empty<int>());
+            }
+
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void SurfaceBatchStopsAtTheFirstNativeFailure()
+        {
+            var native = new Native();
+            var error = new COMException("Surface visibility failed.", unchecked((int)0x80004005));
+            native.OnCall = () =>
+            {
+                if (native.Calls.Count == 2)
+                    throw error;
+            };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.That(Assert.Throws<COMException>(() => wrapper.View.HideSurfaces(new[] { 63, 71, 79 })), Is.SameAs(error));
+
+            Assert.That(native.HiddenSurfaceIds, Is.EqualTo(new[] { 63, 71 }));
+        }
+
+        [Test]
+        public void SurfaceBatchStopsAfterBindingReplacement()
+        {
+            var native = new Native();
+            var replacement = new Native();
+            var root = new Root { View = native };
+            using (var wrapper = new OpenStaadWrapper(root))
+            {
+                native.OnCall = () =>
+                {
+                    root.View = replacement;
+                    wrapper.RefreshComObjects();
+                };
+                Assert.Throws<InvalidOperationException>(() => wrapper.View.HideSurfaces(new[] { 63, 71 }));
+            }
+
+            Assert.That(native.HiddenSurfaceIds, Is.EqualTo(new[] { 63 }));
+            Assert.That(replacement.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void EntityVisibilityRejectsAReplacedBindingBeforeDispatch()
+        {
+            var native = new Native();
+            var replacement = new Native();
+            var root = new Root { View = native };
+            using (var wrapper = new OpenStaadWrapper(root))
+            {
+                var captured = wrapper.View;
+                root.View = replacement;
+                wrapper.RefreshComObjects();
+                Assert.Throws<InvalidOperationException>(() => captured.HideEntity(new Plate { Id = 17 }));
+            }
+
+            Assert.That(native.Calls, Is.Empty);
+            Assert.That(replacement.Calls, Is.Empty);
         }
 
         [Test]

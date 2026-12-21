@@ -67,9 +67,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261221.1
+## Latest preview — 1.0.0-preview.20261221.2
 
-Added `HideSolids` for a validated sequence of analytical solid numbers. Added `StaadInput.FormatLinearSupport` for a node number and a typed fixed-but definition. [Hide a sequence of solids](docs/View-Entity-Visibility.md#hide-a-sequence-of-solids) · [Format fixed-but supports](docs/Support-Foundations.md#format-a-typed-fixed-but-definition).
+`HideSurfaces` validates a sequence of analytical surface numbers before issuing the hide requests in order. `HideEntity` sends the captured ID of one entity to OpenSTAAD. [Hide surfaces and individual entities](docs/View-Entity-Visibility.md#hide-surfaces-and-individual-entities).
 
 ## Detached geometry diagnostics
 

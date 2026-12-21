@@ -238,5 +238,38 @@ view.HidePlates(plates);
 view.HideSolids(new[] { 14, 27 });
       </code></example>
     </member>
+    <member name="HideSurfaces">
+      <summary>Requests that the acquired graphical view hide a sequence of analytical surfaces.</summary>
+      <param name="surfaceIds">Non-null sequence of positive analytical surface numbers from the acquired model. The adapter snapshots the IDs once, preserving input order and repetitions.</param>
+      <remarks>
+        <para>Validates the whole selection before one native <c>HideSurface</c> request per ID. An empty sequence makes no native calls. These requests affect graphical visibility and return without a native acknowledgement.</para>
+        <para>Call on the session's COM apartment. The batch stops at the first native or binding failure. Earlier requests can already have affected the view.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="surfaceIds"/> is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">The sequence contains a nonpositive surface number.</exception>
+      <exception cref="System.InvalidOperationException">The captured View binding is disposed or replaced.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native hide request fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native View lacks <c>HideSurface</c>.</exception>
+      <example><code>
+view.HideSurfaces(surfaceIds: new[] { 63, 71 });
+      </code></example>
+    </member>
+    <member name="HideEntity">
+      <summary>Requests that the acquired graphical view hide one entity resolved by its analytical number.</summary>
+      <param name="entity">A non-null record with the positive ID of a beam, plate, solid or surface in the acquired model. The adapter reads its <see cref="StaadPro.Interop.Common.IEntity.Id"/> once.</param>
+      <remarks>
+        <para>Submits one native <c>HideEntity</c> request with the captured number. OpenSTAAD resolves the entity from that number. The native call returns void.</para>
+        <para>Call on the session's COM apartment. Reacquire View after a wrapper refresh. A binding error after dispatch can follow an already-applied visibility change.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="entity"/> is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">The entity ID is nonpositive.</exception>
+      <exception cref="System.InvalidOperationException">The captured View binding is disposed or replaced.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native hide request fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native View lacks <c>HideEntity</c>.</exception>
+      <example><code>
+StaadPro.Interop.Common.IEntity entityToHide = new StaadPro.Interop.Entities.Plate { Id = 17 };
+view.HideEntity(entity: entityToHide);
+      </code></example>
+    </member>
   </members>
 </doc>

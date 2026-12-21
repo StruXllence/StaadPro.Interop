@@ -23,6 +23,7 @@ namespace PackageVerification
             public readonly List<int> HiddenPlateIds = new List<int>();
             public readonly List<int> HiddenSolidIds = new List<int>();
             public readonly List<int> HiddenSurfaceIds = new List<int>();
+            public readonly List<int> HiddenEntityIds = new List<int>();
             public readonly List<int[]> ShownMemberBatches = new List<int[]>();
             public readonly List<int[]> HiddenMemberBatches = new List<int[]>();
             public Action OnCall;
@@ -178,6 +179,7 @@ namespace PackageVerification
             public void HidePlate(object plateId) => RecordEntity("HidePlate", plateId, HiddenPlateIds);
             public void HideSolid(object solidId) => RecordEntity("HideSolid", solidId, HiddenSolidIds);
             public void HideSurface(object surfaceId) => RecordEntity("HideSurface", surfaceId, HiddenSurfaceIds);
+            public void HideEntity(object entityId) => RecordEntity("HideEntity", entityId, HiddenEntityIds);
             private void RecordEntity(string operation, object entityId, List<int> ids)
             {
                 if (!(entityId is int)) throw new ArgumentException("Native visibility requires a boxed Int32.", nameof(entityId));

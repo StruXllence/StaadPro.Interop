@@ -452,6 +452,30 @@
       "inputContract": "Captures positive solid IDs before dispatch, preserving order and repetitions. An empty sequence makes no native calls.",
       "resultContract": "Dispatches the reviewed single-solid native call for each captured ID and stops on the first failure.",
       "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "HideSurfaces",
+      "returnType": "void",
+      "nativeName": "HideSurface",
+      "parameters": "IEnumerable<int> surfaceIds",
+      "contractsByYear": {
+        "2025": "void OSViewUI::HideSurface(const VARIANT FAR&nSurface)"
+      },
+      "inputContract": "Captures every positive surface ID before dispatch and preserves order and repetitions.",
+      "resultContract": "Issues one native void request per ID and stops on the first native or binding failure.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "HideEntity",
+      "returnType": "void",
+      "nativeName": "HideEntity",
+      "parameters": "IEntity entity",
+      "contractsByYear": {
+        "2025": "void OSViewUI::HideEntity(const VARIANT FAR&nEntity)"
+      },
+      "inputContract": "Captures the positive numeric ID from the entity record. OpenSTAAD resolves the entity kind.",
+      "resultContract": "Dispatches one native void visibility request on the captured View.",
+      "nativeRuntimeQualified": false
     }
   ],
   "nativeRuntimeQualified": false

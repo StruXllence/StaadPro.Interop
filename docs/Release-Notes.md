@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261221.2 - 21 December 2026
+
+Added `HideSurfaces` for an ordered sequence of analytical surface numbers and `HideEntity` for the numeric ID of an `IEntity`. Both use the captured View binding and preserve the native void contract. [Hide surfaces and individual entities](View-Entity-Visibility.md#hide-surfaces-and-individual-entities).
+
 ## 1.0.0-preview.20261221.1 - 21 December 2026
 
 Added `HideSolids` for a validated sequence of analytical solid numbers. Added `StaadInput.FormatLinearSupport` for a node number and a typed fixed-but definition. [Hide a sequence of solids](View-Entity-Visibility.md#hide-a-sequence-of-solids) · [Format fixed-but supports](Support-Foundations.md#format-a-typed-fixed-but-definition).

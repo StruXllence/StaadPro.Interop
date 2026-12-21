@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using StaadPro.Interop.Common;
 using StaadPro.Interop.Entities;
 using StaadPro.Interop.Enums;
 using StaadPro.Interop.Models;
@@ -246,27 +247,47 @@ namespace StaadPro.Interop.Services.View
             return RequestOrientation("HideSolid", view => view.HideSolid(solidId));
         }
 
-        internal void HideSolids(IEnumerable<int> solidIds)
-        {
-            if (solidIds == null)
-                throw new ArgumentNullException(nameof(solidIds));
-
-            var ids = new List<int>();
-            foreach (int id in solidIds)
-            {
-                if (id <= 0)
-                    throw new ArgumentOutOfRangeException(nameof(solidIds), "Every solid number must be positive.");
-                ids.Add(id);
-            }
-
-            HideEntities(ids, (view, id) => view.HideSolid(id));
-        }
+        internal void HideSolids(IEnumerable<int> solidIds) =>
+            HideEntities(SnapshotVisibilityIds(solidIds, nameof(solidIds), "solid"), (view, id) => view.HideSolid(id));
 
         internal ViewOperationResult HideSurface(int surfaceId)
         {
             if (surfaceId <= 0)
                 throw new ArgumentOutOfRangeException(nameof(surfaceId), "A positive surface number in the acquired model is required.");
             return RequestOrientation("HideSurface", view => view.HideSurface(surfaceId));
+        }
+
+        internal void HideSurfaces(IEnumerable<int> surfaceIds) =>
+            HideEntities(SnapshotVisibilityIds(surfaceIds, nameof(surfaceIds), "surface"), (view, id) => view.HideSurface(id));
+
+        internal void HideEntity(IEntity entity)
+        {
+            if (entity == null)
+                throw new ArgumentNullException(nameof(entity));
+            int entityId = entity.Id;
+            if (entityId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(entity), "The entity must identify a positive analytical entity number.");
+
+            WithBinding(view =>
+            {
+                view.HideEntity(entityId);
+                return true;
+            });
+        }
+
+        private static List<int> SnapshotVisibilityIds(IEnumerable<int> entityIds, string parameterName, string entityKind)
+        {
+            if (entityIds == null)
+                throw new ArgumentNullException(parameterName);
+
+            var ids = new List<int>();
+            foreach (int id in entityIds)
+            {
+                if (id <= 0)
+                    throw new ArgumentOutOfRangeException(parameterName, $"Every {entityKind} number must be positive.");
+                ids.Add(id);
+            }
+            return ids;
         }
 
         private void HideEntities(List<int> ids, Action<dynamic, int> hide)

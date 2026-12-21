@@ -30,6 +30,17 @@ wrapper.View.HideSolids(solidIdsToHide);
 
 If a native call or binding fails, the batch stops there. Earlier solids can already be hidden.
 
+## Hide surfaces and individual entities
+
+Use `HideSurfaces(surfaceIds)` with analytical surface numbers in the acquired model. The adapter captures and validates the full sequence, then issues a separate native request per ID in input order. An empty sequence makes no native calls. The batch stops at the first native or binding failure. Earlier requests can already have affected the view.
+
+Pass an `IEntity` to `HideEntity(entity)` for one native request using its positive numeric ID. OpenSTAAD resolves the identifier as a beam, plate, solid or surface. Both commands return void. [Bentley OpenSTAAD View reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/view.html).
+
+```csharp
+wrapper.View.HideSurfaces(surfaceIds: new[] { 63, 71 });
+wrapper.View.HideEntity(entity: new StaadPro.Interop.Entities.Plate { Id = 17 });
+```
+
 ## Entity identity and validation
 
 `HidePlate` needs a non-null `Plate` with a positive analytical plate number. Only `Id` is read, once before dispatch. `A`, `B`, `C`, `D`, connectivity and other geometry fields are not required or queried. The managed object is not modified or sent to COM. A later change to the caller's object cannot change the captured ID, but the caller must coordinate concurrent edits while it is being captured.
