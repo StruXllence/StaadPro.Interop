@@ -369,5 +369,43 @@ var connectedTo = new StaadPro.Interop.Entities.Beam { Id = 17 };
 view.SelectEntitiesConnectedToMember(entityType: StaadPro.Interop.Enums.EntityType.Plate, beam: connectedTo);
       </code></example>
     </member>
+    <member name="SelectEntitiesConnectedToNode">
+      <summary>Requests selection of analytical beams, plates or solids connected to a node in the acquired model.</summary>
+      <param name="entityType">The kind of connected entity to select. Use <see cref="StaadPro.Interop.Enums.EntityType.Beam"/>, <see cref="StaadPro.Interop.Enums.EntityType.Plate"/> or <see cref="StaadPro.Interop.Enums.EntityType.Solid"/>.</param>
+      <param name="node">A node from this model with a positive analytical <see cref="StaadPro.Interop.Entities.Node.Id"/>. Coordinates and node connectivity are unnecessary.</param>
+      <remarks>
+        <para>The adapter reads the node number once and passes the type code and number to OpenSTAAD. STAAD.Pro resolves connectivity in the current model. A positive number alone cannot establish model membership.</para>
+        <para>Native code zero means general geometry. Passing <c>EntityType.Node</c> would broaden the request, so the adapter rejects it.</para>
+        <para>Call on the session's COM apartment. The native operation returns void. Read the selection separately to verify the result. The adapter does not clear the selection, refresh the view or retry the request.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="node"/> is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">The requested type is unsupported or the node number is nonpositive.</exception>
+      <exception cref="System.InvalidOperationException">The captured View binding is disposed or replaced.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the selection request.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks <c>SelectEntitiesConnectedToNode</c>.</exception>
+      <example><code>
+var referenceNode = new StaadPro.Interop.Entities.Node { Id = 31 };
+view.SelectEntitiesConnectedToNode(entityType: StaadPro.Interop.Enums.EntityType.Beam, node: referenceNode);
+      </code></example>
+    </member>
+    <member name="SelectEntitiesConnectedToPlate">
+      <summary>Requests selection of analytical beams, plates or solids connected to a plate in the acquired model.</summary>
+      <param name="entityType">The kind of connected entity to select. Use <see cref="StaadPro.Interop.Enums.EntityType.Beam"/>, <see cref="StaadPro.Interop.Enums.EntityType.Plate"/> or <see cref="StaadPro.Interop.Enums.EntityType.Solid"/>.</param>
+      <param name="plate">A plate from this model with a positive analytical <see cref="StaadPro.Interop.Entities.Plate.Id"/>. The corner nodes and other plate properties are unnecessary.</param>
+      <remarks>
+        <para>The adapter reads the plate number once and passes the type code and number to OpenSTAAD. STAAD.Pro resolves connectivity in the current model. A positive number alone cannot establish model membership.</para>
+        <para>Native code zero means general geometry. Passing <c>EntityType.Node</c> would broaden the request, so the adapter rejects it.</para>
+        <para>Call on the session's COM apartment. The native operation returns void. Read the selection separately to verify the result. The adapter does not clear the selection, refresh the view or retry the request.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="plate"/> is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">The requested type is unsupported or the plate number is nonpositive.</exception>
+      <exception cref="System.InvalidOperationException">The captured View binding is disposed or replaced.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the selection request.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks <c>SelectEntitiesConnectedToPlate</c>.</exception>
+      <example><code>
+var referencePlate = new StaadPro.Interop.Entities.Plate { Id = 42 };
+view.SelectEntitiesConnectedToPlate(entityType: StaadPro.Interop.Enums.EntityType.Solid, plate: referencePlate);
+      </code></example>
+    </member>
   </members>
 </doc>

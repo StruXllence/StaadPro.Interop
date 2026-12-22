@@ -83,6 +83,24 @@ wrapper.View.SelectEntitiesConnectedToMember(
     entityType: StaadPro.Interop.Enums.EntityType.Plate, beam: referenceBeam);
 ```
 
+## Select entities connected to a node or plate
+
+Use `SelectEntitiesConnectedToNode(entityType, node)` to select entities meeting at an analytical node. Use `SelectEntitiesConnectedToPlate(entityType, plate)` to select entities connected to a plate. Supply a positive `Id` from the current model. OpenSTAAD resolves the connections, so you can omit node coordinates and plate corners.
+
+The examples below are independent. Replace each example ID with one from the acquired model and run the call you need.
+
+```csharp
+var referenceNode = new StaadPro.Interop.Entities.Node { Id = 31 };
+wrapper.View.SelectEntitiesConnectedToNode(
+    entityType: StaadPro.Interop.Enums.EntityType.Beam, node: referenceNode);
+
+var referencePlate = new StaadPro.Interop.Entities.Plate { Id = 42 };
+wrapper.View.SelectEntitiesConnectedToPlate(
+    entityType: StaadPro.Interop.Enums.EntityType.Solid, plate: referencePlate);
+```
+
+The target can be `EntityType.Beam`, `EntityType.Plate` or `EntityType.Solid`. The native methods use code zero for general geometry. To avoid a broader selection, the adapter rejects `EntityType.Node`, which also has the value zero. Each call runs on the session's COM apartment and returns void. Check the selected entities separately if the next step depends on the result. [Bentley OpenSTAAD View reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/view.html).
+
 ## Entity identity and validation
 
 `HidePlate` needs a non-null `Plate` with a positive analytical plate number. Only `Id` is read, once before dispatch. `A`, `B`, `C`, `D`, connectivity and other geometry fields are not required or queried. The managed object is not modified or sent to COM. A later change to the caller's object cannot change the captured ID, but the caller must coordinate concurrent edits while it is being captured.

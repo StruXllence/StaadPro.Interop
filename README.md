@@ -67,9 +67,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom, visibility and selection | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261222.3
+## Latest preview — 1.0.0-preview.20261222.4
 
-Use `SelectMembersParallelTo` to select analytical members parallel to a global axis. Use `SelectEntitiesConnectedToMember` to select connected beams, plates or solids for an analytical member. [View selection examples](docs/View-Entity-Visibility.md#select-parallel-members-and-connected-entities).
+Use `SelectEntitiesConnectedToNode` or `SelectEntitiesConnectedToPlate` to select beams, plates or solids connected to a node or plate in the current model. Only the source entity’s positive `Id` is required. [View selection examples](docs/View-Entity-Visibility.md#select-entities-connected-to-a-node-or-plate).
 
 ## Detached geometry diagnostics
 

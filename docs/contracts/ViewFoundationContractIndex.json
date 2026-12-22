@@ -552,6 +552,30 @@
       "inputContract": "Maps Beam, Plate and Solid to connected-selection codes 1, 2 and 3. Supplies the captured positive analytical member number as Int32.",
       "resultContract": "Submits one native void selection request on the captured View.",
       "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SelectEntitiesConnectedToNode",
+      "returnType": "void",
+      "nativeName": "SelectEntitiesConnectedToNode",
+      "parameters": "EntityType entityType, Node node",
+      "contractsByYear": {
+        "2025": "void OSViewUI::SelectEntitiesConnectedToNode(const VARIANT FAR& entityType, const VARIANT FAR& nodeNo)"
+      },
+      "inputContract": "Maps Beam, Plate and Solid to connected-selection codes 1, 2 and 3. Supplies the captured positive analytical node number as Int32.",
+      "resultContract": "Submits one native void selection request on the captured View.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SelectEntitiesConnectedToPlate",
+      "returnType": "void",
+      "nativeName": "SelectEntitiesConnectedToPlate",
+      "parameters": "EntityType entityType, Plate plate",
+      "contractsByYear": {
+        "2025": "void OSViewUI::SelectEntitiesConnectedToPlate(const VARIANT FAR& entityType, const VARIANT FAR& plateNo)"
+      },
+      "inputContract": "Maps Beam, Plate and Solid to connected-selection codes 1, 2 and 3. Supplies the captured positive analytical plate number as Int32.",
+      "resultContract": "Submits one native void selection request on the captured View.",
+      "nativeRuntimeQualified": false
     }
   ],
   "nativeRuntimeQualified": false

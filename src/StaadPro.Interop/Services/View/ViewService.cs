@@ -359,7 +359,16 @@ namespace StaadPro.Interop.Services.View
             });
         }
 
-        internal void SelectEntitiesConnectedToMember(EntityType entityType, Beam beam)
+        internal void SelectEntitiesConnectedToMember(EntityType entityType, Beam beam) =>
+            SelectConnected(entityType, beam, nameof(beam), (view, type, id) => view.SelectEntitiesConnectedToMember(type, id));
+
+        internal void SelectEntitiesConnectedToNode(EntityType entityType, Node node) =>
+            SelectConnected(entityType, node, nameof(node), (view, type, id) => view.SelectEntitiesConnectedToNode(type, id));
+
+        internal void SelectEntitiesConnectedToPlate(EntityType entityType, Plate plate) =>
+            SelectConnected(entityType, plate, nameof(plate), (view, type, id) => view.SelectEntitiesConnectedToPlate(type, id));
+
+        private void SelectConnected(EntityType entityType, IEntity source, string parameterName, Action<dynamic, int, int> select)
         {
             // Connected selection uses its own type codes. Code zero denotes general geometry.
             int typeCode = entityType switch
@@ -370,15 +379,15 @@ namespace StaadPro.Interop.Services.View
                 _ => throw new ArgumentOutOfRangeException(nameof(entityType), "Supply an analytical beam, plate or solid type.")
             };
 
-            if (beam == null)
-                throw new ArgumentNullException(nameof(beam));
-            int memberId = beam.Id;
-            if (memberId <= 0)
-                throw new ArgumentOutOfRangeException(nameof(beam), "The beam must identify a positive analytical member number.");
+            if (source == null)
+                throw new ArgumentNullException(parameterName);
+            int sourceId = source.Id;
+            if (sourceId <= 0)
+                throw new ArgumentOutOfRangeException(parameterName, "Supply a positive analytical entity number.");
 
             WithBinding(view =>
             {
-                view.SelectEntitiesConnectedToMember(typeCode, memberId);
+                select((object)view, typeCode, sourceId);
                 return true;
             });
         }

@@ -604,5 +604,11 @@ namespace StaadPro.Interop.Adapters.Interfaces
 
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SelectEntitiesConnectedToMember']/*" />
         void SelectEntitiesConnectedToMember(EntityType entityType, Beam beam);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SelectEntitiesConnectedToNode']/*" />
+        void SelectEntitiesConnectedToNode(EntityType entityType, Node node);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SelectEntitiesConnectedToPlate']/*" />
+        void SelectEntitiesConnectedToPlate(EntityType entityType, Plate plate);
     }
 }

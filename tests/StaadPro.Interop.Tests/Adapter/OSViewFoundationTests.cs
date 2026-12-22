@@ -977,6 +977,103 @@ namespace StaadPro.Interop.Tests.Adapter
             Assert.That(native.Calls, Is.EqualTo(new[] { "SelectEntitiesConnectedToMember" }));
         }
 
+        [TestCase(EntityType.Beam, 1)]
+        [TestCase(EntityType.Plate, 2)]
+        [TestCase(EntityType.Solid, 3)]
+        public void SelectsConnectedEntitiesUsingNodeAndPlateIds(EntityType entityType, int code)
+        {
+            var native = new Native();
+            var node = new Node { Id = 31 };
+            var plate = new Plate { Id = int.MaxValue };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                native.OnCall = () => node.Id = 11;
+                wrapper.View.SelectEntitiesConnectedToNode(entityType: entityType, node: node);
+                native.OnCall = () => plate.Id = 12;
+                new OSViewAdapter(wrapper).SelectEntitiesConnectedToPlate(entityType: entityType, plate: plate);
+            }
+
+            Assert.That(native.ConnectedSelectionTypes, Is.EqualTo(new[] { code, code }));
+            Assert.That(native.ConnectedSelectionNodes, Is.EqualTo(new[] { 31 }));
+            Assert.That(native.ConnectedSelectionPlates, Is.EqualTo(new[] { int.MaxValue }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SelectEntitiesConnectedToNode", "SelectEntitiesConnectedToPlate" }));
+            Assert.That(native.Threads, Is.All.EqualTo(Thread.CurrentThread.ManagedThreadId));
+        }
+
+        [TestCase(EntityType.Node)]
+        [TestCase(EntityType.Surface)]
+        [TestCase(EntityType.PhysicalMember)]
+        [TestCase((EntityType)(-1))]
+        public void RejectsUnsupportedTargetsForNodeAndPlateSelection(EntityType entityType)
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    wrapper.View.SelectEntitiesConnectedToNode(entityType, new Node { Id = 31 })).ParamName, Is.EqualTo("entityType"));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    wrapper.View.SelectEntitiesConnectedToPlate(entityType, new Plate { Id = 42 })).ParamName, Is.EqualTo("entityType"));
+            }
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void RejectsMissingNodeAndPlateIdentitiesBeforeDispatch()
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                IOSView view = wrapper.View;
+                Assert.That(Assert.Throws<ArgumentNullException>(() =>
+                    view.SelectEntitiesConnectedToNode(EntityType.Beam, null)).ParamName, Is.EqualTo("node"));
+                Assert.That(Assert.Throws<ArgumentNullException>(() =>
+                    view.SelectEntitiesConnectedToPlate(EntityType.Beam, null)).ParamName, Is.EqualTo("plate"));
+                foreach (int id in new[] { 0, -1 })
+                {
+                    Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                        view.SelectEntitiesConnectedToNode(EntityType.Beam, new Node { Id = id })).ParamName, Is.EqualTo("node"));
+                    Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                        view.SelectEntitiesConnectedToPlate(EntityType.Beam, new Plate { Id = id })).ParamName, Is.EqualTo("plate"));
+                }
+            }
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void ConnectedNodeAndPlateSelectionRequiresTheCapturedView()
+        {
+            var native = new Native();
+            var replacement = new Native();
+            var root = new Root { View = native };
+            using (var wrapper = new OpenStaadWrapper(root))
+            {
+                IOSView view = wrapper.View;
+                root.View = replacement;
+                wrapper.RefreshComObjects();
+                Assert.Throws<InvalidOperationException>(() =>
+                    view.SelectEntitiesConnectedToNode(EntityType.Beam, new Node { Id = 31 }));
+                Assert.Throws<InvalidOperationException>(() =>
+                    view.SelectEntitiesConnectedToPlate(EntityType.Beam, new Plate { Id = 42 }));
+            }
+            Assert.That(native.Calls, Is.Empty);
+            Assert.That(replacement.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void ConnectedNodeAndPlateSelectionPropagatesNativeFailuresWithoutRetry()
+        {
+            var failure = new COMException("Selection failed.", unchecked((int)0x80004005));
+            var native = new Native { OnCall = () => throw failure };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                Assert.That(Assert.Throws<COMException>(() =>
+                    wrapper.View.SelectEntitiesConnectedToNode(EntityType.Beam, new Node { Id = 31 })), Is.SameAs(failure));
+                Assert.That(Assert.Throws<COMException>(() =>
+                    wrapper.View.SelectEntitiesConnectedToPlate(EntityType.Solid, new Plate { Id = 42 })), Is.SameAs(failure));
+            }
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SelectEntitiesConnectedToNode", "SelectEntitiesConnectedToPlate" }));
+        }
+
         [TestCase(MissingAttribute.Property, 1)]
         [TestCase(MissingAttribute.ElasticModulus, 2)]
         [TestCase(MissingAttribute.MaterialDensity, 3)]

@@ -206,6 +206,8 @@ namespace PackageVerification
             public readonly List<string> ParallelSelectionAxes = new List<string>();
             public readonly List<int> ConnectedSelectionTypes = new List<int>();
             public readonly List<int> ConnectedSelectionMembers = new List<int>();
+            public readonly List<int> ConnectedSelectionNodes = new List<int>();
+            public readonly List<int> ConnectedSelectionPlates = new List<int>();
 
             public void SelectMembersParallelTo(object axis)
             {
@@ -215,13 +217,22 @@ namespace PackageVerification
                 Record("SelectMembersParallelTo");
             }
 
-            public void SelectEntitiesConnectedToMember(object entityType, object memberNo)
+            public void SelectEntitiesConnectedToMember(object entityType, object memberNo) =>
+                RecordConnected(nameof(SelectEntitiesConnectedToMember), entityType, memberNo, ConnectedSelectionMembers);
+
+            public void SelectEntitiesConnectedToNode(object entityType, object nodeNo) =>
+                RecordConnected(nameof(SelectEntitiesConnectedToNode), entityType, nodeNo, ConnectedSelectionNodes);
+
+            public void SelectEntitiesConnectedToPlate(object entityType, object plateNo) =>
+                RecordConnected(nameof(SelectEntitiesConnectedToPlate), entityType, plateNo, ConnectedSelectionPlates);
+
+            private void RecordConnected(string operation, object entityType, object sourceNo, List<int> sources)
             {
-                if (!(entityType is int code) || code < 1 || code > 3 || !(memberNo is int member) || member <= 0)
-                    throw new ArgumentException("Connected selection requires an integral type code and positive member number.");
+                if (!(entityType is int code) || code < 1 || code > 3 || !(sourceNo is int id) || id <= 0)
+                    throw new ArgumentException("Connected selection requires an Int32 selection code and positive Int32 source ID.");
                 ConnectedSelectionTypes.Add(code);
-                ConnectedSelectionMembers.Add(member);
-                Record("SelectEntitiesConnectedToMember");
+                sources.Add(id);
+                Record(operation);
             }
 
             public void SelectByMissingAttribute(object attributeCode)

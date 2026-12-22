@@ -622,5 +622,13 @@ namespace StaadPro.Interop.Adapters.Models
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SelectEntitiesConnectedToMember']/*" />
         public void SelectEntitiesConnectedToMember(EntityType entityType, Beam beam) =>
             service.SelectEntitiesConnectedToMember(entityType, beam);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SelectEntitiesConnectedToNode']/*" />
+        public void SelectEntitiesConnectedToNode(EntityType entityType, Node node) =>
+            service.SelectEntitiesConnectedToNode(entityType, node);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SelectEntitiesConnectedToPlate']/*" />
+        public void SelectEntitiesConnectedToPlate(EntityType entityType, Plate plate) =>
+            service.SelectEntitiesConnectedToPlate(entityType, plate);
     }
 }

@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261222.4 - 22 December 2026
+
+Added `SelectEntitiesConnectedToNode` and `SelectEntitiesConnectedToPlate` to `IOSView` and `OSViewAdapter`. Both use a positive analytical ID and accept `Beam`, `Plate` or `Solid` as the selection target. [View selection examples](View-Entity-Visibility.md#select-entities-connected-to-a-node-or-plate).
+
 ## 1.0.0-preview.20261222.3 - 22 December 2026
 
 Added `SelectMembersParallelTo` for a global X, Y or Z axis and `SelectEntitiesConnectedToMember` for connected beams, plates or solids. The adapter validates each request and translates the managed inputs to the corresponding OpenSTAAD arguments. [View selection examples](View-Entity-Visibility.md#select-parallel-members-and-connected-entities).
