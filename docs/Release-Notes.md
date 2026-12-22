@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261222.1 - 22 December 2026
+
+Added `SelectInverse` to invert the current graphical selection for one analytical entity type. Added `StaadInput.FormatSupportDisplacement` for the signed clearance of a rigid sliding stop. [Invert the selection](View-Entity-Visibility.md#invert-the-selection) · [Format rigid-stop displacement](Support-Foundations.md#format-a-rigid-stop-displacement).
+
 ## 1.0.0-preview.20261222 - 22 December 2026
 
 Added `SelectEntities` for the ordered IDs of one analytical entity type and `SelectGroup` for a named group. Both use the captured View binding. Entity selection uses one request for a nonempty sequence, and group selection checks the native acknowledgement. [Select entities and groups](View-Entity-Visibility.md#select-entities-and-groups).

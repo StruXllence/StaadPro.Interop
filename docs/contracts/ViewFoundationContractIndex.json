@@ -500,6 +500,20 @@
       "inputContract": "Supplies the nonblank group name verbatim after checking for embedded null characters.",
       "resultContract": "Requires a Boolean true or integral one acknowledgement. A failure or malformed acknowledgement raises InvalidOperationException.",
       "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SelectInverse",
+      "returnType": "void",
+      "nativeName": "SelectInverse",
+      "parameters": "EntityType entityType",
+      "contractsByYear": {
+        "2024": "void OSViewUI::SelectInverse(const VARIANT FAR& entityType)",
+        "2025": "void OSViewUI::SelectInverse(const VARIANT FAR& entityType)",
+        "2026": "void OSViewUI::SelectInverse(const VARIANT FAR& entityType)"
+      },
+      "inputContract": "Maps Node, Beam, Plate, Solid and Surface to integral native codes 1 through 5.",
+      "resultContract": "Submits one native void selection request on the captured View binding.",
+      "nativeRuntimeQualified": false
     }
   ],
   "nativeRuntimeQualified": false

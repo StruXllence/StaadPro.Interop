@@ -36,7 +36,7 @@ For a pinned SDK-style project reference, use a [published version](https://www.
   <TargetFramework>net481</TargetFramework>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261222" />
+  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261222.1" />
 </ItemGroup>
 ```
 Enable prerelease packages when searching in Visual Studio. The [installation guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md) covers runtime requirements, public and local feeds, and consumer setup.
@@ -68,9 +68,9 @@ internal static class Program
 ```
 Call OpenSTAAD on the application's established STA thread. For a specific model path or a different acquisition mode, see [connection and lifecycle guidance](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md#acquire-a-specific-model).
 
-## Version 1.0.0-preview.20261222
+## Version 1.0.0-preview.20261222.1
 
-`SelectEntities` sends an ordered sequence of analytical entity numbers to the acquired view in one request. `SelectGroup` selects an existing named group and checks the native acknowledgement. [Select entities and groups](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/View-Entity-Visibility.md#select-entities-and-groups).
+Added `SelectInverse` to invert the current graphical selection for one analytical entity type. Added `StaadInput.FormatSupportDisplacement` for the signed clearance of a rigid sliding stop. [Invert the selection](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/View-Entity-Visibility.md#invert-the-selection) · [Format rigid-stop displacement](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#format-a-rigid-stop-displacement).
 
 ## Geometry and connectivity
 

@@ -874,6 +874,45 @@ namespace StaadPro.Interop.Tests.Adapter
             Assert.That(native.HiddenPlateIds, Is.EqualTo(new[] { 17 }));
         }
 
+        [TestCase(EntityType.Node, 1)]
+        [TestCase(EntityType.Beam, 2)]
+        [TestCase(EntityType.Plate, 3)]
+        [TestCase(EntityType.Solid, 4)]
+        [TestCase(EntityType.Surface, 5)]
+        public void InvertsSelectionWithTheDocumentedAnalyticalTypeCode(EntityType type, int nativeType)
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                wrapper.View.SelectInverse(entityType: type);
+
+            Assert.That(native.InverseSelectionTypeCodes, Is.EqualTo(new[] { nativeType }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SelectInverse" }));
+            Assert.That(native.Threads, Is.EqualTo(new[] { Thread.CurrentThread.ManagedThreadId }));
+        }
+
+        [Test]
+        public void RejectsUnknownInverseSelectionTypesBeforeDispatch()
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.View.SelectInverse((EntityType)int.MaxValue)).ParamName,
+                    Is.EqualTo("entityType"));
+
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void PropagatesInverseSelectionFailureWithoutRetry()
+        {
+            var native = new Native();
+            var failure = new COMException("Native inverse selection failed.");
+            native.OnCall = () => throw failure;
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.That(Assert.Throws<COMException>(() => wrapper.View.SelectInverse(EntityType.Beam)), Is.SameAs(failure));
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SelectInverse" }));
+        }
+
         [TestCaseSource(nameof(Names))]
         public void OrientationHasMatchingCompleteComparativeXmlAndNamedReturnType(string name)
         {

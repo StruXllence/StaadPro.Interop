@@ -277,16 +277,7 @@ namespace StaadPro.Interop.Services.View
 
         internal void SelectEntities(EntityType entityType, IEnumerable<IEntity> entities)
         {
-            // OpenSTAAD uses one-based type codes independently of the public enum ordinals.
-            int typeCode = entityType switch
-            {
-                EntityType.Node => 1,
-                EntityType.Beam => 2,
-                EntityType.Plate => 3,
-                EntityType.Solid => 4,
-                EntityType.Surface => 5,
-                _ => throw new ArgumentOutOfRangeException(nameof(entityType), "Supply an analytical node, beam, plate, solid or surface type.")
-            };
+            int typeCode = GetSelectionTypeCode(entityType);
 
             if (entities == null)
                 throw new ArgumentNullException(nameof(entities));
@@ -327,6 +318,27 @@ namespace StaadPro.Interop.Services.View
                 return true;
             });
         }
+
+        internal void SelectInverse(EntityType entityType)
+        {
+            int typeCode = GetSelectionTypeCode(entityType);
+            WithBinding(view =>
+            {
+                view.SelectInverse(typeCode);
+                return true;
+            });
+        }
+
+        // OpenSTAAD uses one-based type codes independently of the public enum ordinals.
+        private static int GetSelectionTypeCode(EntityType entityType) => entityType switch
+        {
+            EntityType.Node => 1,
+            EntityType.Beam => 2,
+            EntityType.Plate => 3,
+            EntityType.Solid => 4,
+            EntityType.Surface => 5,
+            _ => throw new ArgumentOutOfRangeException(nameof(entityType), "Supply an analytical node, beam, plate, solid or surface type.")
+        };
 
         private static List<int> SnapshotVisibilityIds(IEnumerable<int> entityIds, string parameterName, string entityKind)
         {

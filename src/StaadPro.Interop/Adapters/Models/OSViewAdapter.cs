@@ -609,5 +609,8 @@ namespace StaadPro.Interop.Adapters.Models
 
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SelectGroup']/*" />
         public void SelectGroup(string groupName) => service.SelectGroup(groupName);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SelectInverse']/*" />
+        public void SelectInverse(EntityType entityType) => service.SelectInverse(entityType);
     }
 }

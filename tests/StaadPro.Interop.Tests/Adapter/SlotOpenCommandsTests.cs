@@ -8,6 +8,37 @@ namespace StaadPro.Interop.Tests.Adapter
     [TestFixture]
     public sealed class SlotOpenCommandsTests
     {
+        [TestCase(SlotContactState.Negative, "21 FY -0.125")]
+        [TestCase(SlotContactState.Positive, "21 FY 0.2")]
+        [SetCulture("de-DE")]
+        public void FormatsTheSignedRigidStopClearance(SlotContactState state, string expected)
+        {
+            var open = SlotBaseRestraints.GuidedPin(21, GlobalAxis.Y);
+            var slot = new SlotSupport(open, GlobalAxis.Y, new SlotEnd(0.125), new SlotEnd(0.2));
+
+            Assert.That(StaadInput.FormatSupportDisplacement(slot, state), Is.EqualTo(expected));
+            Assert.That(StaadInput.BuildContact(slot, state).Sections["CASE_DISPLACEMENT_BLOCK"], Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void RejectsMissingAndElasticStopsForDirectDisplacementFormatting()
+        {
+            var open = SlotBaseRestraints.GuidedPin(21, GlobalAxis.Y);
+            var slot = new SlotSupport(open, GlobalAxis.Y, null, new SlotEnd(0.2, 2500));
+
+            Assert.That(Assert.Throws<ArgumentNullException>(() =>
+                StaadInput.FormatSupportDisplacement(null, SlotContactState.Positive)).ParamName, Is.EqualTo("slot"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                StaadInput.FormatSupportDisplacement(slot, SlotContactState.Open)).ParamName, Is.EqualTo("state"));
+            Assert.That(Assert.Throws<ArgumentException>(() =>
+                StaadInput.FormatSupportDisplacement(slot, SlotContactState.Negative)).ParamName, Is.EqualTo("state"));
+            Assert.That(Assert.Throws<ArgumentException>(() =>
+                StaadInput.FormatSupportDisplacement(slot, SlotContactState.Positive)).ParamName, Is.EqualTo("state"));
+
+            var zero = new SlotSupport(open, GlobalAxis.Y, new SlotEnd(0), null);
+            Assert.That(StaadInput.FormatSupportDisplacement(zero, SlotContactState.Negative), Is.EqualTo("21 FY 0"));
+        }
+
         [Test, SetCulture("de-DE")]
         public void FormatsMultilinearSpringPointUsingInvariantDecimals()
         {

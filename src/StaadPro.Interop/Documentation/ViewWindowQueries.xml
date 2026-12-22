@@ -306,5 +306,20 @@ view.SelectEntities(entityType: StaadPro.Interop.Enums.EntityType.Plate, entitie
 view.SelectGroup(groupName: "_FLOOR_PLATES");
       </code></example>
     </member>
+    <member name="SelectInverse">
+      <summary>Inverts the current graphical selection for one analytical entity type.</summary>
+      <param name="entityType">Nodes, beams, plates, solids or surfaces. The adapter translates the public enum to OpenSTAAD's selection code.</param>
+      <remarks>
+        <para>Use this operation to complement the current selection of the specified type. Use <c>SelectEntities</c> for an explicit list of IDs, or <c>SelectGroup</c> for a named group.</para>
+        <para>Calls the captured View binding once on the session's COM apartment. The native command returns void. Query the selection afterward if the result needs verification. A binding error after the call can follow a selection change.</para>
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException"><paramref name="entityType"/> does not identify a supported analytical type.</exception>
+      <exception cref="System.InvalidOperationException">The captured View binding is disposed or replaced.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native request fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks SelectInverse.</exception>
+      <example><code>
+view.SelectInverse(entityType: StaadPro.Interop.Enums.EntityType.Plate);
+      </code></example>
+    </member>
   </members>
 </doc>

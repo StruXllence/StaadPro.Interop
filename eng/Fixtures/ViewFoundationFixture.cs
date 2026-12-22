@@ -192,6 +192,16 @@ namespace PackageVerification
                 RecordIdList("SelectByItemList", count, entityIds, SelectedEntityBatches);
             }
 
+            public readonly List<int> InverseSelectionTypeCodes = new List<int>();
+
+            public void SelectInverse(object typeCode)
+            {
+                if (!(typeCode is int code))
+                    throw new ArgumentException("Inverse selection requires a boxed Int32 type code.", nameof(typeCode));
+                InverseSelectionTypeCodes.Add(code);
+                Record("SelectInverse");
+            }
+
             public object SelectGroup(object groupName)
             {
                 if (!(groupName is string name))

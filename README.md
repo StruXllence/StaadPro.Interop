@@ -67,9 +67,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom, visibility and selection | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261222
+## Latest preview — 1.0.0-preview.20261222.1
 
-`SelectEntities` sends an ordered sequence of analytical entity numbers to the acquired view in one request. `SelectGroup` selects an existing named group and checks the native acknowledgement. [Select entities and groups](docs/View-Entity-Visibility.md#select-entities-and-groups).
+Added `SelectInverse` to invert the current graphical selection for one analytical entity type. Added `StaadInput.FormatSupportDisplacement` for the signed clearance of a rigid sliding stop. [Invert the selection](docs/View-Entity-Visibility.md#invert-the-selection) · [Format rigid-stop displacement](docs/Support-Foundations.md#format-a-rigid-stop-displacement).
 
 ## Detached geometry diagnostics
 

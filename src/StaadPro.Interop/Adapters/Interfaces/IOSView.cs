@@ -592,5 +592,8 @@ namespace StaadPro.Interop.Adapters.Interfaces
 
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SelectGroup']/*" />
         void SelectGroup(string groupName);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SelectInverse']/*" />
+        void SelectInverse(EntityType entityType);
     }
 }

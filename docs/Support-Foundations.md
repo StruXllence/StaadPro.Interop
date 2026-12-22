@@ -480,6 +480,17 @@ System.Console.WriteLine(openCommands.Sections[StaadInput.SupportLines]);
 
 Use `BuildOpen(slot)` for the open state of a configured slot. Use `AssignOpenSlidingSupport(slot)` to create and assign that open state in the active model.
 
+## Format a rigid stop displacement
+
+Call `StaadInput.FormatSupportDisplacement(slot, state)` when a rigid stop already defines the displacement. It uses the support node and sliding axis and takes the sign from the requested contact direction. Use `BuildContact` for the matching enforced restraint or to model an elastic stop with an auxiliary node.
+
+~~~csharp
+var axis = GlobalAxis.X;
+var open = SlotBaseRestraints.GuidedPin(17, axis);
+var slot = new SlotSupport(open, axis, new SlotEnd(0.125), null);
+string entry = StaadInput.FormatSupportDisplacement(slot, SlotContactState.Negative);
+~~~
+
 ## Format a typed fixed-but definition
 
 Use `StaadInput.FormatLinearSupport(nodeId, definition)` to generate a `SUPPORTS` declaration from a `FixedButSupportDefinition`. The method preserves the definition’s release flags and stiffnesses at the requested node. Use `BuildOpen` when the sliding translation still needs to be released.

@@ -72,6 +72,33 @@ namespace StaadPro.Interop.Models.Support
             return FormatDisplacement(node, (int)axis, displacement, nameof(displacement));
         }
 
+        /// <summary>Formats the signed support displacement for a rigid sliding stop.</summary>
+        /// <param name="slot">The sliding support whose node, axis and stop clearance supply the command values.</param>
+        /// <param name="state">The negative or positive engaged contact state. The selected stop must be rigid.</param>
+        /// <returns>An invariant node, direction and displacement entry for a support displacement load item. The clearance keeps its supplied model units.</returns>
+        /// <remarks>Use this overload when a rigid stop already defines the displacement. The three-argument overload accepts a signed displacement directly.
+        /// Use <see cref="BuildContact(SlotSupport, SlotContactState, AxialStopAnchor)"/> to prepare the enforced support declaration and displacement together, or to prepare an elastic stop with an auxiliary node.</remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="slot"/> is null.</exception>
+        /// <exception cref="ArgumentException">The selected stop is absent or elastic.</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="state"/> is open or undefined, or the displacement cannot be formatted within STAAD's command width.</exception>
+        /// <example><code>
+        /// var axis = StaadPro.Interop.Enums.GlobalAxis.X;
+        /// var open = StaadPro.Interop.Models.Support.SlotBaseRestraints.GuidedPin(17, axis);
+        /// var slot = new StaadPro.Interop.Models.Support.SlotSupport(open, axis, new StaadPro.Interop.Models.Support.SlotEnd(0.125), null);
+        /// System.Console.WriteLine(StaadPro.Interop.Models.Support.StaadInput.FormatSupportDisplacement(slot, StaadPro.Interop.Models.Support.SlotContactState.Negative));
+        /// </code></example>
+        public static string FormatSupportDisplacement(SlotSupport slot, SlotContactState state)
+        {
+            if (slot == null)
+                throw new ArgumentNullException(nameof(slot));
+
+            SlotEnd stop = slot.GetContactStop(state);
+            if (stop.Stiffness.HasValue)
+                throw new ArgumentException("The selected stop must be rigid to enforce displacement at the support node.", nameof(state));
+
+            return FormatDisplacement(slot.OpenSupport.Node, (int)slot.Axis, SignedClearance(stop, state), nameof(slot));
+        }
+
         /// <summary>Formats a fixed-but definition as a STAAD SUPPORTS declaration for the supplied node.</summary>
         /// <param name="nodeId">Positive analytical node number for the declaration.</param>
         /// <param name="definition">Six global release flags and spring stiffnesses in FX, FY, FZ, MX, MY and MZ order.</param>
@@ -481,7 +508,7 @@ namespace StaadPro.Interop.Models.Support
             int supportNode = slot.OpenSupport.Node;
             string node = supportNode.ToString(CultureInfo.InvariantCulture);
             int direction = state == SlotContactState.Positive ? 1 : -1;
-            double gap = direction * stop.Clearance;
+            double gap = SignedClearance(stop, state);
             if (!stop.Stiffness.HasValue)
             {
                 bool hasSpring = slot.OpenSupport.Degrees.Any(degree => degree.Kind == SlotDofKind.Spring);
@@ -530,6 +557,9 @@ namespace StaadPro.Interop.Models.Support
                 ["CASE_DISPLACEMENT_BLOCK"] = FormatDisplacement(anchor.Node, axis, gap, nameof(slot))
             }, supportNode, anchor.Node, anchor.Member);
         }
+
+        private static double SignedClearance(SlotEnd stop, SlotContactState state) =>
+            state == SlotContactState.Negative ? -stop.Clearance : stop.Clearance;
 
         private static string FormatDisplacement(int node, int axis, double displacement, string parameterName)
         {

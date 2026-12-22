@@ -53,6 +53,14 @@ wrapper.View.SelectEntities(entityType: StaadPro.Interop.Enums.EntityType.Plate,
 wrapper.View.SelectGroup(groupName: "_FLOOR_PLATES");
 ```
 
+## Invert the selection
+
+Call `SelectInverse(entityType)` to request the complement of the acquired view's current selection for nodes, beams, plates, solids or surfaces. The adapter uses the same native type mapping as `SelectEntities`. The request completes without a native acknowledgement. Query the resulting selection if you need to confirm it.
+
+```csharp
+wrapper.View.SelectInverse(entityType: StaadPro.Interop.Enums.EntityType.Plate);
+```
+
 ## Entity identity and validation
 
 `HidePlate` needs a non-null `Plate` with a positive analytical plate number. Only `Id` is read, once before dispatch. `A`, `B`, `C`, `D`, connectivity and other geometry fields are not required or queried. The managed object is not modified or sent to COM. A later change to the caller's object cannot change the captured ID, but the caller must coordinate concurrent edits while it is being captured.
