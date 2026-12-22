@@ -36,7 +36,7 @@ For a pinned SDK-style project reference, use a [published version](https://www.
   <TargetFramework>net481</TargetFramework>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261222.2" />
+  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261222.3" />
 </ItemGroup>
 ```
 Enable prerelease packages when searching in Visual Studio. The [installation guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md) covers runtime requirements, public and local feeds, and consumer setup.
@@ -68,9 +68,9 @@ internal static class Program
 ```
 Call OpenSTAAD on the application's established STA thread. For a specific model path or a different acquisition mode, see [connection and lifecycle guidance](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md#acquire-a-specific-model).
 
-## Version 1.0.0-preview.20261222.2
+## Version 1.0.0-preview.20261222.3
 
-Added `SelectByMissingAttribute` to select entities with an incomplete section or material assignment. Added `StaadInput.FormatMultilinearSpringPoint` to format the breakpoint of an elastic sliding stop. [Select by missing attribute](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/View-Entity-Visibility.md#select-entities-with-a-missing-attribute) · [Format an elastic stop breakpoint](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#format-a-multilinear-spring-breakpoint).
+Use `SelectMembersParallelTo` to select analytical members parallel to a global axis. Use `SelectEntitiesConnectedToMember` to select connected beams, plates or solids for an analytical member. [View selection examples](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/View-Entity-Visibility.md#select-parallel-members-and-connected-entities).
 
 ## Geometry and connectivity
 

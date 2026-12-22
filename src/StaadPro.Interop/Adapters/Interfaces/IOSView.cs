@@ -598,5 +598,11 @@ namespace StaadPro.Interop.Adapters.Interfaces
 
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SelectByMissingAttribute']/*" />
         void SelectByMissingAttribute(MissingAttribute missingAttribute);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SelectMembersParallelTo']/*" />
+        void SelectMembersParallelTo(GlobalAxis globalAxis);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SelectEntitiesConnectedToMember']/*" />
+        void SelectEntitiesConnectedToMember(EntityType entityType, Beam beam);
     }
 }

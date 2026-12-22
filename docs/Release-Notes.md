@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261222.3 - 22 December 2026
+
+Added `SelectMembersParallelTo` for a global X, Y or Z axis and `SelectEntitiesConnectedToMember` for connected beams, plates or solids. The adapter validates each request and translates the managed inputs to the corresponding OpenSTAAD arguments. [View selection examples](View-Entity-Visibility.md#select-parallel-members-and-connected-entities).
+
 ## 1.0.0-preview.20261222.2 - 22 December 2026
 
 Added `SelectByMissingAttribute` to select entities with an incomplete section or material assignment. Added `StaadInput.FormatMultilinearSpringPoint` to format the breakpoint of an elastic sliding stop. [Select by missing attribute](View-Entity-Visibility.md#select-entities-with-a-missing-attribute) · [Format an elastic stop breakpoint](Support-Foundations.md#format-a-multilinear-spring-breakpoint).

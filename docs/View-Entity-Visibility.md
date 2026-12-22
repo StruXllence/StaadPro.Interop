@@ -69,6 +69,20 @@ Call `SelectByMissingAttribute` to let the acquired View locate entities with a 
 wrapper.View.SelectByMissingAttribute(missingAttribute: StaadPro.Interop.Enums.MissingAttribute.Property);
 ```
 
+## Select parallel members and connected entities
+
+Call `SelectMembersParallelTo(globalAxis)` to request selection of members parallel to global X, Y or Z. The adapter translates the enum value to the axis string required by OpenSTAAD. [Bentley parallel selection guide](https://bentleysystems.service-now.com/community?id=kb_article_view&sysparm_article=KB0115782).
+
+Call `SelectEntitiesConnectedToMember(entityType, beam)` with a beam from the acquired model and a positive `Id`. Use `EntityType.Beam`, `EntityType.Plate` or `EntityType.Solid` for the desired connected entities. The adapter sends the captured member number and the corresponding native code. OpenSTAAD resolves connectivity. Both methods issue one void request on the session's COM apartment. Read the current selection separately when it needs verification. [Bentley OpenSTAAD View reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/view.html).
+
+```csharp
+wrapper.View.SelectMembersParallelTo(globalAxis: StaadPro.Interop.Enums.GlobalAxis.Z);
+
+var referenceBeam = new StaadPro.Interop.Entities.Beam { Id = 17 };
+wrapper.View.SelectEntitiesConnectedToMember(
+    entityType: StaadPro.Interop.Enums.EntityType.Plate, beam: referenceBeam);
+```
+
 ## Entity identity and validation
 
 `HidePlate` needs a non-null `Plate` with a positive analytical plate number. Only `Id` is read, once before dispatch. `A`, `B`, `C`, `D`, connectivity and other geometry fields are not required or queried. The managed object is not modified or sent to COM. A later change to the caller's object cannot change the captured ID, but the caller must coordinate concurrent edits while it is being captured.

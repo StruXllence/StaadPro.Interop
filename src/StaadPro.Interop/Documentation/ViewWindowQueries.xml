@@ -336,5 +336,38 @@ view.SelectInverse(entityType: StaadPro.Interop.Enums.EntityType.Plate);
 view.SelectByMissingAttribute(missingAttribute: StaadPro.Interop.Enums.MissingAttribute.Property);
       </code></example>
     </member>
+    <member name="SelectMembersParallelTo">
+      <summary>Requests selection of analytical members parallel to a global model axis.</summary>
+      <param name="globalAxis">The model's global X, Y or Z axis.</param>
+      <remarks>
+        <para>Translates the supplied axis to the corresponding OpenSTAAD string and sends one request through the captured View binding. OpenSTAAD determines which members meet its parallel-selection criteria.</para>
+        <para>Call on the session's COM apartment. The native function returns void. Read the current selection separately when it needs verification.</para>
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException"><paramref name="globalAxis"/> is undefined.</exception>
+      <exception cref="System.InvalidOperationException">The captured View binding is disposed or replaced.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native request fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks <c>SelectMembersParallelTo</c>.</exception>
+      <example><code>
+view.SelectMembersParallelTo(globalAxis: StaadPro.Interop.Enums.GlobalAxis.Z);
+      </code></example>
+    </member>
+    <member name="SelectEntitiesConnectedToMember">
+      <summary>Requests selection of analytical entities of one type connected to a member in the acquired model.</summary>
+      <param name="entityType">The desired connected entity type. Supported values are Beam, Plate and Solid.</param>
+      <param name="beam">A non-null beam with a positive analytical member number in the acquired model. Only its <see cref="StaadPro.Interop.Entities.Beam.Id"/> is used.</param>
+      <remarks>
+        <para>Reads the member number once and sends one request using the OpenSTAAD connected-selection code for the supplied type. OpenSTAAD resolves the member and its connectivity.</para>
+        <para>Call on the session's COM apartment. The native function returns void. Read the current selection separately when it needs verification.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="beam"/> is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">The entity type is unsupported or the member number is nonpositive.</exception>
+      <exception cref="System.InvalidOperationException">The captured View binding is disposed or replaced.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native request fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks <c>SelectEntitiesConnectedToMember</c>.</exception>
+      <example><code>
+var connectedTo = new StaadPro.Interop.Entities.Beam { Id = 17 };
+view.SelectEntitiesConnectedToMember(entityType: StaadPro.Interop.Enums.EntityType.Plate, beam: connectedTo);
+      </code></example>
+    </member>
   </members>
 </doc>

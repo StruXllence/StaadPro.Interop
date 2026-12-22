@@ -528,6 +528,30 @@
       "inputContract": "Uses integral selection codes 1 through 5 for property, elastic modulus, material density, thermal expansion coefficient and Poisson ratio.",
       "resultContract": "Submits one native void selection request on the captured View binding.",
       "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SelectMembersParallelTo",
+      "returnType": "void",
+      "nativeName": "SelectMembersParallelTo",
+      "parameters": "GlobalAxis globalAxis",
+      "contractsByYear": {
+        "2025": "void OSViewUI::SelectMembersParallelTo(const VARIANT FAR& bstrAxis)"
+      },
+      "inputContract": "Maps the three defined global axes to the strings X, Y and Z.",
+      "resultContract": "Submits one native void selection request on the captured View.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SelectEntitiesConnectedToMember",
+      "returnType": "void",
+      "nativeName": "SelectEntitiesConnectedToMember",
+      "parameters": "EntityType entityType, Beam beam",
+      "contractsByYear": {
+        "2025": "void OSViewUI::SelectEntitiesConnectedToMember(const VARIANT FAR& entityType, const VARIANT FAR& memberNo)"
+      },
+      "inputContract": "Maps Beam, Plate and Solid to connected-selection codes 1, 2 and 3. Supplies the captured positive analytical member number as Int32.",
+      "resultContract": "Submits one native void selection request on the captured View.",
+      "nativeRuntimeQualified": false
     }
   ],
   "nativeRuntimeQualified": false

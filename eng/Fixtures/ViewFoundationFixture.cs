@@ -203,6 +203,26 @@ namespace PackageVerification
             }
 
             public readonly List<int> MissingAttributeCodes = new List<int>();
+            public readonly List<string> ParallelSelectionAxes = new List<string>();
+            public readonly List<int> ConnectedSelectionTypes = new List<int>();
+            public readonly List<int> ConnectedSelectionMembers = new List<int>();
+
+            public void SelectMembersParallelTo(object axis)
+            {
+                if (!(axis is string direction) || (direction != "X" && direction != "Y" && direction != "Z"))
+                    throw new ArgumentException("Parallel selection requires an X, Y or Z axis string.", nameof(axis));
+                ParallelSelectionAxes.Add(direction);
+                Record("SelectMembersParallelTo");
+            }
+
+            public void SelectEntitiesConnectedToMember(object entityType, object memberNo)
+            {
+                if (!(entityType is int code) || code < 1 || code > 3 || !(memberNo is int member) || member <= 0)
+                    throw new ArgumentException("Connected selection requires an integral type code and positive member number.");
+                ConnectedSelectionTypes.Add(code);
+                ConnectedSelectionMembers.Add(member);
+                Record("SelectEntitiesConnectedToMember");
+            }
 
             public void SelectByMissingAttribute(object attributeCode)
             {

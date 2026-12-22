@@ -67,9 +67,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom, visibility and selection | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261222.2
+## Latest preview — 1.0.0-preview.20261222.3
 
-Added `SelectByMissingAttribute` to select entities with an incomplete section or material assignment. Added `StaadInput.FormatMultilinearSpringPoint` to format the breakpoint of an elastic sliding stop. [Select by missing attribute](docs/View-Entity-Visibility.md#select-entities-with-a-missing-attribute) · [Format an elastic stop breakpoint](docs/Support-Foundations.md#format-a-multilinear-spring-breakpoint).
+Use `SelectMembersParallelTo` to select analytical members parallel to a global axis. Use `SelectEntitiesConnectedToMember` to select connected beams, plates or solids for an analytical member. [View selection examples](docs/View-Entity-Visibility.md#select-parallel-members-and-connected-entities).
 
 ## Detached geometry diagnostics
 

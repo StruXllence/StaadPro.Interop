@@ -713,13 +713,13 @@ try {
     $viewGuide += $entityVisibilityGuide
     foreach ($owner in @('Adapters.Interfaces.IOSView', 'Adapters.Models.OSViewAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 45) { throw 'Expected 45 documented View functions.' }
-        foreach ($function in @('ShowFront','ShowBack','ShowLeft','ShowRight','ShowPlan','ShowBottom','ShowIsometric','RotateUp','RotateDown','RotateLeft','RotateRight','SpinLeft','SpinRight','ZoomAll','ZoomExtentsMainView','ShowAllMembers','HideAllMembers','ShowMember','ShowMembers','HideMember','HideMembers','HidePlate','HidePlates','HideSolid','HideSolids','HideSurface','HideSurfaces','HideEntity','SelectEntities','SelectGroup','SelectInverse','SelectByMissingAttribute','CloseActiveWindow','GetWindowCount','GetWindowTitle','SetActiveWindow','SetActiveWindowPositionAndSize','GetApplicationDesktopSize','CreateNewViewForSelections','OpenView','SaveView','RenameActiveView','DetachActiveView','RefreshView')) {
+        if ($entries.Count -ne 47) { throw 'Expected 47 documented View functions.' }
+        foreach ($function in @('ShowFront','ShowBack','ShowLeft','ShowRight','ShowPlan','ShowBottom','ShowIsometric','RotateUp','RotateDown','RotateLeft','RotateRight','SpinLeft','SpinRight','ZoomAll','ZoomExtentsMainView','ShowAllMembers','HideAllMembers','ShowMember','ShowMembers','HideMember','HideMembers','HidePlate','HidePlates','HideSolid','HideSolids','HideSurface','HideSurfaces','HideEntity','SelectEntities','SelectGroup','SelectInverse','SelectByMissingAttribute','SelectMembersParallelTo','SelectEntitiesConnectedToMember','CloseActiveWindow','GetWindowCount','GetWindowTitle','SetActiveWindow','SetActiveWindowPositionAndSize','GetApplicationDesktopSize','CreateNewViewForSelections','OpenView','SaveView','RenameActiveView','DetachActiveView','RefreshView')) {
             if ($viewGuide -notmatch $function) { throw "Missing View guidance for $function." }
         }
         foreach ($entry in $entries) {
             $viewTags = @('summary','remarks','example/code')
-            if ($entry.name -notmatch '\.(?:CreateNewViewForSelections(?:\(|$)|DetachActiveView$|RefreshView$|Hide(?:Plates|Solids|Surfaces|Entity)\(|Select(?:Entities|Group|Inverse|ByMissingAttribute)\()') { $viewTags += 'returns' }
+            if ($entry.name -notmatch '\.(?:CreateNewViewForSelections(?:\(|$)|DetachActiveView$|RefreshView$|Hide(?:Plates|Solids|Surfaces|Entity)\(|Select(?:Entities|Group|Inverse|ByMissingAttribute|MembersParallelTo|EntitiesConnectedToMember)\()') { $viewTags += 'returns' }
             foreach ($tag in $viewTags) {
                 if ([string]::IsNullOrWhiteSpace($entry.SelectSingleNode($tag).InnerText)) { throw "Incomplete View $tag." }
             }
@@ -727,11 +727,12 @@ try {
             $viewSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.ViewFoundationFixture.Root { View = new PackageVerification.ViewFoundationFixture.Native() })) {' + $newLine + $binding + $newLine + $entry.SelectSingleNode('example/code').InnerText + $newLine + '}'
         }
     }
-    if ($viewSnippets.Count -ne 90) { throw 'Expected 90 View XML examples.' }
+    if ($viewSnippets.Count -ne 94) { throw 'Expected 94 View XML examples.' }
     foreach ($signature in @(
         'HidePlate(StaadPro.Interop.Entities.Plate)', 'HidePlates(System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate})', 'HideSolid(System.Int32)', 'HideSolids(System.Collections.Generic.IEnumerable{System.Int32})', 'HideSurface(System.Int32)',
         'HideSurfaces(System.Collections.Generic.IEnumerable{System.Int32})', 'HideEntity(StaadPro.Interop.Common.IEntity)',
         'SelectEntities(StaadPro.Interop.Enums.EntityType,System.Collections.Generic.IEnumerable{StaadPro.Interop.Common.IEntity})', 'SelectGroup(System.String)', 'SelectInverse(StaadPro.Interop.Enums.EntityType)', 'SelectByMissingAttribute(StaadPro.Interop.Enums.MissingAttribute)',
+        'SelectMembersParallelTo(StaadPro.Interop.Enums.GlobalAxis)', 'SelectEntitiesConnectedToMember(StaadPro.Interop.Enums.EntityType,StaadPro.Interop.Entities.Beam)',
         'GetWindowCount', 'GetWindowTitle(System.Int32)', 'SetActiveWindow(System.Int32)',
         'SetActiveWindowPositionAndSize(System.Int32,System.Int32,System.Int32,System.Int32)', 'GetApplicationDesktopSize',
         'CreateNewViewForSelections', 'CreateNewViewForSelections(StaadPro.Interop.Enums.ViewOptions)',
@@ -779,6 +780,13 @@ try {
         if ($signature.StartsWith('SelectByMissingAttribute(') -and $contract.SelectSingleNode('param').name -cne 'missingAttribute') {
             throw 'Incorrect missing attribute selection parameter.'
         }
+        if ($signature.StartsWith('SelectMembersParallelTo(') -and $contract.SelectSingleNode('param').name -cne 'globalAxis') {
+            throw 'Incorrect parallel selection parameter.'
+        }
+        if ($signature.StartsWith('SelectEntitiesConnectedToMember(') -and
+            (@($contract.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'entityType,beam') {
+            throw 'Incorrect connected selection parameters.'
+        }
         if ($signature.StartsWith('SelectInverse(') -and $contract.SelectSingleNode('param').name -cne 'entityType') {
             throw 'Incorrect inverse selection parameter.'
         }
@@ -799,7 +807,7 @@ try {
     $positionCode = [regex]::Match($entityVisibilityGuide, '(?ms)^## Move and resize the active window\r?\n.*?```csharp\s*\r?\n(.*?)```').Groups[1].Value
     if ([string]::IsNullOrWhiteSpace($positionCode)) { throw 'Missing window positioning guide example.' }
     $entityVisibilityCode += [Environment]::NewLine + $windowQueryCode + [Environment]::NewLine + $activationCode + [Environment]::NewLine + $positionCode
-    foreach ($heading in @('Read the application desktop size','Open a view of selected objects','Open a saved view','Save and rename a view','Detach and refresh a view','Hide a sequence of plates','Hide a sequence of solids','Hide surfaces and individual entities','Select entities and groups','Invert the selection','Select entities with a missing attribute')) {
+    foreach ($heading in @('Read the application desktop size','Open a view of selected objects','Open a saved view','Save and rename a view','Detach and refresh a view','Hide a sequence of plates','Hide a sequence of solids','Hide surfaces and individual entities','Select entities and groups','Invert the selection','Select entities with a missing attribute','Select parallel members and connected entities')) {
         $pattern = '(?ms)^## ' + [regex]::Escape($heading) + '\r?\n.*?```csharp\s*\r?\n(.*?)```'
         $snippet = [regex]::Match($entityVisibilityGuide, $pattern).Groups[1].Value
         if ([string]::IsNullOrWhiteSpace($snippet)) { throw "Missing guide example for $heading." }
@@ -1539,6 +1547,12 @@ public static class Program
             selectionView.SelectByMissingAttribute(missingAttribute: MissingAttribute.ThermalExpansionCoefficient);
             Check(viewNative.Calls.Skip(beforeMissingAttribute).SequenceEqual(new[] { "SelectByMissingAttribute" }) &&
                 viewNative.MissingAttributeCodes.Single() == 4, "Installed missing attribute code mapping");
+            int beforeConnectedSelection = viewNative.Calls.Count;
+            wrapper.View.SelectMembersParallelTo(globalAxis: GlobalAxis.Y);
+            selectionView.SelectEntitiesConnectedToMember(entityType: EntityType.Solid, beam: new Beam { Id = 17 });
+            Check(viewNative.Calls.Skip(beforeConnectedSelection).SequenceEqual(new[] { "SelectMembersParallelTo", "SelectEntitiesConnectedToMember" }) &&
+                viewNative.ParallelSelectionAxes.Single() == "Y" && viewNative.ConnectedSelectionTypes.Single() == 3 &&
+                viewNative.ConnectedSelectionMembers.Single() == 17, "Installed parallel axis and member connectivity dispatch");
             int callsBeforeInvalidAngle = viewNative.Calls.Count;
             try { wrapper.View.RotateUp(double.NaN); throw new Exception("Nonfinite angle was accepted."); }
             catch (ArgumentOutOfRangeException error) { Check(error.ParamName == "angleDegrees", "Native angle argument name"); }

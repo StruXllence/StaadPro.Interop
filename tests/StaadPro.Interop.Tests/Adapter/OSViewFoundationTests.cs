@@ -913,6 +913,70 @@ namespace StaadPro.Interop.Tests.Adapter
             Assert.That(native.Calls, Is.EqualTo(new[] { "SelectInverse" }));
         }
 
+        [TestCase(GlobalAxis.X, "X")]
+        [TestCase(GlobalAxis.Y, "Y")]
+        [TestCase(GlobalAxis.Z, "Z")]
+        public void ParallelSelectionSendsTheNativeAxisString(GlobalAxis axis, string label)
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                wrapper.View.SelectMembersParallelTo(globalAxis: axis);
+
+            Assert.That(native.ParallelSelectionAxes, Is.EqualTo(new[] { label }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SelectMembersParallelTo" }));
+            Assert.That(native.Threads, Is.EqualTo(new[] { Thread.CurrentThread.ManagedThreadId }));
+        }
+
+        [TestCase(EntityType.Beam, 1)]
+        [TestCase(EntityType.Plate, 2)]
+        [TestCase(EntityType.Solid, 3)]
+        public void ConnectedSelectionSendsTheNativeTypeAndMemberNumber(EntityType entityType, int code)
+        {
+            var native = new Native();
+            var beam = new Beam { Id = 17 };
+            native.OnCall = () => beam.Id = 29;
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                new OSViewAdapter(wrapper).SelectEntitiesConnectedToMember(entityType: entityType, beam: beam);
+
+            Assert.That(native.ConnectedSelectionTypes, Is.EqualTo(new[] { code }));
+            Assert.That(native.ConnectedSelectionMembers, Is.EqualTo(new[] { 17 }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SelectEntitiesConnectedToMember" }));
+            Assert.That(native.Threads, Is.EqualTo(new[] { Thread.CurrentThread.ManagedThreadId }));
+        }
+
+        [Test]
+        public void ParallelAndConnectedSelectionRejectInvalidArgumentsBeforeDispatch()
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                IOSView view = wrapper.View;
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    view.SelectMembersParallelTo((GlobalAxis)3)).ParamName, Is.EqualTo("globalAxis"));
+                foreach (EntityType invalid in new[] { EntityType.Node, EntityType.Surface, EntityType.PhysicalMember, (EntityType)99 })
+                    Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                        view.SelectEntitiesConnectedToMember(invalid, new Beam { Id = 17 })).ParamName, Is.EqualTo("entityType"));
+                Assert.That(Assert.Throws<ArgumentNullException>(() =>
+                    view.SelectEntitiesConnectedToMember(EntityType.Beam, null)).ParamName, Is.EqualTo("beam"));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    view.SelectEntitiesConnectedToMember(EntityType.Beam, new Beam())).ParamName, Is.EqualTo("beam"));
+            }
+
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void ConnectedSelectionPropagatesNativeFailuresWithoutRetry()
+        {
+            var failure = new COMException("Selection failed.", unchecked((int)0x80004005));
+            var native = new Native { OnCall = () => throw failure };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.That(Assert.Throws<COMException>(() =>
+                    wrapper.View.SelectEntitiesConnectedToMember(EntityType.Solid, new Beam { Id = 17 })), Is.SameAs(failure));
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SelectEntitiesConnectedToMember" }));
+        }
+
         [TestCase(MissingAttribute.Property, 1)]
         [TestCase(MissingAttribute.ElasticModulus, 2)]
         [TestCase(MissingAttribute.MaterialDensity, 3)]

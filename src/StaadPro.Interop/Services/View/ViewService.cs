@@ -342,6 +342,47 @@ namespace StaadPro.Interop.Services.View
             });
         }
 
+        internal void SelectMembersParallelTo(GlobalAxis globalAxis)
+        {
+            string axis = globalAxis switch
+            {
+                GlobalAxis.X => "X",
+                GlobalAxis.Y => "Y",
+                GlobalAxis.Z => "Z",
+                _ => throw new ArgumentOutOfRangeException(nameof(globalAxis))
+            };
+
+            WithBinding(view =>
+            {
+                view.SelectMembersParallelTo(axis);
+                return true;
+            });
+        }
+
+        internal void SelectEntitiesConnectedToMember(EntityType entityType, Beam beam)
+        {
+            // Connected selection uses its own type codes. Code zero denotes general geometry.
+            int typeCode = entityType switch
+            {
+                EntityType.Beam => 1,
+                EntityType.Plate => 2,
+                EntityType.Solid => 3,
+                _ => throw new ArgumentOutOfRangeException(nameof(entityType), "Supply an analytical beam, plate or solid type.")
+            };
+
+            if (beam == null)
+                throw new ArgumentNullException(nameof(beam));
+            int memberId = beam.Id;
+            if (memberId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(beam), "The beam must identify a positive analytical member number.");
+
+            WithBinding(view =>
+            {
+                view.SelectEntitiesConnectedToMember(typeCode, memberId);
+                return true;
+            });
+        }
+
         // OpenSTAAD uses one-based type codes independently of the public enum ordinals.
         private static int GetSelectionTypeCode(EntityType entityType) => entityType switch
         {
