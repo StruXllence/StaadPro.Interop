@@ -480,6 +480,17 @@ System.Console.WriteLine(openCommands.Sections[StaadInput.SupportLines]);
 
 Use `BuildOpen(slot)` for the open state of a configured slot. Use `AssignOpenSlidingSupport(slot)` to create and assign that open state in the active model.
 
+## Format a multilinear spring breakpoint
+
+Call `StaadInput.FormatMultilinearSpringPoint(slot, state)` for the displacement and stiffness at an elastic sliding stop. It writes zero stiffness at the negative clearance to start the open travel interval, and the positive stop stiffness at the positive clearance. Two zero-clearance stops share one breakpoint with the positive stop stiffness. Use the scalar overload for arbitrary pairs and `BuildMultilinear(slot, initialStiffness)` for the complete curve and initial support.
+
+~~~csharp
+var springAxis = GlobalAxis.X;
+var springOpen = SlotBaseRestraints.GuidedPin(17, springAxis);
+var springSlot = new SlotSupport(springOpen, springAxis, null, new SlotEnd(0.125, 2500));
+string springPoint = StaadInput.FormatMultilinearSpringPoint(springSlot, SlotContactState.Positive);
+~~~
+
 ## Format a rigid stop displacement
 
 Call `StaadInput.FormatSupportDisplacement(slot, state)` when a rigid stop already defines the displacement. It uses the support node and sliding axis and takes the sign from the requested contact direction. Use `BuildContact` for the matching enforced restraint or to model an elastic stop with an auxiliary node.

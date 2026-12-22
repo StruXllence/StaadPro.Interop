@@ -514,6 +514,20 @@
       "inputContract": "Maps Node, Beam, Plate, Solid and Surface to integral native codes 1 through 5.",
       "resultContract": "Submits one native void selection request on the captured View binding.",
       "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SelectByMissingAttribute",
+      "returnType": "void",
+      "nativeName": "SelectByMissingAttribute",
+      "parameters": "MissingAttribute missingAttribute",
+      "contractsByYear": {
+        "2024": "void OSViewUI::SelectByMissingAttribute(const VARIANT FAR& propCode)",
+        "2025": "void OSViewUI::SelectByMissingAttribute(const VARIANT FAR& propCode)",
+        "2026": "void OSViewUI::SelectByMissingAttribute(const VARIANT FAR& propCode)"
+      },
+      "inputContract": "Uses integral selection codes 1 through 5 for property, elastic modulus, material density, thermal expansion coefficient and Poisson ratio.",
+      "resultContract": "Submits one native void selection request on the captured View binding.",
+      "nativeRuntimeQualified": false
     }
   ],
   "nativeRuntimeQualified": false

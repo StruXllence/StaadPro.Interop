@@ -37,11 +37,37 @@ namespace StaadPro.Interop.Models.Support
             if (stiffness < 0 || double.IsNaN(stiffness) || double.IsInfinity(stiffness))
                 throw new ArgumentOutOfRangeException(nameof(stiffness));
 
-            string pair = FormatPair(displacement, stiffness == 0 ? 0 : stiffness);
-            if (pair.Length > CommandWidth - 2)
-                throw new ArgumentException("The pair exceeds the available STAAD command width.");
+            return RequireSpringPointWidth(FormatPair(displacement, stiffness == 0 ? 0 : stiffness));
+        }
 
-            return pair;
+        /// <summary>Formats the multilinear spring breakpoint at a configured elastic sliding stop.</summary>
+        /// <param name="slot">The sliding support with elastic stops and no open-state springs.</param>
+        /// <param name="state">The negative or positive contact direction whose stop supplies the breakpoint.</param>
+        /// <returns>Invariant displacement and stiffness fields in the supplied model units.</returns>
+        /// <remarks>
+        /// Use this overload to obtain an individual breakpoint from a slot. At the negative clearance, stiffness becomes zero for the open travel interval.
+        /// At the positive clearance, stiffness becomes the positive stop's stiffness. Two zero-clearance stops share one breakpoint with the positive stop's stiffness.
+        /// The scalar overload formats any supplied pair. <see cref="BuildMultilinear"/> adds the leading point, builds the ordered curve and prepares the initial support.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="slot"/> is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="state"/> is Open or undefined.</exception>
+        /// <exception cref="ArgumentException">The requested stop is absent, the slot is ineligible for a multilinear spring, or the pair exceeds the command width.</exception>
+        /// <example><code>
+        /// var axis = StaadPro.Interop.Enums.GlobalAxis.X;
+        /// var open = StaadPro.Interop.Models.Support.SlotBaseRestraints.GuidedPin(17, axis);
+        /// var slot = new StaadPro.Interop.Models.Support.SlotSupport(open, axis, null, new StaadPro.Interop.Models.Support.SlotEnd(0.125, 2500));
+        /// System.Console.WriteLine(StaadPro.Interop.Models.Support.StaadInput.FormatMultilinearSpringPoint(slot, StaadPro.Interop.Models.Support.SlotContactState.Positive));
+        /// </code></example>
+        public static string FormatMultilinearSpringPoint(SlotSupport slot, SlotContactState state)
+        {
+            if (!SlotAnalysis.CanUseMultilinear(slot))
+                throw new ArgumentException("Use elastic stops and an open support without springs.", nameof(slot));
+
+            SlotEnd stop = slot.GetContactStop(state);
+            if (state == SlotContactState.Negative && stop.Clearance == 0 && slot.Positive?.Clearance == 0)
+                return RequireSpringPointWidth(FormatStopPoint(slot.Positive, SlotContactState.Positive));
+
+            return RequireSpringPointWidth(FormatStopPoint(stop, state));
         }
 
         /// <summary>Formats one signed global translation for a STAAD SUPPORT DISPL block.</summary>
@@ -458,9 +484,9 @@ namespace StaadPro.Interop.Models.Support
 
             var pairs = new List<string> { FormatPair(leadingPoint, slot.Negative?.Stiffness ?? 0) };
             if (slot.Negative != null && (slot.Positive == null || firstBreak < slot.Positive.Clearance))
-                pairs.Add(FormatPair(firstBreak, 0));
+                pairs.Add(FormatStopPoint(slot.Negative, SlotContactState.Negative));
             if (slot.Positive != null)
-                pairs.Add(FormatPair(slot.Positive.Clearance, slot.Positive.Stiffness.Value));
+                pairs.Add(FormatStopPoint(slot.Positive, SlotContactState.Positive));
 
             var degrees = slot.OpenSupport.Degrees.ToArray();
             degrees[(int)slot.Axis] = SlotDofRestraint.Spring(initialStiffness);
@@ -556,6 +582,17 @@ namespace StaadPro.Interop.Models.Support
                 ["TRUSS_BLOCK"] = member,
                 ["CASE_DISPLACEMENT_BLOCK"] = FormatDisplacement(anchor.Node, axis, gap, nameof(slot))
             }, supportNode, anchor.Node, anchor.Member);
+        }
+
+        private static string FormatStopPoint(SlotEnd stop, SlotContactState state) =>
+            FormatPair(SignedClearance(stop, state), state == SlotContactState.Negative ? 0 : stop.Stiffness.Value);
+
+        private static string RequireSpringPointWidth(string pair)
+        {
+            if (pair.Length > CommandWidth - 2)
+                throw new ArgumentException("The pair exceeds the available STAAD command width.");
+
+            return pair;
         }
 
         private static double SignedClearance(SlotEnd stop, SlotContactState state) =>

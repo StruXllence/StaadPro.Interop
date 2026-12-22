@@ -61,6 +61,14 @@ Call `SelectInverse(entityType)` to request the complement of the acquired view'
 wrapper.View.SelectInverse(entityType: StaadPro.Interop.Enums.EntityType.Plate);
 ```
 
+## Select entities with a missing attribute
+
+Call `SelectByMissingAttribute` to let the acquired View locate entities with a missing property, elastic modulus, material density, thermal expansion coefficient or Poisson ratio. Use `SelectEntities` when you already have entity IDs or `SelectInverse` when you need the complement of the current selection. To confirm what matched, read the selection after the request.
+
+```csharp
+wrapper.View.SelectByMissingAttribute(missingAttribute: StaadPro.Interop.Enums.MissingAttribute.Property);
+```
+
 ## Entity identity and validation
 
 `HidePlate` needs a non-null `Plate` with a positive analytical plate number. Only `Id` is read, once before dispatch. `A`, `B`, `C`, `D`, connectivity and other geometry fields are not required or queried. The managed object is not modified or sent to COM. A later change to the caller's object cannot change the captured ID, but the caller must coordinate concurrent edits while it is being captured.

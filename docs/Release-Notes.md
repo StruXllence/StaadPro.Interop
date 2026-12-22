@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261222.2 - 22 December 2026
+
+Added `SelectByMissingAttribute` to select entities with an incomplete section or material assignment. Added `StaadInput.FormatMultilinearSpringPoint` to format the breakpoint of an elastic sliding stop. [Select by missing attribute](View-Entity-Visibility.md#select-entities-with-a-missing-attribute) · [Format an elastic stop breakpoint](Support-Foundations.md#format-a-multilinear-spring-breakpoint).
+
 ## 1.0.0-preview.20261222.1 - 22 December 2026
 
 Added `SelectInverse` to invert the current graphical selection for one analytical entity type. Added `StaadInput.FormatSupportDisplacement` for the signed clearance of a rigid sliding stop. [Invert the selection](View-Entity-Visibility.md#invert-the-selection) · [Format rigid-stop displacement](Support-Foundations.md#format-a-rigid-stop-displacement).

@@ -202,6 +202,16 @@ namespace PackageVerification
                 Record("SelectInverse");
             }
 
+            public readonly List<int> MissingAttributeCodes = new List<int>();
+
+            public void SelectByMissingAttribute(object attributeCode)
+            {
+                if (!(attributeCode is int code))
+                    throw new ArgumentException("Missing attribute selection requires a boxed Int32 code.", nameof(attributeCode));
+                MissingAttributeCodes.Add(code);
+                Record("SelectByMissingAttribute");
+            }
+
             public object SelectGroup(object groupName)
             {
                 if (!(groupName is string name))

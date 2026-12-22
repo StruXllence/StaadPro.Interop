@@ -321,5 +321,20 @@ view.SelectGroup(groupName: "_FLOOR_PLATES");
 view.SelectInverse(entityType: StaadPro.Interop.Enums.EntityType.Plate);
       </code></example>
     </member>
+    <member name="SelectByMissingAttribute">
+      <summary>Selects analytical entities that lack the specified section or material attribute in the active graphical view.</summary>
+      <param name="missingAttribute">The missing property, elastic modulus, density, thermal expansion coefficient or Poisson ratio that native selection should match.</param>
+      <remarks>
+        <para>Use this method when OpenSTAAD should find entities with incomplete assignments. Use <c>SelectEntities</c> when you already know the entity IDs, <c>SelectGroup</c> for a named group or <c>SelectInverse</c> to complement an existing selection.</para>
+        <para>OpenSTAAD decides which entities match in the acquired model. The native call returns void. Read the resulting selection separately when you need to confirm which items were selected.</para>
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException"><paramref name="missingAttribute"/> is undefined.</exception>
+      <exception cref="System.InvalidOperationException">The captured View binding is disposed or replaced.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native selection request fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks SelectByMissingAttribute.</exception>
+      <example><code>
+view.SelectByMissingAttribute(missingAttribute: StaadPro.Interop.Enums.MissingAttribute.Property);
+      </code></example>
+    </member>
   </members>
 </doc>

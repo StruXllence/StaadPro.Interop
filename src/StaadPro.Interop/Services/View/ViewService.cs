@@ -329,6 +329,19 @@ namespace StaadPro.Interop.Services.View
             });
         }
 
+        internal void SelectByMissingAttribute(MissingAttribute missingAttribute)
+        {
+            int attributeCode = (int)missingAttribute;
+            if (attributeCode < (int)MissingAttribute.Property || attributeCode > (int)MissingAttribute.PoissonRatio)
+                throw new ArgumentOutOfRangeException(nameof(missingAttribute));
+
+            WithBinding(view =>
+            {
+                view.SelectByMissingAttribute(attributeCode);
+                return true;
+            });
+        }
+
         // OpenSTAAD uses one-based type codes independently of the public enum ordinals.
         private static int GetSelectionTypeCode(EntityType entityType) => entityType switch
         {

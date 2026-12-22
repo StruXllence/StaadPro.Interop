@@ -67,9 +67,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom, visibility and selection | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261222.1
+## Latest preview — 1.0.0-preview.20261222.2
 
-Added `SelectInverse` to invert the current graphical selection for one analytical entity type. Added `StaadInput.FormatSupportDisplacement` for the signed clearance of a rigid sliding stop. [Invert the selection](docs/View-Entity-Visibility.md#invert-the-selection) · [Format rigid-stop displacement](docs/Support-Foundations.md#format-a-rigid-stop-displacement).
+Added `SelectByMissingAttribute` to select entities with an incomplete section or material assignment. Added `StaadInput.FormatMultilinearSpringPoint` to format the breakpoint of an elastic sliding stop. [Select by missing attribute](docs/View-Entity-Visibility.md#select-entities-with-a-missing-attribute) · [Format an elastic stop breakpoint](docs/Support-Foundations.md#format-a-multilinear-spring-breakpoint).
 
 ## Detached geometry diagnostics
 

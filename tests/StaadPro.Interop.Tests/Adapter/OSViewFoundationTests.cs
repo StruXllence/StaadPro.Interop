@@ -913,6 +913,49 @@ namespace StaadPro.Interop.Tests.Adapter
             Assert.That(native.Calls, Is.EqualTo(new[] { "SelectInverse" }));
         }
 
+        [TestCase(MissingAttribute.Property, 1)]
+        [TestCase(MissingAttribute.ElasticModulus, 2)]
+        [TestCase(MissingAttribute.MaterialDensity, 3)]
+        [TestCase(MissingAttribute.ThermalExpansionCoefficient, 4)]
+        [TestCase(MissingAttribute.PoissonRatio, 5)]
+        public void SelectsByTheDocumentedMissingAttributeCode(MissingAttribute attribute, int nativeCode)
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                wrapper.View.SelectByMissingAttribute(missingAttribute: attribute);
+
+            Assert.That(native.MissingAttributeCodes, Is.EqualTo(new[] { nativeCode }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SelectByMissingAttribute" }));
+            Assert.That(native.Threads, Is.EqualTo(new[] { Thread.CurrentThread.ManagedThreadId }));
+        }
+
+        [Test]
+        public void RejectsUnknownMissingAttributesBeforeDispatch()
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.View.SelectByMissingAttribute((MissingAttribute)0)).ParamName,
+                    Is.EqualTo("missingAttribute"));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.View.SelectByMissingAttribute((MissingAttribute)6)).ParamName,
+                    Is.EqualTo("missingAttribute"));
+            }
+
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void PropagatesMissingAttributeSelectionFailureWithoutRetry()
+        {
+            var native = new Native();
+            var failure = new COMException("Native attribute selection failed.");
+            native.OnCall = () => throw failure;
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.That(Assert.Throws<COMException>(() => wrapper.View.SelectByMissingAttribute(MissingAttribute.Property)), Is.SameAs(failure));
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SelectByMissingAttribute" }));
+        }
+
         [TestCaseSource(nameof(Names))]
         public void OrientationHasMatchingCompleteComparativeXmlAndNamedReturnType(string name)
         {

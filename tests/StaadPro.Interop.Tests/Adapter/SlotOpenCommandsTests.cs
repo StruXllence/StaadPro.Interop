@@ -8,6 +8,47 @@ namespace StaadPro.Interop.Tests.Adapter
     [TestFixture]
     public sealed class SlotOpenCommandsTests
     {
+        [Test, SetCulture("de-DE")]
+        public void FormatsElasticStopBreakpointsInTheSameUnitsAsTheBuiltCurve()
+        {
+            var axis = GlobalAxis.Y;
+            var open = SlotBaseRestraints.GuidedPin(21, axis);
+            var slot = new SlotSupport(open, axis, new SlotEnd(0.125, 2500), new SlotEnd(0.2, 1875.5));
+
+            Assert.That(StaadInput.FormatMultilinearSpringPoint(slot, SlotContactState.Negative), Is.EqualTo("-0.125 0"));
+            Assert.That(StaadInput.FormatMultilinearSpringPoint(slot, SlotContactState.Positive), Is.EqualTo("0.2 1875.5"));
+            Assert.That(StaadInput.BuildMultilinear(slot, 100).Sections[StaadInput.MultilinearBlock],
+                Is.EqualTo("21 SPRINGS -0.1875 2500 -0.125 0 0.2 1875.5"));
+        }
+
+        [Test]
+        public void ReusesTheSharedBreakpointWhenBothStopClearancesAreZero()
+        {
+            var axis = GlobalAxis.X;
+            var open = SlotBaseRestraints.GuidedPin(17, axis);
+            var slot = new SlotSupport(open, axis, new SlotEnd(0, 800), new SlotEnd(0, 1200));
+
+            Assert.That(StaadInput.FormatMultilinearSpringPoint(slot, SlotContactState.Negative), Is.EqualTo("0 1200"));
+            Assert.That(StaadInput.FormatMultilinearSpringPoint(slot, SlotContactState.Positive), Is.EqualTo("0 1200"));
+            Assert.That(StaadInput.BuildMultilinear(slot, 100).Sections[StaadInput.MultilinearBlock],
+                Is.EqualTo("17 SPRINGS -0.001 800 0 1200"));
+        }
+
+        [Test]
+        public void RejectsUnavailableOrIneligibleMultilinearStopBreakpoints()
+        {
+            var axis = GlobalAxis.Z;
+            var open = SlotBaseRestraints.GuidedPin(21, axis);
+            var slot = new SlotSupport(open, axis, new SlotEnd(0.125, 2500), null);
+            var rigidSlot = new SlotSupport(open, axis, new SlotEnd(0.125), null);
+
+            Assert.Throws<ArgumentNullException>(() => StaadInput.FormatMultilinearSpringPoint(null, SlotContactState.Negative));
+            Assert.Throws<ArgumentOutOfRangeException>(() => StaadInput.FormatMultilinearSpringPoint(slot, SlotContactState.Open));
+            Assert.Throws<ArgumentException>(() => StaadInput.FormatMultilinearSpringPoint(slot, SlotContactState.Positive));
+            Assert.Throws<ArgumentException>(() => StaadInput.FormatMultilinearSpringPoint(rigidSlot, SlotContactState.Negative));
+        }
+
+
         [TestCase(SlotContactState.Negative, "21 FY -0.125")]
         [TestCase(SlotContactState.Positive, "21 FY 0.2")]
         [SetCulture("de-DE")]
