@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261222 - 22 December 2026
+
+Added `SelectEntities` for the ordered IDs of one analytical entity type and `SelectGroup` for a named group. Both use the captured View binding. Entity selection uses one request for a nonempty sequence, and group selection checks the native acknowledgement. [Select entities and groups](View-Entity-Visibility.md#select-entities-and-groups).
+
 ## 1.0.0-preview.20261221.2 - 21 December 2026
 
 Added `HideSurfaces` for an ordered sequence of analytical surface numbers and `HideEntity` for the numeric ID of an `IEntity`. Both use the captured View binding and preserve the native void contract. [Hide surfaces and individual entities](View-Entity-Visibility.md#hide-surfaces-and-individual-entities).

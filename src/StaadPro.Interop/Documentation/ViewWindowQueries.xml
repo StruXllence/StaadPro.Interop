@@ -271,5 +271,40 @@ StaadPro.Interop.Common.IEntity entityToHide = new StaadPro.Interop.Entities.Pla
 view.HideEntity(entity: entityToHide);
       </code></example>
     </member>
+    <member name="SelectEntities">
+      <summary>Requests selection of analytical entities of one type by their numbers in the acquired view.</summary>
+      <param name="entityType">The analytical node, beam, plate, solid or surface type shared by every supplied entity number.</param>
+      <param name="entities">Non-null sequence of entities from the acquired model. Each entity must have a positive <see cref="StaadPro.Interop.Common.IEntity.Id"/>.</param>
+      <remarks>
+        <para>Reads each ID once, validates every item and preserves order and repetitions. Use IDs from the supplied entity type. A nonempty selection issues one <c>SelectByItemList</c> call with the mapped OpenSTAAD type code, count and Int32 array. An empty sequence makes no native calls.</para>
+        <para>Call on the session's COM apartment. The native call returns void. Read the current selection separately when it needs verification.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="entities"/> is null.</exception>
+      <exception cref="System.ArgumentException">The sequence contains a null entity.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">The entity type is unsupported or an ID is nonpositive.</exception>
+      <exception cref="System.InvalidOperationException">The captured View binding is disposed or replaced.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native selection request fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native View lacks <c>SelectByItemList</c>.</exception>
+      <example><code>
+var plateSelection = new[] { new StaadPro.Interop.Entities.Plate { Id = 17 }, new StaadPro.Interop.Entities.Plate { Id = 29 } };
+view.SelectEntities(entityType: StaadPro.Interop.Enums.EntityType.Plate, entities: plateSelection);
+      </code></example>
+    </member>
+    <member name="SelectGroup">
+      <summary>Requests selection of the entities in a named group in the acquired view.</summary>
+      <param name="groupName">Existing group name in the acquired model, including its leading underscore when present. The name is passed as supplied.</param>
+      <remarks>
+        <para>Calls <c>SelectGroup</c> once and requires a successful native acknowledgement. OpenSTAAD resolves the group and determines the graphical selection.</para>
+        <para>Call on the session's COM apartment. Inspect the current selection before retrying a failure after dispatch.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="groupName"/> is null.</exception>
+      <exception cref="System.ArgumentException">The name is blank or contains an embedded null character.</exception>
+      <exception cref="System.InvalidOperationException">The captured View binding is disposed or replaced, the native status is invalid, or OpenSTAAD rejected the request.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native group selection request fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native View lacks <c>SelectGroup</c>.</exception>
+      <example><code>
+view.SelectGroup(groupName: "_FLOOR_PLATES");
+      </code></example>
+    </member>
   </members>
 </doc>

@@ -10,7 +10,7 @@ using StaadPro.Interop.Models;
 
 namespace StaadPro.Interop.Adapters.Models
 {
-    /// <summary>Implements window queries, orientations, rotations, zoom and analytical-entity visibility on the captured native View object.</summary>
+    /// <summary>Implements window queries, orientations, rotations, zoom, visibility and selection on the captured native View object.</summary>
     /// <remarks>Orientation requests record unacknowledged native void completion. Remaining View functions are separate ports.</remarks>
     public sealed class OSViewAdapter : OSBaseAdapter, IOSView
     {
@@ -602,5 +602,12 @@ namespace StaadPro.Interop.Adapters.Models
 
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='HideEntity']/*" />
         public void HideEntity(IEntity entity) => service.HideEntity(entity);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SelectEntities']/*" />
+        public void SelectEntities(EntityType entityType, IEnumerable<IEntity> entities) =>
+            service.SelectEntities(entityType, entities);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SelectGroup']/*" />
+        public void SelectGroup(string groupName) => service.SelectGroup(groupName);
     }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-18",
+  "date": "2026-12-22",
   "functions": [
     {
       "managedName": "ShowFront",
@@ -475,6 +475,30 @@
       },
       "inputContract": "Captures the positive numeric ID from the entity record. OpenSTAAD resolves the entity kind.",
       "resultContract": "Dispatches one native void visibility request on the captured View.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SelectEntities",
+      "returnType": "void",
+      "nativeName": "SelectByItemList",
+      "parameters": "EntityType entityType, IEnumerable<IEntity> entities",
+      "contractsByYear": {
+        "2025": "void OSViewUI::SelectByItemList(const VARIANT FAR& entityType, const VARIANT FAR& nItems, const VARIANT FAR& itemList)"
+      },
+      "inputContract": "Maps Node, Beam, Plate, Solid and Surface to codes 1 through 5. Captures positive analytical IDs once in input order, preserving repetitions. Supplies the exact Int32 count and one-dimensional Int32 array.",
+      "resultContract": "Dispatches one native void request on the captured View for a nonempty selection.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SelectGroup",
+      "returnType": "void",
+      "nativeName": "SelectGroup",
+      "parameters": "string groupName",
+      "contractsByYear": {
+        "2025": "VARIANT OSViewUI::SelectGroup(const VARIANT FAR& bstrGroup)"
+      },
+      "inputContract": "Supplies the nonblank group name verbatim after checking for embedded null characters.",
+      "resultContract": "Requires a Boolean true or integral one acknowledgement. A failure or malformed acknowledgement raises InvalidOperationException.",
       "nativeRuntimeQualified": false
     }
   ],

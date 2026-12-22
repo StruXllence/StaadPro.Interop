@@ -605,6 +605,94 @@ namespace StaadPro.Interop.Tests.Adapter
             Assert.That(native.Calls, Is.Empty);
         }
 
+        [TestCase(EntityType.Node, 1)]
+        [TestCase(EntityType.Beam, 2)]
+        [TestCase(EntityType.Plate, 3)]
+        [TestCase(EntityType.Solid, 4)]
+        [TestCase(EntityType.Surface, 5)]
+        public void EntitySelectionMapsThePublicTypeAndSnapshotsIdsOnce(EntityType entityType, int typeCode)
+        {
+            var native = new Native();
+            int enumerations = 0;
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                wrapper.View.SelectEntities(entityType: entityType, entities: Selection());
+
+            Assert.That(enumerations, Is.EqualTo(1));
+            Assert.That(native.SelectedEntityTypeCodes, Is.EqualTo(new[] { typeCode }));
+            Assert.That(native.SelectedEntityBatches.Single(), Is.EqualTo(new[] { 29, 17, 29 }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SelectByItemList" }));
+            Assert.That(native.Threads, Is.EqualTo(new[] { Thread.CurrentThread.ManagedThreadId }));
+
+            IEnumerable<IEntity> Selection()
+            {
+                enumerations++;
+                var entity = new Plate();
+                foreach (int id in new[] { 29, 17, 29 })
+                {
+                    entity.Id = id;
+                    yield return entity;
+                }
+            }
+        }
+
+        [Test]
+        public void EntitySelectionValidatesAllInputsBeforeDispatch()
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                IOSView view = wrapper.View;
+                var valid = new Plate { Id = 17 };
+                foreach (EntityType unsupported in new[] { EntityType.PhysicalMember, (EntityType)99 })
+                    Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                        view.SelectEntities(unsupported, new[] { valid })).ParamName, Is.EqualTo("entityType"));
+                Assert.That(Assert.Throws<ArgumentNullException>(() =>
+                    view.SelectEntities(EntityType.Plate, null)).ParamName, Is.EqualTo("entities"));
+                Assert.That(Assert.Throws<ArgumentException>(() =>
+                    view.SelectEntities(EntityType.Plate, new[] { valid, null })).ParamName, Is.EqualTo("entities"));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    view.SelectEntities(EntityType.Plate, new[] { valid, new Plate() })).ParamName, Is.EqualTo("entities"));
+                view.SelectEntities(EntityType.Plate, Array.Empty<IEntity>());
+            }
+
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void GroupSelectionPassesTheLiteralNameAndRequiresAcknowledgement()
+        {
+            var native = new Native { SelectGroupReply = (short)1 };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                var view = new OSViewAdapter(wrapper);
+                view.SelectGroup(groupName: "  _Floor Plates  ");
+                native.SelectGroupReply = false;
+                Assert.Throws<InvalidOperationException>(() => view.SelectGroup("_Missing"));
+                native.SelectGroupReply = "true";
+                Assert.Throws<InvalidOperationException>(() => view.SelectGroup("_Malformed"));
+            }
+
+            Assert.That(native.SelectedGroups, Is.EqualTo(new[] { "  _Floor Plates  ", "_Missing", "_Malformed" }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SelectGroup", "SelectGroup", "SelectGroup" }));
+            Assert.That(native.Threads, Is.All.EqualTo(Thread.CurrentThread.ManagedThreadId));
+        }
+
+        [Test]
+        public void GroupSelectionRejectsInvalidNamesBeforeDispatch()
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                Assert.That(Assert.Throws<ArgumentNullException>(() => wrapper.View.SelectGroup(null)).ParamName,
+                    Is.EqualTo("groupName"));
+                foreach (string invalid in new[] { "", " \t", "_Floor\0Plates" })
+                    Assert.That(Assert.Throws<ArgumentException>(() => wrapper.View.SelectGroup(invalid)).ParamName,
+                        Is.EqualTo("groupName"));
+            }
+
+            Assert.That(native.Calls, Is.Empty);
+        }
+
         [Test]
         public void SurfaceBatchStopsAtTheFirstNativeFailure()
         {

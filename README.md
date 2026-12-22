@@ -65,11 +65,11 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Supports and analysis commands | [Support and Commands](docs/Commands-and-Support.md) |
 | Design briefs and assignments | [Design](docs/Design.md) |
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
-| Graphical orientation, zoom and entity visibility | [View](docs/View-Entity-Visibility.md) |
+| Graphical orientation, zoom, visibility and selection | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261221.2
+## Latest preview — 1.0.0-preview.20261222
 
-`HideSurfaces` validates a sequence of analytical surface numbers before issuing the hide requests in order. `HideEntity` sends the captured ID of one entity to OpenSTAAD. [Hide surfaces and individual entities](docs/View-Entity-Visibility.md#hide-surfaces-and-individual-entities).
+`SelectEntities` sends an ordered sequence of analytical entity numbers to the acquired view in one request. `SelectGroup` selects an existing named group and checks the native acknowledgement. [Select entities and groups](docs/View-Entity-Visibility.md#select-entities-and-groups).
 
 ## Detached geometry diagnostics
 

@@ -6,7 +6,7 @@ using StaadPro.Interop.Models.View;
 using System;
 namespace StaadPro.Interop.Adapters.Interfaces
 {
-    /// <summary>Provides window queries, orientations, rotations, zoom and analytical-entity visibility for the captured View.</summary>
+    /// <summary>Provides window queries, orientations, rotations, zoom, visibility and selection for the captured View.</summary>
     /// <remarks>Use the View adapter acquired for the current wrapper session.</remarks>
     public interface IOSView : IOSBase
     {
@@ -586,5 +586,11 @@ namespace StaadPro.Interop.Adapters.Interfaces
 
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='HideEntity']/*" />
         void HideEntity(IEntity entity);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SelectEntities']/*" />
+        void SelectEntities(EntityType entityType, IEnumerable<IEntity> entities);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SelectGroup']/*" />
+        void SelectGroup(string groupName);
     }
 }

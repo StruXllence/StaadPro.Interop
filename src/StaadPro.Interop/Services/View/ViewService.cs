@@ -275,6 +275,59 @@ namespace StaadPro.Interop.Services.View
             });
         }
 
+        internal void SelectEntities(EntityType entityType, IEnumerable<IEntity> entities)
+        {
+            // OpenSTAAD uses one-based type codes independently of the public enum ordinals.
+            int typeCode = entityType switch
+            {
+                EntityType.Node => 1,
+                EntityType.Beam => 2,
+                EntityType.Plate => 3,
+                EntityType.Solid => 4,
+                EntityType.Surface => 5,
+                _ => throw new ArgumentOutOfRangeException(nameof(entityType), "Supply an analytical node, beam, plate, solid or surface type.")
+            };
+
+            if (entities == null)
+                throw new ArgumentNullException(nameof(entities));
+
+            var ids = new List<int>();
+            foreach (IEntity entity in entities)
+            {
+                if (entity == null)
+                    throw new ArgumentException("The selection must not contain a null entity.", nameof(entities));
+                int id = entity.Id;
+                if (id <= 0)
+                    throw new ArgumentOutOfRangeException(nameof(entities), "Every entity number must be positive.");
+                ids.Add(id);
+            }
+
+            if (ids.Count == 0)
+                return;
+
+            int[] selection = ids.ToArray();
+            WithBinding(view =>
+            {
+                view.SelectByItemList(typeCode, selection.Length, selection);
+                return true;
+            });
+        }
+
+        internal void SelectGroup(string groupName)
+        {
+            if (groupName == null)
+                throw new ArgumentNullException(nameof(groupName));
+            if (string.IsNullOrWhiteSpace(groupName) || groupName.IndexOf('\0') >= 0)
+                throw new ArgumentException("Supply a nonblank group name without null characters.", nameof(groupName));
+
+            WithBinding(view =>
+            {
+                if (!NativeValues.ReadBoolean((object)view.SelectGroup(groupName), "SelectGroup status"))
+                    throw new InvalidOperationException("OpenSTAAD did not select the requested group.");
+                return true;
+            });
+        }
+
         private static List<int> SnapshotVisibilityIds(IEnumerable<int> entityIds, string parameterName, string entityKind)
         {
             if (entityIds == null)

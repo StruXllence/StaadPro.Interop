@@ -26,6 +26,10 @@ namespace PackageVerification
             public readonly List<int> HiddenEntityIds = new List<int>();
             public readonly List<int[]> ShownMemberBatches = new List<int[]>();
             public readonly List<int[]> HiddenMemberBatches = new List<int[]>();
+            public readonly List<int> SelectedEntityTypeCodes = new List<int>();
+            public readonly List<int[]> SelectedEntityBatches = new List<int[]>();
+            public readonly List<string> SelectedGroups = new List<string>();
+            public object SelectGroupReply = true;
             public Action OnCall;
             public object CloseReply = true;
             public object CloseActiveWindow()
@@ -173,26 +177,43 @@ namespace PackageVerification
                 HiddenMemberIds.Add((int)memberId);
                 Record("HideMember");
             }
-            public void ShowMembers(object count, object memberIds) => RecordMembers("ShowMembers", count, memberIds, ShownMemberBatches);
-            public void HideMembers(object count, object memberIds) => RecordMembers("HideMembers", count, memberIds, HiddenMemberBatches);
+            public void ShowMembers(object count, object memberIds) => RecordIdList("ShowMembers", count, memberIds, ShownMemberBatches);
+            public void HideMembers(object count, object memberIds) => RecordIdList("HideMembers", count, memberIds, HiddenMemberBatches);
 
             public void HidePlate(object plateId) => RecordEntity("HidePlate", plateId, HiddenPlateIds);
             public void HideSolid(object solidId) => RecordEntity("HideSolid", solidId, HiddenSolidIds);
             public void HideSurface(object surfaceId) => RecordEntity("HideSurface", surfaceId, HiddenSurfaceIds);
             public void HideEntity(object entityId) => RecordEntity("HideEntity", entityId, HiddenEntityIds);
+            public void SelectByItemList(object typeCode, object count, object entityIds)
+            {
+                if (!(typeCode is int code) || code < 1 || code > 5)
+                    throw new ArgumentException("Selection requires a boxed OpenSTAAD type code from 1 to 5.", nameof(typeCode));
+                SelectedEntityTypeCodes.Add(code);
+                RecordIdList("SelectByItemList", count, entityIds, SelectedEntityBatches);
+            }
+
+            public object SelectGroup(object groupName)
+            {
+                if (!(groupName is string name))
+                    throw new ArgumentException("Native group selection requires a string.", nameof(groupName));
+                SelectedGroups.Add(name);
+                Record("SelectGroup");
+                return SelectGroupReply;
+            }
+
             private void RecordEntity(string operation, object entityId, List<int> ids)
             {
                 if (!(entityId is int)) throw new ArgumentException("Native visibility requires a boxed Int32.", nameof(entityId));
                 ids.Add((int)entityId);
                 Record(operation);
             }
-            private void RecordMembers(string operation, object count, object memberIds, List<int[]> batches)
+            private void RecordIdList(string operation, object count, object entityIds, List<int[]> batches)
             {
-                var ids = memberIds as int[];
+                var ids = entityIds as int[];
                 if (!(count is int) || ids == null || (int)count != ids.Length)
-                    throw new ArgumentException("Native member lists require a matching boxed Int32 count and Int32 array.");
+                    throw new ArgumentException("Native entity lists require a matching boxed Int32 count and Int32 array.");
                 if (ids.Rank != 1 || ids.GetLowerBound(0) != 0)
-                    throw new ArgumentException("Native member lists must be one-dimensional and zero-based.");
+                    throw new ArgumentException("Native entity lists must be one-dimensional and zero-based.");
                 batches.Add(ids);
                 Record(operation);
             }

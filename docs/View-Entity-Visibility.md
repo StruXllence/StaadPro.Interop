@@ -41,6 +41,18 @@ wrapper.View.HideSurfaces(surfaceIds: new[] { 63, 71 });
 wrapper.View.HideEntity(entity: new StaadPro.Interop.Entities.Plate { Id = 17 });
 ```
 
+## Select entities and groups
+
+Use `SelectEntities(entityType, entities)` with analytical node, beam, plate, solid or surface IDs from the acquired model. Supply a single type for the whole sequence. The adapter reads each ID once, preserves order and repetitions, and submits the complete selection in one `SelectByItemList` call. An empty sequence makes no native calls. The public `EntityType` values map to OpenSTAAD's selection codes.
+
+Use `SelectGroup(groupName)` with the existing group name as written in the model. The adapter passes it verbatim and throws `InvalidOperationException` if OpenSTAAD rejects the request or supplies an invalid acknowledgement. Call both methods on the session's COM apartment and read the model's selection separately when it needs verification. [Bentley OpenSTAAD View reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/view.html).
+
+```csharp
+var selectedPlates = new[] { new StaadPro.Interop.Entities.Plate { Id = 17 }, new StaadPro.Interop.Entities.Plate { Id = 29 } };
+wrapper.View.SelectEntities(entityType: StaadPro.Interop.Enums.EntityType.Plate, entities: selectedPlates);
+wrapper.View.SelectGroup(groupName: "_FLOOR_PLATES");
+```
+
 ## Entity identity and validation
 
 `HidePlate` needs a non-null `Plate` with a positive analytical plate number. Only `Id` is read, once before dispatch. `A`, `B`, `C`, `D`, connectivity and other geometry fields are not required or queried. The managed object is not modified or sent to COM. A later change to the caller's object cannot change the captured ID, but the caller must coordinate concurrent edits while it is being captured.
