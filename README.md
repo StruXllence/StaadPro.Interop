@@ -67,9 +67,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom, visibility and selection | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261223.2
+## Latest preview — 1.0.0-preview.20261223.3
 
-Added `SetDiagramMode` to control diagram labels using the acquired STAAD.Pro version. Added `StaadInput.CalculateAxialStopArea` to calculate the auxiliary member area of an elastic sliding stop. [Diagram labels](docs/View-Entity-Visibility.md#show-or-hide-diagram-labels) · [Elastic stop area](docs/Support-Foundations.md#calculate-an-elastic-stops-auxiliary-member-area).
+Use `SetDesignResults` to display utilization ratios and colors for loaded design results. Use `SetLabel` to show or hide a label category on the structure diagram. [View examples](docs/View-Entity-Visibility.md#display-design-results-and-structure-labels).
 
 ## Detached geometry diagnostics
 

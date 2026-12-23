@@ -501,5 +501,43 @@ view.SetDiagramMode(
     refreshView: true);
       </code></example>
     </member>
+    <member name="SetDesignResults">
+      <summary>Sets the display of design results in the active STAAD.Pro view.</summary>
+      <param name="urType">The utilization ratio display. Choose none, actual ratios or normalized ratios.</param>
+      <param name="colorMode">Use basic or detailed design result colors.</param>
+      <param name="showValues">True to show numeric values in the view. False to hide the values.</param>
+      <returns>The native status. One indicates success, zero indicates failure, -1 indicates a general error, -2 indicates that design results are unavailable and -100 indicates an invalid argument.</returns>
+      <remarks>
+        <para>Load the design results for the acquired model and activate the view to update. This applies the choices exposed by the Design Results diagram settings. The adapter forwards other integer status codes unchanged.</para>
+        <para>Call on the session's COM apartment. The request uses native Int32 options for utilization, color and numeric value display.</para>
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException">The utilization or color option is undefined.</exception>
+      <exception cref="System.InvalidOperationException">The captured View binding is disposed or replaced, or the native status is unavailable as an Int32.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the display request.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks <c>SetDesignResults</c>.</exception>
+      <example><code>
+int status = view.SetDesignResults(
+    urType: StaadPro.Interop.Enums.UtilizationRatioType.ActualRatio,
+    colorMode: StaadPro.Interop.Enums.ColorMode.DetailedColored,
+    showValues: true);
+System.Console.WriteLine(status);
+      </code></example>
+    </member>
+    <member name="SetLabel">
+      <summary>Shows or hides a category of labels on the current structure diagram.</summary>
+      <param name="labelType">The category to change, such as node numbers, member section labels or wind load labels.</param>
+      <param name="showLabel">True to show the category. False to hide it.</param>
+      <remarks>
+        <para>The adapter passes one label code and the Boolean visibility flag. The documented label codes are shared by STAAD.Pro 2024, 2025 and 2026.</para>
+        <para>Call on the session's COM apartment. The native request returns void. Check the view when subsequent work depends on the displayed labels.</para>
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException">The label category is undefined.</exception>
+      <exception cref="System.InvalidOperationException">The captured View binding is disposed or replaced.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the label request.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks <c>SetLabel</c>.</exception>
+      <example><code>
+view.SetLabel(labelType: StaadPro.Interop.Enums.LabelType.NodeNumber, showLabel: true);
+      </code></example>
+    </member>
   </members>
 </doc>

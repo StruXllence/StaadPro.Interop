@@ -638,6 +638,34 @@
       "inputContract": "Passes shared codes 0 through 16 and Boolean flags. Codes 18 through 30 in STAAD.Pro 2024 and 2025 are translated to 17 through 29 in 2026. Rejects unrecognized versions for the translated modes.",
       "resultContract": "Submits one void request on the captured View binding. STAAD.Pro 2026 plate and solid stress displays require a selected stress type.",
       "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SetDesignResults",
+      "returnType": "int",
+      "nativeName": "SetDesignResults",
+      "parameters": "UtilizationRatioType urType, ColorMode colorMode, bool showValues",
+      "contractsByYear": {
+        "2024": "long OSViewUI::SetDesignResults(long utilization, BOOL color, BOOL ShowValues)",
+        "2025": "long OSViewUI::SetDesignResults(long utilization, BOOL color, BOOL ShowValues)",
+        "2026": "long OSViewUI::SetDesignResults(long utilization, BOOL color, BOOL ShowValues)"
+      },
+      "inputContract": "Passes Int32 utilization 0 through 2 and Int32 flags 0 or 1 for color and showing values.",
+      "resultContract": "Preserves the integer result. Documented codes are 1, 0, -1, -2 and -100.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SetLabel",
+      "returnType": "void",
+      "nativeName": "SetLabel",
+      "parameters": "LabelType labelType, bool showLabel",
+      "contractsByYear": {
+        "2024": "void OSViewUI::SetLabel(const VARIANT FAR& which, const VARIANT FAR& showFlag)",
+        "2025": "void OSViewUI::SetLabel(const VARIANT FAR& which, const VARIANT FAR& showFlag)",
+        "2026": "void OSViewUI::SetLabel(const VARIANT FAR& which, const VARIANT FAR& showFlag)"
+      },
+      "inputContract": "Uses the same label codes 0 through 21 for 2024, 2025 and 2026. Sends visibility as Boolean.",
+      "resultContract": "Submits one native void request for the chosen label category.",
+      "nativeRuntimeQualified": false
     }
   ],
   "nativeRuntimeQualified": false

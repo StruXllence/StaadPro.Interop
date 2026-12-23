@@ -443,6 +443,30 @@ namespace StaadPro.Interop.Services.View
             });
         }
 
+        internal int SetDesignResults(UtilizationRatioType urType, ColorMode colorMode, bool showValues)
+        {
+            if (!Enum.IsDefined(typeof(UtilizationRatioType), urType))
+                throw new ArgumentOutOfRangeException(nameof(urType));
+            if (!Enum.IsDefined(typeof(ColorMode), colorMode))
+                throw new ArgumentOutOfRangeException(nameof(colorMode));
+
+            // The native BOOL parameters in this signature are Int32 values.
+            return WithBinding(view => NativeValues.ReadInt32(
+                (object)view.SetDesignResults((int)urType, (int)colorMode, showValues ? 1 : 0), "SetDesignResults status"));
+        }
+
+        internal void SetLabel(LabelType labelType, bool showLabel)
+        {
+            if (!Enum.IsDefined(typeof(LabelType), labelType))
+                throw new ArgumentOutOfRangeException(nameof(labelType));
+
+            WithBinding(view =>
+            {
+                view.SetLabel((int)labelType, showLabel);
+                return true;
+            });
+        }
+
         private void SelectConnected(EntityType entityType, IEntity source, string parameterName, Action<dynamic, int, int> select)
         {
             int typeCode = GetConnectedSelectionTypeCode(entityType);

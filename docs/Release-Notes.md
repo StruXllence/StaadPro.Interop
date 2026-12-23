@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261223.3 - 23 December 2026
+
+Added `SetDesignResults` for utilization ratios, design-result colors and numeric values. Added `SetLabel` for individual structure label categories. [View examples](View-Entity-Visibility.md#display-design-results-and-structure-labels).
+
 ## 1.0.0-preview.20261223.2 - 23 December 2026
 
 Added `SetDiagramMode` to control diagram labels using the acquired STAAD.Pro version. Added `StaadInput.CalculateAxialStopArea` to calculate the auxiliary member area of an elastic sliding stop. [Diagram labels](View-Entity-Visibility.md#show-or-hide-diagram-labels) · [Elastic stop area](Support-Foundations.md#calculate-an-elastic-stops-auxiliary-member-area).

@@ -625,5 +625,11 @@ namespace StaadPro.Interop.Adapters.Interfaces
 
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetDiagramMode']/*" />
         void SetDiagramMode(DiagramType diagramType, bool showLabel, bool refreshView);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetDesignResults']/*" />
+        int SetDesignResults(UtilizationRatioType urType, ColorMode colorMode, bool showValues);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetLabel']/*" />
+        void SetLabel(LabelType labelType, bool showLabel);
     }
 }

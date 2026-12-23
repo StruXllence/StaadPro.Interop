@@ -1336,6 +1336,104 @@ namespace StaadPro.Interop.Tests.Adapter
             Assert.That(native.Calls, Is.EqualTo(new[] { "SetDiagramMode" }));
         }
 
+        [TestCase(UtilizationRatioType.None, ColorMode.BasicColored, false, 0)]
+        [TestCase(UtilizationRatioType.ActualRatio, ColorMode.DetailedColored, true, 1)]
+        [TestCase(UtilizationRatioType.NormalizedRatio, ColorMode.BasicColored, true, -2)]
+        [TestCase(UtilizationRatioType.NormalizedRatio, ColorMode.DetailedColored, false, -1)]
+        [TestCase(UtilizationRatioType.ActualRatio, ColorMode.BasicColored, false, -100)]
+        [TestCase(UtilizationRatioType.ActualRatio, ColorMode.DetailedColored, false, -8040)]
+        public void SetsDesignResultsWithInt32FlagsAndPreservesStatus(UtilizationRatioType ratio,
+            ColorMode color, bool showValues, int status)
+        {
+            var native = new Native { DesignResultStatus = (short)status };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.That(wrapper.View.SetDesignResults(urType: ratio, colorMode: color, showValues: showValues),
+                    Is.EqualTo(status));
+
+            Assert.That(native.DesignResults, Is.EqualTo(new[] { ((int)ratio, (int)color, showValues ? 1 : 0) }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SetDesignResults" }));
+            Assert.That(native.Threads, Is.EqualTo(new[] { Thread.CurrentThread.ManagedThreadId }));
+        }
+
+        [TestCase(LabelType.NodeNumber, true, 0)]
+        [TestCase(LabelType.PlateElementOrientation, false, 14)]
+        [TestCase(LabelType.DiagramInfo, true, 21)]
+        public void SetsTheRequestedLabelCodeAndBooleanVisibility(LabelType type, bool visible, int code)
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                new OSViewAdapter(wrapper).SetLabel(labelType: type, showLabel: visible);
+
+            Assert.That(native.Labels, Is.EqualTo(new[] { (code, visible) }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SetLabel" }));
+            Assert.That(native.Threads, Is.EqualTo(new[] { Thread.CurrentThread.ManagedThreadId }));
+        }
+
+        [Test]
+        public void RejectsInvalidDesignDisplayAndLabelCodesBeforeDispatch()
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                var view = wrapper.View;
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    view.SetDesignResults((UtilizationRatioType)(-1), ColorMode.BasicColored, false)).ParamName, Is.EqualTo("urType"));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    view.SetDesignResults(UtilizationRatioType.ActualRatio, (ColorMode)2, true)).ParamName, Is.EqualTo("colorMode"));
+                foreach (int code in new[] { -1, 22 })
+                    Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                        view.SetLabel((LabelType)code, false)).ParamName, Is.EqualTo("labelType"));
+            }
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [TestCase(true)]
+        [TestCase("1")]
+        [TestCase(long.MaxValue)]
+        public void RejectsMalformedDesignDisplayStatusWithoutRetry(object reply)
+        {
+            var native = new Native { DesignResultStatus = reply };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.Throws<InvalidOperationException>(() =>
+                    wrapper.View.SetDesignResults(UtilizationRatioType.NormalizedRatio, ColorMode.DetailedColored, true));
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SetDesignResults" }));
+        }
+
+        [Test]
+        public void DesignAndLabelRequestsRequireTheCapturedView()
+        {
+            var native = new Native();
+            var replacement = new Native();
+            var root = new Root { View = native };
+            using (var wrapper = new OpenStaadWrapper(root))
+            {
+                var view = wrapper.View;
+                root.View = replacement;
+                wrapper.RefreshComObjects();
+                Assert.Throws<InvalidOperationException>(() =>
+                    view.SetDesignResults(UtilizationRatioType.None, ColorMode.BasicColored, false));
+                Assert.Throws<InvalidOperationException>(() => view.SetLabel(LabelType.DiagramInfo, true));
+            }
+            Assert.That(native.Calls, Is.Empty);
+            Assert.That(replacement.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void DesignAndLabelRequestsPropagateNativeFailuresWithoutRetry()
+        {
+            var error = new COMException("View display request failed.");
+            var native = new Native { OnCall = () => throw error };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                var view = wrapper.View;
+                Assert.That(Assert.Throws<COMException>(() =>
+                    view.SetDesignResults(UtilizationRatioType.None, ColorMode.BasicColored, false)), Is.SameAs(error));
+                Assert.That(Assert.Throws<COMException>(() => view.SetLabel(LabelType.DiagramInfo, true)), Is.SameAs(error));
+            }
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SetDesignResults", "SetLabel" }));
+        }
+
         [TestCase(MissingAttribute.Property, 1)]
         [TestCase(MissingAttribute.ElasticModulus, 2)]
         [TestCase(MissingAttribute.MaterialDensity, 3)]

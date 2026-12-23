@@ -650,5 +650,13 @@ namespace StaadPro.Interop.Adapters.Models
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetDiagramMode']/*" />
         public void SetDiagramMode(DiagramType diagramType, bool showLabel, bool refreshView) =>
             service.SetDiagramMode(diagramType, showLabel, refreshView);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetDesignResults']/*" />
+        public int SetDesignResults(UtilizationRatioType urType, ColorMode colorMode, bool showValues) =>
+            service.SetDesignResults(urType, colorMode, showValues);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetLabel']/*" />
+        public void SetLabel(LabelType labelType, bool showLabel) =>
+            service.SetLabel(labelType, showLabel);
     }
 }

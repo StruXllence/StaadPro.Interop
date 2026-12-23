@@ -154,6 +154,30 @@ STAAD.Pro 2024 and 2025 use the original diagram codes. STAAD.Pro 2026 shifts th
 
 In 2026, choose a stress type in STAAD.Pro before showing plate or solid stress. Deck diagrams require STAAD.beava. The call uses the active view and returns void. Check the view to confirm the change.
 
+## Display design results and structure labels
+
+Load the model's design results and activate the view you want to update. Use `SetDesignResults` to select the utilization ratio, color mode and numeric value visibility. Use `SetLabel` for a structure label category such as node numbers.
+
+```csharp
+int designDisplayStatus = wrapper.View.SetDesignResults(
+    urType: StaadPro.Interop.Enums.UtilizationRatioType.ActualRatio,
+    colorMode: StaadPro.Interop.Enums.ColorMode.DetailedColored,
+    showValues: true);
+System.Console.WriteLine(designDisplayStatus);
+
+wrapper.View.SetLabel(labelType: StaadPro.Interop.Enums.LabelType.NodeNumber, showLabel: true);
+```
+
+| Design display status | Meaning |
+| --- | --- |
+| `1` | Display options applied |
+| `0` | Request unsuccessful |
+| `-1` | General error |
+| `-2` | Design results unavailable |
+| `-100` | Invalid argument |
+
+`SetDesignResults` returns the native status unchanged. `SetLabel` returns void and uses the same label codes in STAAD.Pro 2024, 2025 and 2026. Check the view when later steps depend on the displayed labels. [Bentley OpenSTAAD View reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/view.html).
+
 ## Entity identity and validation
 
 `HidePlate` needs a non-null `Plate` with a positive analytical plate number. Only `Id` is read, once before dispatch. `A`, `B`, `C`, `D`, connectivity and other geometry fields are not required or queried. The managed object is not modified or sent to COM. A later change to the caller's object cannot change the captured ID, but the caller must coordinate concurrent edits while it is being captured.

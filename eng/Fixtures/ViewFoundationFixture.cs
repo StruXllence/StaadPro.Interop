@@ -270,6 +270,27 @@ namespace PackageVerification
                 Record(nameof(SetDiagramMode));
             }
 
+            public readonly List<(int Utilization, int Color, int ShowValues)> DesignResults = new List<(int Utilization, int Color, int ShowValues)>();
+            public readonly List<(int Kind, bool Visible)> Labels = new List<(int Kind, bool Visible)>();
+            public object DesignResultStatus = 1;
+
+            public object SetDesignResults(int utilization, int color, int showValues)
+            {
+                if (utilization < 0 || utilization > 2 || color < 0 || color > 1 || showValues < 0 || showValues > 1)
+                    throw new ArgumentOutOfRangeException(nameof(utilization), "Unexpected native design results options.");
+                DesignResults.Add((utilization, color, showValues));
+                Record(nameof(SetDesignResults));
+                return DesignResultStatus;
+            }
+
+            public void SetLabel(object which, object showFlag)
+            {
+                if (!(which is int type) || type < 0 || type > 21 || !(showFlag is bool visible))
+                    throw new ArgumentException("A label request requires an Int32 label code and a Boolean flag.");
+                Labels.Add((type, visible));
+                Record(nameof(SetLabel));
+            }
+
             private void RecordConnected(string operation, object entityType, object sourceNo, List<int> sources)
             {
                 if (!(entityType is int code) || code < 1 || code > 3 || !(sourceNo is int id) || id <= 0)
