@@ -241,6 +241,25 @@ namespace PackageVerification
                 Record(nameof(SetBeamAnnotationMode));
             }
 
+            public readonly List<(int Code, bool Refresh)> NodeAnnotations = new List<(int Code, bool Refresh)>();
+            public readonly List<(int Code, bool Refresh)> ReactionAnnotations = new List<(int Code, bool Refresh)>();
+
+            public void SetNodeAnnotationMode(object dFlag, object refreshFlag)
+            {
+                if (!(dFlag is int code) || code < 1 || code > 4 || !(refreshFlag is bool refresh))
+                    throw new ArgumentException("Node annotation requires an Int32 selection and a Boolean refresh flag.");
+                NodeAnnotations.Add((code, refresh));
+                Record(nameof(SetNodeAnnotationMode));
+            }
+
+            public void SetReactionAnnotationMode(object dFlag, object refreshFlag)
+            {
+                if (!(dFlag is int code) || code < 1 || code > 7 || !(refreshFlag is bool refresh))
+                    throw new ArgumentException("Reaction annotation requires an Int32 selection and a Boolean refresh flag.");
+                ReactionAnnotations.Add((code, refresh));
+                Record(nameof(SetReactionAnnotationMode));
+            }
+
             private void RecordConnected(string operation, object entityType, object sourceNo, List<int> sources)
             {
                 if (!(entityType is int code) || code < 1 || code > 3 || !(sourceNo is int id) || id <= 0)

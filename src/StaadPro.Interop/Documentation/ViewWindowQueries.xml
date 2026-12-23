@@ -443,5 +443,41 @@ view.SetBeamAnnotationMode(
     refreshView: true);
       </code></example>
     </member>
+    <member name="SetNodeAnnotationMode">
+      <summary>Selects the displacement component or resultant shown on nodes in Postprocessing.</summary>
+      <param name="nodeAnnotationType">The displacement value to annotate. Choose the X, Y or Z component or the resultant magnitude.</param>
+      <param name="refresh">True to refresh the STAAD.Pro viewing windows with this annotation. False leaves refresh timing to the caller.</param>
+      <remarks>
+        <para>Run analysis and enter Postprocessing in the acquired model. Display node displacements for the results you want to annotate. This method changes their presentation in the view.</para>
+        <para>Call on the session's COM apartment. The adapter sends the selected annotation code and Boolean refresh flag in one native request. The request returns void. Check the view when subsequent work depends on the displayed result.</para>
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException"><paramref name="nodeAnnotationType"/> has an undefined value.</exception>
+      <exception cref="System.InvalidOperationException">The captured View binding is disposed or replaced.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the annotation request.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks <c>SetNodeAnnotationMode</c>.</exception>
+      <example><code>
+view.SetNodeAnnotationMode(
+    nodeAnnotationType: StaadPro.Interop.Enums.NodeAnnotationType.ResultantDisplacement,
+    refresh: true);
+      </code></example>
+    </member>
+    <member name="SetReactionAnnotationMode">
+      <summary>Selects the support reaction annotation shown in Postprocessing.</summary>
+      <param name="reactionAnnotationType">The support reaction annotation. Choose a reaction component, an axis rotation annotation or the value-only mode.</param>
+      <param name="refresh">True to refresh the STAAD.Pro viewing windows with this annotation. False leaves refresh timing to the caller.</param>
+      <remarks>
+        <para>Run analysis and enter Postprocessing in the acquired model. Display support reactions for the results you want to annotate. This method changes their presentation in the view.</para>
+        <para>Call on the session's COM apartment. The adapter sends the selected annotation code and Boolean refresh flag in one native request. The request returns void. Check the view when subsequent work depends on the displayed result.</para>
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException"><paramref name="reactionAnnotationType"/> has an undefined value.</exception>
+      <exception cref="System.InvalidOperationException">The captured View binding is disposed or replaced.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the annotation request.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks <c>SetReactionAnnotationMode</c>.</exception>
+      <example><code>
+view.SetReactionAnnotationMode(
+    reactionAnnotationType: StaadPro.Interop.Enums.ReactionAnnotationType.YReaction,
+    refresh: true);
+      </code></example>
+    </member>
   </members>
 </doc>

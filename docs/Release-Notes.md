@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261223.1 - 23 December 2026
+
+Added `SetNodeAnnotationMode` and `SetReactionAnnotationMode` to `IOSView` and `OSViewAdapter`. Both expose the native annotation choices as typed inputs and let the caller request a viewing-window refresh. [View examples](View-Entity-Visibility.md#annotate-node-displacements-and-support-reactions).
+
 ## 1.0.0-preview.20261223 - 23 December 2026
 
 Added `SelectEntitiesConnectedToSolid` for selecting connected beams, plates or solids using a positive solid ID. Added `SetBeamAnnotationMode` for choosing the values shown on a beam result diagram and optionally refreshing the view. [View examples](View-Entity-Visibility.md#select-entities-connected-to-a-solid).

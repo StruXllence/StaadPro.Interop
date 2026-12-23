@@ -124,6 +124,21 @@ wrapper.View.SetBeamAnnotationMode(
 
 The example displays bending moment values at beam ends. The request changes the display of available analysis results. Call it on the session's COM apartment. [Bentley OpenSTAAD View reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/view.html).
 
+## Annotate node displacements and support reactions
+
+Run analysis and enter Postprocessing before setting annotations. Use `SetNodeAnnotationMode` for the X, Y or Z displacement or the resultant displacement magnitude. Use `SetReactionAnnotationMode` for an axis reaction, an axis rotation annotation or the reaction value-only mode.
+
+```csharp
+wrapper.View.SetNodeAnnotationMode(
+    nodeAnnotationType: StaadPro.Interop.Enums.NodeAnnotationType.ResultantDisplacement,
+    refresh: false);
+wrapper.View.SetReactionAnnotationMode(
+    reactionAnnotationType: StaadPro.Interop.Enums.ReactionAnnotationType.YReaction,
+    refresh: true);
+```
+
+Display the results you want to annotate. The first call leaves refresh timing to the caller. The second asks STAAD.Pro to refresh its viewing windows. Both send one request and return void. Check the view to verify the annotations. [Bentley OpenSTAAD View reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/view.html).
+
 ## Entity identity and validation
 
 `HidePlate` needs a non-null `Plate` with a positive analytical plate number. Only `Id` is read, once before dispatch. `A`, `B`, `C`, `D`, connectivity and other geometry fields are not required or queried. The managed object is not modified or sent to COM. A later change to the caller's object cannot change the captured ID, but the caller must coordinate concurrent edits while it is being captured.

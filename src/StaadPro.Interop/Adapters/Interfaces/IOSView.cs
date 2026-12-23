@@ -616,5 +616,11 @@ namespace StaadPro.Interop.Adapters.Interfaces
 
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetBeamAnnotationMode']/*" />
         void SetBeamAnnotationMode(AnnotationType annotationType, DiagramValueDisplayMode displayMode, bool refreshView);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetNodeAnnotationMode']/*" />
+        void SetNodeAnnotationMode(NodeAnnotationType nodeAnnotationType, bool refresh);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetReactionAnnotationMode']/*" />
+        void SetReactionAnnotationMode(ReactionAnnotationType reactionAnnotationType, bool refresh);
     }
 }

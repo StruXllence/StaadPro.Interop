@@ -67,9 +67,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom, visibility and selection | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261223
+## Latest preview — 1.0.0-preview.20261223.1
 
-Use `SelectEntitiesConnectedToSolid` to select beams, plates or solids connected to a solid. Use `SetBeamAnnotationMode` to display end, maximum absolute or mid-span values on a beam result diagram. [View examples](docs/View-Entity-Visibility.md#select-entities-connected-to-a-solid).
+Use `SetNodeAnnotationMode` and `SetReactionAnnotationMode` to choose displacement and support reaction annotations in Postprocessing. Pass `refresh: true` to apply the display update immediately. [View examples](docs/View-Entity-Visibility.md#annotate-node-displacements-and-support-reactions).
 
 ## Detached geometry diagnostics
 

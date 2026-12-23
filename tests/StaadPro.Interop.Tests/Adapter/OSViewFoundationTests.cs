@@ -1165,6 +1165,93 @@ namespace StaadPro.Interop.Tests.Adapter
             Assert.That(native.Calls, Is.EqualTo(new[] { "SelectEntitiesConnectedToSolid", "SetBeamAnnotationMode" }));
         }
 
+        [TestCase(NodeAnnotationType.XDisplacement, true, 1)]
+        [TestCase(NodeAnnotationType.YDisplacement, false, 2)]
+        [TestCase(NodeAnnotationType.ZDisplacement, true, 3)]
+        [TestCase(NodeAnnotationType.ResultantDisplacement, false, 4)]
+        public void RequestsTheNodeDisplacementAnnotation(NodeAnnotationType annotationType, bool refresh, int code)
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                wrapper.View.SetNodeAnnotationMode(nodeAnnotationType: annotationType, refresh: refresh);
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SetNodeAnnotationMode" }));
+            Assert.That(native.NodeAnnotations, Is.EqualTo(new[] { (code, refresh) }));
+            Assert.That(native.Threads, Is.EqualTo(new[] { Thread.CurrentThread.ManagedThreadId }));
+        }
+
+        [TestCase(ReactionAnnotationType.XReaction, true, 1)]
+        [TestCase(ReactionAnnotationType.YReaction, false, 2)]
+        [TestCase(ReactionAnnotationType.ZReaction, true, 3)]
+        [TestCase(ReactionAnnotationType.XRotation, false, 4)]
+        [TestCase(ReactionAnnotationType.YRotation, true, 5)]
+        [TestCase(ReactionAnnotationType.ZRotation, false, 6)]
+        [TestCase(ReactionAnnotationType.ReactionValueOnly, true, 7)]
+        public void RequestsTheSupportReactionAnnotation(ReactionAnnotationType annotationType, bool refresh, int code)
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                new OSViewAdapter(wrapper).SetReactionAnnotationMode(reactionAnnotationType: annotationType, refresh: refresh);
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SetReactionAnnotationMode" }));
+            Assert.That(native.ReactionAnnotations, Is.EqualTo(new[] { (code, refresh) }));
+            Assert.That(native.Threads, Is.EqualTo(new[] { Thread.CurrentThread.ManagedThreadId }));
+        }
+
+        [Test]
+        public void RejectsUndefinedNodeAndReactionModesBeforeDispatch()
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                foreach (int code in new[] { -1, 0, 5 })
+                    Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                        wrapper.View.SetNodeAnnotationMode((NodeAnnotationType)code, true)).ParamName,
+                        Is.EqualTo("nodeAnnotationType"));
+
+                foreach (int code in new[] { -1, 0, 8 })
+                    Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                        wrapper.View.SetReactionAnnotationMode((ReactionAnnotationType)code, false)).ParamName,
+                        Is.EqualTo("reactionAnnotationType"));
+            }
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void NodeAndReactionAnnotationsRejectAReplacedView()
+        {
+            var original = new Native();
+            var replacement = new Native();
+            var root = new Root { View = original };
+            using (var wrapper = new OpenStaadWrapper(root))
+            {
+                var captured = wrapper.View;
+                root.View = replacement;
+                wrapper.RefreshComObjects();
+                Assert.Throws<InvalidOperationException>(() =>
+                    captured.SetNodeAnnotationMode(NodeAnnotationType.XDisplacement, true));
+                Assert.Throws<InvalidOperationException>(() =>
+                    captured.SetReactionAnnotationMode(ReactionAnnotationType.XReaction, false));
+            }
+            Assert.That(original.Calls, Is.Empty);
+            Assert.That(replacement.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void NodeAndReactionAnnotationsPropagateNativeFailuresWithoutRetry()
+        {
+            var failure = new COMException("Annotation request failed.");
+            var native = new Native { OnCall = () => throw failure };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                Assert.That(Assert.Throws<COMException>(() =>
+                    wrapper.View.SetNodeAnnotationMode(NodeAnnotationType.XDisplacement, true)), Is.SameAs(failure));
+                Assert.That(Assert.Throws<COMException>(() =>
+                    wrapper.View.SetReactionAnnotationMode(ReactionAnnotationType.XReaction, false)), Is.SameAs(failure));
+            }
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SetNodeAnnotationMode", "SetReactionAnnotationMode" }));
+        }
+
         [TestCase(MissingAttribute.Property, 1)]
         [TestCase(MissingAttribute.ElasticModulus, 2)]
         [TestCase(MissingAttribute.MaterialDensity, 3)]

@@ -600,6 +600,30 @@
       "inputContract": "Passes the defined diagram code (0 to 5), value placement code (1 to 3) and Boolean refresh request.",
       "resultContract": "Submits one native void request for the beam result diagram in the active post-processing view.",
       "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SetNodeAnnotationMode",
+      "returnType": "void",
+      "nativeName": "SetNodeAnnotationMode",
+      "parameters": "NodeAnnotationType nodeAnnotationType, bool refresh",
+      "contractsByYear": {
+        "2025": "void OSViewUI::SetNodeAnnotationMode(const VARIANT FAR& dFlag, const VARIANT FAR& refreshFlag)"
+      },
+      "inputContract": "Passes the annotation code 1 through 4 as Int32 and the optional repaint request as Boolean.",
+      "resultContract": "Submits one native void request for the displayed post-processing results.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SetReactionAnnotationMode",
+      "returnType": "void",
+      "nativeName": "SetReactionAnnotationMode",
+      "parameters": "ReactionAnnotationType reactionAnnotationType, bool refresh",
+      "contractsByYear": {
+        "2025": "void OSViewUI::SetReactionAnnotationMode(const VARIANT FAR& dFlag, const VARIANT FAR& refreshFlag)"
+      },
+      "inputContract": "Passes the annotation code 1 through 7 as Int32 and the optional repaint request as Boolean.",
+      "resultContract": "Submits one native void request for the displayed post-processing results.",
+      "nativeRuntimeQualified": false
     }
   ],
   "nativeRuntimeQualified": false

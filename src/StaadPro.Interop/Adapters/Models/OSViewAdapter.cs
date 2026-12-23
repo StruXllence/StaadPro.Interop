@@ -638,5 +638,13 @@ namespace StaadPro.Interop.Adapters.Models
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetBeamAnnotationMode']/*" />
         public void SetBeamAnnotationMode(AnnotationType annotationType, DiagramValueDisplayMode displayMode, bool refreshView) =>
             service.SetBeamAnnotationMode(annotationType, displayMode, refreshView);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetNodeAnnotationMode']/*" />
+        public void SetNodeAnnotationMode(NodeAnnotationType nodeAnnotationType, bool refresh) =>
+            service.SetNodeAnnotationMode(nodeAnnotationType, refresh);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetReactionAnnotationMode']/*" />
+        public void SetReactionAnnotationMode(ReactionAnnotationType reactionAnnotationType, bool refresh) =>
+            service.SetReactionAnnotationMode(reactionAnnotationType, refresh);
     }
 }

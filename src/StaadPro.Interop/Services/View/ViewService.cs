@@ -395,6 +395,30 @@ namespace StaadPro.Interop.Services.View
             });
         }
 
+        internal void SetNodeAnnotationMode(NodeAnnotationType nodeAnnotationType, bool refresh)
+        {
+            if (!Enum.IsDefined(typeof(NodeAnnotationType), nodeAnnotationType))
+                throw new ArgumentOutOfRangeException(nameof(nodeAnnotationType));
+
+            WithBinding(view =>
+            {
+                view.SetNodeAnnotationMode((int)nodeAnnotationType, refresh);
+                return true;
+            });
+        }
+
+        internal void SetReactionAnnotationMode(ReactionAnnotationType reactionAnnotationType, bool refresh)
+        {
+            if (!Enum.IsDefined(typeof(ReactionAnnotationType), reactionAnnotationType))
+                throw new ArgumentOutOfRangeException(nameof(reactionAnnotationType));
+
+            WithBinding(view =>
+            {
+                view.SetReactionAnnotationMode((int)reactionAnnotationType, refresh);
+                return true;
+            });
+        }
+
         private void SelectConnected(EntityType entityType, IEntity source, string parameterName, Action<dynamic, int, int> select)
         {
             int typeCode = GetConnectedSelectionTypeCode(entityType);
