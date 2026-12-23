@@ -368,16 +368,36 @@ namespace StaadPro.Interop.Services.View
         internal void SelectEntitiesConnectedToPlate(EntityType entityType, Plate plate) =>
             SelectConnected(entityType, plate, nameof(plate), (view, type, id) => view.SelectEntitiesConnectedToPlate(type, id));
 
+        internal void SelectEntitiesConnectedToSolid(EntityType entityType, int solidId)
+        {
+            int typeCode = GetConnectedSelectionTypeCode(entityType);
+            if (solidId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(solidId), "Supply a positive analytical solid number.");
+
+            WithBinding(view =>
+            {
+                view.SelectEntitiesConnectedToSolid(typeCode, solidId);
+                return true;
+            });
+        }
+
+        internal void SetBeamAnnotationMode(AnnotationType annotationType, DiagramValueDisplayMode displayMode, bool refreshView)
+        {
+            if (!Enum.IsDefined(typeof(AnnotationType), annotationType))
+                throw new ArgumentOutOfRangeException(nameof(annotationType));
+            if (!Enum.IsDefined(typeof(DiagramValueDisplayMode), displayMode))
+                throw new ArgumentOutOfRangeException(nameof(displayMode));
+
+            WithBinding(view =>
+            {
+                view.SetBeamAnnotationMode((int)annotationType, (int)displayMode, refreshView);
+                return true;
+            });
+        }
+
         private void SelectConnected(EntityType entityType, IEntity source, string parameterName, Action<dynamic, int, int> select)
         {
-            // Connected selection uses its own type codes. Code zero denotes general geometry.
-            int typeCode = entityType switch
-            {
-                EntityType.Beam => 1,
-                EntityType.Plate => 2,
-                EntityType.Solid => 3,
-                _ => throw new ArgumentOutOfRangeException(nameof(entityType), "Supply an analytical beam, plate or solid type.")
-            };
+            int typeCode = GetConnectedSelectionTypeCode(entityType);
 
             if (source == null)
                 throw new ArgumentNullException(parameterName);
@@ -391,6 +411,15 @@ namespace StaadPro.Interop.Services.View
                 return true;
             });
         }
+
+        // Connected selection uses its own type codes. Code zero denotes general geometry.
+        private static int GetConnectedSelectionTypeCode(EntityType entityType) => entityType switch
+        {
+            EntityType.Beam => 1,
+            EntityType.Plate => 2,
+            EntityType.Solid => 3,
+            _ => throw new ArgumentOutOfRangeException(nameof(entityType), "Supply an analytical beam, plate or solid type.")
+        };
 
         // OpenSTAAD uses one-based type codes independently of the public enum ordinals.
         private static int GetSelectionTypeCode(EntityType entityType) => entityType switch

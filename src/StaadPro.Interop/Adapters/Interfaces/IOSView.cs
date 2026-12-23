@@ -610,5 +610,11 @@ namespace StaadPro.Interop.Adapters.Interfaces
 
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SelectEntitiesConnectedToPlate']/*" />
         void SelectEntitiesConnectedToPlate(EntityType entityType, Plate plate);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SelectEntitiesConnectedToSolid']/*" />
+        void SelectEntitiesConnectedToSolid(EntityType entityType, int solidId);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetBeamAnnotationMode']/*" />
+        void SetBeamAnnotationMode(AnnotationType annotationType, DiagramValueDisplayMode displayMode, bool refreshView);
     }
 }

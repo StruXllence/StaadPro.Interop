@@ -630,5 +630,13 @@ namespace StaadPro.Interop.Adapters.Models
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SelectEntitiesConnectedToPlate']/*" />
         public void SelectEntitiesConnectedToPlate(EntityType entityType, Plate plate) =>
             service.SelectEntitiesConnectedToPlate(entityType, plate);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SelectEntitiesConnectedToSolid']/*" />
+        public void SelectEntitiesConnectedToSolid(EntityType entityType, int solidId) =>
+            service.SelectEntitiesConnectedToSolid(entityType, solidId);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetBeamAnnotationMode']/*" />
+        public void SetBeamAnnotationMode(AnnotationType annotationType, DiagramValueDisplayMode displayMode, bool refreshView) =>
+            service.SetBeamAnnotationMode(annotationType, displayMode, refreshView);
     }
 }

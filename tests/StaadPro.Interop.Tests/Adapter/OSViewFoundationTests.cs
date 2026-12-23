@@ -1074,6 +1074,97 @@ namespace StaadPro.Interop.Tests.Adapter
             Assert.That(native.Calls, Is.EqualTo(new[] { "SelectEntitiesConnectedToNode", "SelectEntitiesConnectedToPlate" }));
         }
 
+        [TestCase(EntityType.Beam, 1)]
+        [TestCase(EntityType.Plate, 2)]
+        [TestCase(EntityType.Solid, 3)]
+        public void SendsTheNativeConnectedSelectionCodeAndSolidNumber(EntityType entityType, int code)
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                new OSViewAdapter(wrapper).SelectEntitiesConnectedToSolid(entityType: entityType, solidId: int.MaxValue);
+
+            Assert.That(native.ConnectedSelectionTypes, Is.EqualTo(new[] { code }));
+            Assert.That(native.ConnectedSelectionSolids, Is.EqualTo(new[] { int.MaxValue }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SelectEntitiesConnectedToSolid" }));
+            Assert.That(native.Threads, Is.EqualTo(new[] { Thread.CurrentThread.ManagedThreadId }));
+        }
+
+        [TestCase(AnnotationType.AxialDiagram, DiagramValueDisplayMode.EndValues, true, 0, 1)]
+        [TestCase(AnnotationType.TorsionDiagram, DiagramValueDisplayMode.MaxAbsoluteValues, false, 1, 2)]
+        [TestCase(AnnotationType.MomentDiagram, DiagramValueDisplayMode.MidSpanValues, true, 2, 3)]
+        [TestCase(AnnotationType.ShearDiagram, DiagramValueDisplayMode.EndValues, false, 3, 1)]
+        [TestCase(AnnotationType.StressDiagram, DiagramValueDisplayMode.MaxAbsoluteValues, true, 4, 2)]
+        [TestCase(AnnotationType.DisplacementDiagram, DiagramValueDisplayMode.MidSpanValues, false, 5, 3)]
+        public void PassesTheDiagramPlacementAndBooleanRefreshFlag(AnnotationType annotationType,
+            DiagramValueDisplayMode displayMode, bool refreshView, int diagram, int placement)
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                wrapper.View.SetBeamAnnotationMode(annotationType: annotationType, displayMode: displayMode, refreshView: refreshView);
+
+            Assert.That(native.BeamAnnotations, Is.EqualTo(new[] { (diagram, placement, refreshView) }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SetBeamAnnotationMode" }));
+            Assert.That(native.Threads, Is.EqualTo(new[] { Thread.CurrentThread.ManagedThreadId }));
+        }
+
+        [Test]
+        public void RejectsInvalidSolidAndBeamAnnotationArgumentsBeforeDispatch()
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                var view = wrapper.View;
+                foreach (EntityType type in new[] { EntityType.Node, EntityType.Surface, EntityType.PhysicalMember, (EntityType)99 })
+                    Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                        view.SelectEntitiesConnectedToSolid(type, 73)).ParamName, Is.EqualTo("entityType"));
+                foreach (int id in new[] { 0, -1 })
+                    Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                        view.SelectEntitiesConnectedToSolid(EntityType.Solid, id)).ParamName, Is.EqualTo("solidId"));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    view.SetBeamAnnotationMode((AnnotationType)6, DiagramValueDisplayMode.EndValues, true)).ParamName,
+                    Is.EqualTo("annotationType"));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    view.SetBeamAnnotationMode(AnnotationType.MomentDiagram, (DiagramValueDisplayMode)0, false)).ParamName,
+                    Is.EqualTo("displayMode"));
+            }
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void SolidSelectionAndBeamAnnotationRejectAReplacedView()
+        {
+            var original = new Native();
+            var replacement = new Native();
+            var root = new Root { View = original };
+            using (var wrapper = new OpenStaadWrapper(root))
+            {
+                var captured = wrapper.View;
+                root.View = replacement;
+                wrapper.RefreshComObjects();
+                Assert.Throws<InvalidOperationException>(() => captured.SelectEntitiesConnectedToSolid(EntityType.Plate, 73));
+                Assert.Throws<InvalidOperationException>(() =>
+                    captured.SetBeamAnnotationMode(AnnotationType.MomentDiagram, DiagramValueDisplayMode.EndValues, true));
+            }
+            Assert.That(original.Calls, Is.Empty);
+            Assert.That(replacement.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void SolidSelectionAndBeamAnnotationPropagateNativeFailuresWithoutRetry()
+        {
+            var failure = new COMException("View request failed.");
+            var native = new Native { OnCall = () => throw failure };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                Assert.That(Assert.Throws<COMException>(() =>
+                    wrapper.View.SelectEntitiesConnectedToSolid(EntityType.Plate, 73)), Is.SameAs(failure));
+                Assert.That(Assert.Throws<COMException>(() =>
+                    wrapper.View.SetBeamAnnotationMode(AnnotationType.MomentDiagram, DiagramValueDisplayMode.EndValues, true)),
+                    Is.SameAs(failure));
+            }
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SelectEntitiesConnectedToSolid", "SetBeamAnnotationMode" }));
+        }
+
         [TestCase(MissingAttribute.Property, 1)]
         [TestCase(MissingAttribute.ElasticModulus, 2)]
         [TestCase(MissingAttribute.MaterialDensity, 3)]

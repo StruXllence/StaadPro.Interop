@@ -407,5 +407,41 @@ var referencePlate = new StaadPro.Interop.Entities.Plate { Id = 42 };
 view.SelectEntitiesConnectedToPlate(entityType: StaadPro.Interop.Enums.EntityType.Solid, plate: referencePlate);
       </code></example>
     </member>
+    <member name="SelectEntitiesConnectedToSolid">
+      <summary>Requests selection of analytical beams, plates or solids connected to a solid in the acquired model.</summary>
+      <param name="entityType">The kind of connected entity to select. Use <see cref="StaadPro.Interop.Enums.EntityType.Beam"/>, <see cref="StaadPro.Interop.Enums.EntityType.Plate"/> or <see cref="StaadPro.Interop.Enums.EntityType.Solid"/>.</param>
+      <param name="solidId">The positive analytical solid number in the active model.</param>
+      <remarks>
+        <para>OpenSTAAD resolves connectivity for the supplied ID. The adapter uses the connected-selection codes 1, 2 and 3 for beams, plates and solids. Native zero selects general geometry, so <c>EntityType.Node</c> is rejected.</para>
+        <para>Call on the acquired session's COM apartment. The native request returns void. Read the selection separately if subsequent work depends on which entities were selected.</para>
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException">The entity type is unsupported or the solid number is nonpositive.</exception>
+      <exception cref="System.InvalidOperationException">The captured View binding is disposed or replaced.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the selection request.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks <c>SelectEntitiesConnectedToSolid</c>.</exception>
+      <example><code>
+view.SelectEntitiesConnectedToSolid(entityType: StaadPro.Interop.Enums.EntityType.Plate, solidId: 73);
+      </code></example>
+    </member>
+    <member name="SetBeamAnnotationMode">
+      <summary>Changes the annotation value placement for a beam result diagram in the current STAAD.Pro view.</summary>
+      <param name="annotationType">The beam result diagram to annotate. Choose a defined axial, torsion, moment, shear, stress or displacement diagram.</param>
+      <param name="displayMode">Where to take the displayed values. Choose beam ends, maximum absolute values or mid-span values.</param>
+      <param name="refreshView">True to ask STAAD.Pro to refresh the viewing windows immediately with the new setting. False leaves refresh timing to the caller.</param>
+      <remarks>
+        <para>Analyze the model, enter Postprocessing and display the relevant beam result diagram before calling. OpenSTAAD applies the setting to the current view and available results. This call requests a presentation change.</para>
+        <para>Call on the acquired session's COM apartment. The native request accepts a Boolean refresh flag and returns void. Verify the result in the view when needed.</para>
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException">The annotation type or value placement is undefined.</exception>
+      <exception cref="System.InvalidOperationException">The captured View binding is disposed or replaced.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the annotation request.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks <c>SetBeamAnnotationMode</c>.</exception>
+      <example><code>
+view.SetBeamAnnotationMode(
+    annotationType: StaadPro.Interop.Enums.AnnotationType.MomentDiagram,
+    displayMode: StaadPro.Interop.Enums.DiagramValueDisplayMode.EndValues,
+    refreshView: true);
+      </code></example>
+    </member>
   </members>
 </doc>

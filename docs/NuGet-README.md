@@ -36,7 +36,7 @@ For a pinned SDK-style project reference, use a [published version](https://www.
   <TargetFramework>net481</TargetFramework>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261222.4" />
+  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261223" />
 </ItemGroup>
 ```
 Enable prerelease packages when searching in Visual Studio. The [installation guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md) covers runtime requirements, public and local feeds, and consumer setup.
@@ -68,9 +68,9 @@ internal static class Program
 ```
 Call OpenSTAAD on the application's established STA thread. For a specific model path or a different acquisition mode, see [connection and lifecycle guidance](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md#acquire-a-specific-model).
 
-## Version 1.0.0-preview.20261222.4
+## Version 1.0.0-preview.20261223
 
-Use `SelectEntitiesConnectedToNode` or `SelectEntitiesConnectedToPlate` to select beams, plates or solids connected to a node or plate in the current model. Only the source entity’s positive `Id` is required. [View selection examples](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/View-Entity-Visibility.md#select-entities-connected-to-a-node-or-plate).
+Use `SelectEntitiesConnectedToSolid` to select beams, plates or solids connected to a solid. Use `SetBeamAnnotationMode` to display end, maximum absolute or mid-span values on a beam result diagram. [View examples](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/View-Entity-Visibility.md#select-entities-connected-to-a-solid).
 
 ## Geometry and connectivity
 

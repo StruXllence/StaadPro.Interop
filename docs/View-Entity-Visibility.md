@@ -101,6 +101,29 @@ wrapper.View.SelectEntitiesConnectedToPlate(
 
 The target can be `EntityType.Beam`, `EntityType.Plate` or `EntityType.Solid`. The native methods use code zero for general geometry. To avoid a broader selection, the adapter rejects `EntityType.Node`, which also has the value zero. Each call runs on the session's COM apartment and returns void. Check the selected entities separately if the next step depends on the result. [Bentley OpenSTAAD View reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/view.html).
 
+## Select entities connected to a solid
+
+Pass the analytical solid number in the acquired model to `SelectEntitiesConnectedToSolid`. Select connected entities using `EntityType.Beam`, `EntityType.Plate` or `EntityType.Solid`. The number must be positive and belong to the model. OpenSTAAD resolves the connectivity.
+
+```csharp
+wrapper.View.SelectEntitiesConnectedToSolid(entityType: StaadPro.Interop.Enums.EntityType.Plate, solidId: 73);
+```
+
+Replace `73` with the solid number in your model. The native code zero selects general geometry, so this operation rejects `EntityType.Node`. Use the current selection to verify what the void request selected.
+
+## Annotate beam result diagrams
+
+After analysis, enter Postprocessing and display the beam result diagram you want to annotate. Pass the diagram type and the values to display to `SetBeamAnnotationMode`. Choose `EndValues`, `MaxAbsoluteValues` or `MidSpanValues`. Setting `refreshView` to true asks STAAD.Pro to refresh its viewing windows immediately.
+
+```csharp
+wrapper.View.SetBeamAnnotationMode(
+    annotationType: StaadPro.Interop.Enums.AnnotationType.MomentDiagram,
+    displayMode: StaadPro.Interop.Enums.DiagramValueDisplayMode.EndValues,
+    refreshView: true);
+```
+
+The example displays bending moment values at beam ends. The request changes the display of available analysis results. Call it on the session's COM apartment. [Bentley OpenSTAAD View reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/view.html).
+
 ## Entity identity and validation
 
 `HidePlate` needs a non-null `Plate` with a positive analytical plate number. Only `Id` is read, once before dispatch. `A`, `B`, `C`, `D`, connectivity and other geometry fields are not required or queried. The managed object is not modified or sent to COM. A later change to the caller's object cannot change the captured ID, but the caller must coordinate concurrent edits while it is being captured.

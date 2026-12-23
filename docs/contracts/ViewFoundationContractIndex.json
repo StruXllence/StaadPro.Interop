@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-22",
+  "date": "2026-12-23",
   "functions": [
     {
       "managedName": "ShowFront",
@@ -575,6 +575,30 @@
       },
       "inputContract": "Maps Beam, Plate and Solid to connected-selection codes 1, 2 and 3. Supplies the captured positive analytical plate number as Int32.",
       "resultContract": "Submits one native void selection request on the captured View.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SelectEntitiesConnectedToSolid",
+      "returnType": "void",
+      "nativeName": "SelectEntitiesConnectedToSolid",
+      "parameters": "EntityType entityType, int solidId",
+      "contractsByYear": {
+        "2025": "void OSViewUI::SelectEntitiesConnectedToSolid(const VARIANT FAR& entityType, const VARIANT FAR& solidNo)"
+      },
+      "inputContract": "Maps Beam, Plate and Solid to connected-selection codes 1, 2 and 3. Passes the positive analytical solid number unchanged.",
+      "resultContract": "Submits one native void selection request on the captured View.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SetBeamAnnotationMode",
+      "returnType": "void",
+      "nativeName": "SetBeamAnnotationMode",
+      "parameters": "AnnotationType annotationType, DiagramValueDisplayMode displayMode, bool refreshView",
+      "contractsByYear": {
+        "2025": "void OSViewUI::SetBeamAnnotationMode(const VARIANT FAR& Type, const VARIANT FAR& DWFlags, const VARIANT FAR& refreshFlag)"
+      },
+      "inputContract": "Passes the defined diagram code (0 to 5), value placement code (1 to 3) and Boolean refresh request.",
+      "resultContract": "Submits one native void request for the beam result diagram in the active post-processing view.",
       "nativeRuntimeQualified": false
     }
   ],

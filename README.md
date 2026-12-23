@@ -67,9 +67,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom, visibility and selection | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261222.4
+## Latest preview — 1.0.0-preview.20261223
 
-Use `SelectEntitiesConnectedToNode` or `SelectEntitiesConnectedToPlate` to select beams, plates or solids connected to a node or plate in the current model. Only the source entity’s positive `Id` is required. [View selection examples](docs/View-Entity-Visibility.md#select-entities-connected-to-a-node-or-plate).
+Use `SelectEntitiesConnectedToSolid` to select beams, plates or solids connected to a solid. Use `SetBeamAnnotationMode` to display end, maximum absolute or mid-span values on a beam result diagram. [View examples](docs/View-Entity-Visibility.md#select-entities-connected-to-a-solid).
 
 ## Detached geometry diagnostics
 

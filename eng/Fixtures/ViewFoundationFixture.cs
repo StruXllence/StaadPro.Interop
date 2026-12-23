@@ -208,6 +208,9 @@ namespace PackageVerification
             public readonly List<int> ConnectedSelectionMembers = new List<int>();
             public readonly List<int> ConnectedSelectionNodes = new List<int>();
             public readonly List<int> ConnectedSelectionPlates = new List<int>();
+            public readonly List<int> ConnectedSelectionSolids = new List<int>();
+            public readonly List<(int Diagram, int Placement, bool Refresh)> BeamAnnotations =
+                new List<(int Diagram, int Placement, bool Refresh)>();
 
             public void SelectMembersParallelTo(object axis)
             {
@@ -225,6 +228,18 @@ namespace PackageVerification
 
             public void SelectEntitiesConnectedToPlate(object entityType, object plateNo) =>
                 RecordConnected(nameof(SelectEntitiesConnectedToPlate), entityType, plateNo, ConnectedSelectionPlates);
+
+            public void SelectEntitiesConnectedToSolid(object entityType, object solidNo) =>
+                RecordConnected(nameof(SelectEntitiesConnectedToSolid), entityType, solidNo, ConnectedSelectionSolids);
+
+            public void SetBeamAnnotationMode(object type, object flags, object refreshFlag)
+            {
+                if (!(type is int diagram) || diagram < 0 || diagram > 5 ||
+                    !(flags is int placement) || placement < 1 || placement > 3 || !(refreshFlag is bool refresh))
+                    throw new ArgumentException("Beam annotation requires two documented Int32 codes and a Boolean refresh flag.");
+                BeamAnnotations.Add((diagram, placement, refresh));
+                Record(nameof(SetBeamAnnotationMode));
+            }
 
             private void RecordConnected(string operation, object entityType, object sourceNo, List<int> sources)
             {

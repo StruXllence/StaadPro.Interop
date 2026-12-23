@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261223 - 23 December 2026
+
+Added `SelectEntitiesConnectedToSolid` for selecting connected beams, plates or solids using a positive solid ID. Added `SetBeamAnnotationMode` for choosing the values shown on a beam result diagram and optionally refreshing the view. [View examples](View-Entity-Visibility.md#select-entities-connected-to-a-solid).
+
 ## 1.0.0-preview.20261222.4 - 22 December 2026
 
 Added `SelectEntitiesConnectedToNode` and `SelectEntitiesConnectedToPlate` to `IOSView` and `OSViewAdapter`. Both use a positive analytical ID and accept `Beam`, `Plate` or `Solid` as the selection target. [View selection examples](View-Entity-Visibility.md#select-entities-connected-to-a-node-or-plate).
