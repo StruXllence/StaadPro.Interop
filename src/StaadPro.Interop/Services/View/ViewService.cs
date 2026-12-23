@@ -419,6 +419,30 @@ namespace StaadPro.Interop.Services.View
             });
         }
 
+        internal void SetDiagramMode(DiagramType diagramType, bool showLabel, bool refreshView)
+        {
+            if (!Enum.IsDefined(typeof(DiagramType), diagramType))
+                throw new ArgumentOutOfRangeException(nameof(diagramType));
+
+            WithBinding(view =>
+            {
+                int code = (int)diagramType;
+                if (code >= (int)DiagramType.HidePiping)
+                {
+                    // STAAD.Pro 2026 removed the gap at native diagram code 17.
+                    code = wrapper.StaadVersion?.Major switch
+                    {
+                        24 or 25 => code,
+                        26 => code - 1,
+                        _ => throw new NotSupportedException("The selected diagram mode requires a recognized STAAD.Pro 2024, 2025 or 2026 version.")
+                    };
+                }
+
+                view.SetDiagramMode(code, showLabel, refreshView);
+                return true;
+            });
+        }
+
         private void SelectConnected(EntityType entityType, IEntity source, string parameterName, Action<dynamic, int, int> select)
         {
             int typeCode = GetConnectedSelectionTypeCode(entityType);

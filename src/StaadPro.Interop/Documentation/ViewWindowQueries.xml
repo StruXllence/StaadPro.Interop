@@ -479,5 +479,27 @@ view.SetReactionAnnotationMode(
     refresh: true);
       </code></example>
     </member>
+    <member name="SetDiagramMode">
+      <summary>Sets the label or display flag for the specified STAAD.Pro diagram in the active view.</summary>
+      <param name="diagramType">The diagram or rendering mode to change. Use a named <see cref="StaadPro.Interop.Enums.DiagramType"/> value.</param>
+      <param name="showLabel">True to turn the selected mode's display flag on. False to turn it off.</param>
+      <param name="refreshView">True to request a refresh of the STAAD.Pro viewing windows.</param>
+      <remarks>
+        <para>Use this method to turn the selected diagram flag on or off. Use <c>SetBeamAnnotationMode</c>, <c>SetNodeAnnotationMode</c> or <c>SetReactionAnnotationMode</c> to choose the placement or result component of specific annotations.</para>
+        <para>OpenSTAAD uses different codes for modes from <c>HidePiping</c> onward in STAAD.Pro 2026. The adapter uses the acquired session's native version to translate those modes. For plate or solid stress in 2026, choose a stress type in STAAD.Pro before turning the mode on. Deck modes require STAAD.beava.</para>
+        <para>Call on the session's COM apartment with the relevant model and results available. The native request returns void. Inspect the view to confirm the requested display state.</para>
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException"><paramref name="diagramType"/> is undefined.</exception>
+      <exception cref="System.NotSupportedException">The selected mode needs version-specific translation and the STAAD version is unavailable or outside the reviewed releases.</exception>
+      <exception cref="System.InvalidOperationException">The captured View binding is disposed or replaced.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the request.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View lacks <c>SetDiagramMode</c>.</exception>
+      <example><code>
+view.SetDiagramMode(
+    diagramType: StaadPro.Interop.Enums.DiagramType.Displacement,
+    showLabel: true,
+    refreshView: true);
+      </code></example>
+    </member>
   </members>
 </doc>

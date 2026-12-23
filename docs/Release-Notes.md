@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261223.2 - 23 December 2026
+
+Added `SetDiagramMode` to control diagram labels using the acquired STAAD.Pro version. Added `StaadInput.CalculateAxialStopArea` to calculate the auxiliary member area of an elastic sliding stop. [Diagram labels](View-Entity-Visibility.md#show-or-hide-diagram-labels) · [Elastic stop area](Support-Foundations.md#calculate-an-elastic-stops-auxiliary-member-area).
+
 ## 1.0.0-preview.20261223.1 - 23 December 2026
 
 Added `SetNodeAnnotationMode` and `SetReactionAnnotationMode` to `IOSView` and `OSViewAdapter`. Both expose the native annotation choices as typed inputs and let the caller request a viewing-window refresh. [View examples](View-Entity-Visibility.md#annotate-node-displacements-and-support-reactions).

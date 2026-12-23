@@ -260,6 +260,16 @@ namespace PackageVerification
                 Record(nameof(SetReactionAnnotationMode));
             }
 
+            public readonly List<(int Code, bool Show, bool Refresh)> DiagramModes = new List<(int Code, bool Show, bool Refresh)>();
+
+            public void SetDiagramMode(object mode, object showFlag, object refreshFlag)
+            {
+                if (!(mode is int code) || !(showFlag is bool show) || !(refreshFlag is bool refresh))
+                    throw new ArgumentException("Diagram mode requires a boxed Int32 code and two Boolean flags.");
+                DiagramModes.Add((code, show, refresh));
+                Record(nameof(SetDiagramMode));
+            }
+
             private void RecordConnected(string operation, object entityType, object sourceNo, List<int> sources)
             {
                 if (!(entityType is int code) || code < 1 || code > 3 || !(sourceNo is int id) || id <= 0)

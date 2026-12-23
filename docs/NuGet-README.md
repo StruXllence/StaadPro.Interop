@@ -36,7 +36,7 @@ For a pinned SDK-style project reference, use a [published version](https://www.
   <TargetFramework>net481</TargetFramework>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261223.1" />
+  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261223.2" />
 </ItemGroup>
 ```
 Enable prerelease packages when searching in Visual Studio. The [installation guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md) covers runtime requirements, public and local feeds, and consumer setup.
@@ -68,9 +68,9 @@ internal static class Program
 ```
 Call OpenSTAAD on the application's established STA thread. For a specific model path or a different acquisition mode, see [connection and lifecycle guidance](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md#acquire-a-specific-model).
 
-## Version 1.0.0-preview.20261223.1
+## Version 1.0.0-preview.20261223.2
 
-Use `SetNodeAnnotationMode` and `SetReactionAnnotationMode` to choose displacement and support reaction annotations in Postprocessing. Pass `refresh: true` to apply the display update immediately. [View examples](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/View-Entity-Visibility.md#annotate-node-displacements-and-support-reactions).
+Added `SetDiagramMode` to control diagram labels using the acquired STAAD.Pro version. Added `StaadInput.CalculateAxialStopArea` to calculate the auxiliary member area of an elastic sliding stop. [Diagram labels](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/View-Entity-Visibility.md#show-or-hide-diagram-labels) · [Elastic stop area](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Support-Foundations.md#calculate-an-elastic-stops-auxiliary-member-area).
 
 ## Geometry and connectivity
 

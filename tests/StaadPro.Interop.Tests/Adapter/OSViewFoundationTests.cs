@@ -1252,6 +1252,90 @@ namespace StaadPro.Interop.Tests.Adapter
             Assert.That(native.Calls, Is.EqualTo(new[] { "SetNodeAnnotationMode", "SetReactionAnnotationMode" }));
         }
 
+        [TestCase(24, 18, 21, 30)]
+        [TestCase(25, 18, 21, 30)]
+        [TestCase(26, 17, 20, 29)]
+        public void TranslatesVersionedDiagramModesAndPreservesTheFlags(int version, int pipingCode, int plateCode, int deckCode)
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native, Major = version }))
+            {
+                var view = new OSViewAdapter(wrapper);
+                view.SetDiagramMode(DiagramType.FillPlatesAndSolids, showLabel: true, refreshView: false);
+                view.SetDiagramMode(DiagramType.HidePiping, showLabel: false, refreshView: true);
+                view.SetDiagramMode(DiagramType.PlateStress, showLabel: true, refreshView: true);
+                view.SetDiagramMode(DiagramType.DeckVehicles, showLabel: false, refreshView: false);
+            }
+
+            Assert.That(native.DiagramModes, Is.EqualTo(new[]
+            {
+                (15, true, false), (pipingCode, false, true), (plateCode, true, true), (deckCode, false, false)
+            }));
+            Assert.That(native.Calls, Is.All.EqualTo("SetDiagramMode"));
+            Assert.That(native.Threads, Is.All.EqualTo(Thread.CurrentThread.ManagedThreadId));
+        }
+
+        [TestCase(0)]
+        [TestCase(27)]
+        public void UsesSharedDiagramCodesAndRejectsVersionedCodesOnUnrecognizedReleases(int version)
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native, Major = version }))
+            {
+                wrapper.View.SetDiagramMode(DiagramType.Displacement, showLabel: true, refreshView: false);
+                Assert.Throws<NotSupportedException>(() =>
+                    wrapper.View.SetDiagramMode(DiagramType.HidePiping, showLabel: true, refreshView: false));
+            }
+
+            Assert.That(native.DiagramModes, Is.EqualTo(new[] { (1, true, false) }));
+        }
+
+        [Test]
+        public void RejectsUndefinedDiagramTypesBeforeDispatch()
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                foreach (int code in new[] { -1, 17, 31 })
+                    Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                        wrapper.View.SetDiagramMode((DiagramType)code, false, false)).ParamName, Is.EqualTo("diagramType"));
+            }
+
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void RejectsDiagramRequestsOnAReplacedView()
+        {
+            var original = new Native();
+            var replacement = new Native();
+            var root = new Root { View = original, Major = 25 };
+            using (var wrapper = new OpenStaadWrapper(root))
+            {
+                var captured = wrapper.View;
+                root.View = replacement;
+                root.Major = 26;
+                wrapper.RefreshComObjects();
+                Assert.Throws<InvalidOperationException>(() => captured.SetDiagramMode(DiagramType.HidePiping, true, true));
+                wrapper.View.SetDiagramMode(DiagramType.HidePiping, true, true);
+            }
+
+            Assert.That(original.Calls, Is.Empty);
+            Assert.That(replacement.DiagramModes, Is.EqualTo(new[] { (17, true, true) }));
+        }
+
+        [Test]
+        public void PropagatesDiagramModeFailureWithoutRetry()
+        {
+            var failure = new COMException("Diagram mode could not be changed.");
+            var native = new Native { OnCall = () => throw failure };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.That(Assert.Throws<COMException>(() =>
+                    wrapper.View.SetDiagramMode(DiagramType.Displacement, true, true)), Is.SameAs(failure));
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SetDiagramMode" }));
+        }
+
         [TestCase(MissingAttribute.Property, 1)]
         [TestCase(MissingAttribute.ElasticModulus, 2)]
         [TestCase(MissingAttribute.MaterialDensity, 3)]

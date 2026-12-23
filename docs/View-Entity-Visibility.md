@@ -139,6 +139,21 @@ wrapper.View.SetReactionAnnotationMode(
 
 Display the results you want to annotate. The first call leaves refresh timing to the caller. The second asks STAAD.Pro to refresh its viewing windows. Both send one request and return void. Check the view to verify the annotations. [Bentley OpenSTAAD View reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/view.html).
 
+## Show or hide diagram labels
+
+Use `SetDiagramMode` when you want to turn the label or display flag for a STAAD diagram on or off. Use a named `DiagramType` value. Pass `refreshView: true` to request a viewing-window refresh. Use the beam, node or reaction annotation methods to select the placement or component of result values.
+
+```csharp
+wrapper.View.SetDiagramMode(
+    diagramType: StaadPro.Interop.Enums.DiagramType.Displacement,
+    showLabel: true,
+    refreshView: true);
+```
+
+STAAD.Pro 2024 and 2025 use the original diagram codes. STAAD.Pro 2026 shifts the codes from `HidePiping` through `DeckVehicles` down by one. The adapter uses the captured native version for that translation. A missing or unrecognized version raises `NotSupportedException` for those modes. The earlier diagram codes are shared.
+
+In 2026, choose a stress type in STAAD.Pro before showing plate or solid stress. Deck diagrams require STAAD.beava. The call uses the active view and returns void. Check the view to confirm the change.
+
 ## Entity identity and validation
 
 `HidePlate` needs a non-null `Plate` with a positive analytical plate number. Only `Id` is read, once before dispatch. `A`, `B`, `C`, `D`, connectivity and other geometry fields are not required or queried. The managed object is not modified or sent to COM. A later change to the caller's object cannot change the captured ID, but the caller must coordinate concurrent edits while it is being captured.

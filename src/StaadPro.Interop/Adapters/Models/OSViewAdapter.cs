@@ -646,5 +646,9 @@ namespace StaadPro.Interop.Adapters.Models
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetReactionAnnotationMode']/*" />
         public void SetReactionAnnotationMode(ReactionAnnotationType reactionAnnotationType, bool refresh) =>
             service.SetReactionAnnotationMode(reactionAnnotationType, refresh);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetDiagramMode']/*" />
+        public void SetDiagramMode(DiagramType diagramType, bool showLabel, bool refreshView) =>
+            service.SetDiagramMode(diagramType, showLabel, refreshView);
     }
 }

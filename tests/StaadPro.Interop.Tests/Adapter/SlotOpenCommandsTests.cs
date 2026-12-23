@@ -8,6 +8,42 @@ namespace StaadPro.Interop.Tests.Adapter
     [TestFixture]
     public sealed class SlotOpenCommandsTests
     {
+        [Test]
+        public void CalculatesTheAxialAreaUsedByTheElasticStopCommands()
+        {
+            double area = StaadInput.CalculateAxialStopArea(stopStiffness: 2000, memberLength: 4, elasticModulus: 80000);
+            Assert.That(area, Is.EqualTo(0.1).Within(1e-14));
+
+            var axis = GlobalAxis.X;
+            var open = SlotBaseRestraints.GuidedPin(21, axis);
+            var slot = new SlotSupport(open, axis, null, new SlotEnd(0.125, 2000));
+            var anchor = new AxialStopAnchor(41, 51, 2, 0, 0, 4, 80000);
+            var commands = StaadInput.BuildContact(slot, SlotContactState.Positive, anchor);
+
+            Assert.That(commands.Sections["PROPERTY_LINES"], Is.EqualTo("51 PRIS AX 0.1"));
+        }
+
+        [TestCase(0.0)]
+        [TestCase(-1.0)]
+        [TestCase(double.NaN)]
+        [TestCase(double.PositiveInfinity)]
+        public void RejectsAnInvalidAxialSizingInput(double invalid)
+        {
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                StaadInput.CalculateAxialStopArea(invalid, 4, 80000)).ParamName, Is.EqualTo("stopStiffness"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                StaadInput.CalculateAxialStopArea(2000, invalid, 80000)).ParamName, Is.EqualTo("memberLength"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                StaadInput.CalculateAxialStopArea(2000, 4, invalid)).ParamName, Is.EqualTo("elasticModulus"));
+        }
+
+        [Test]
+        public void RejectsAnAxialAreaOutsideDoublePrecision()
+        {
+            Assert.Throws<ArgumentException>(() => StaadInput.CalculateAxialStopArea(double.Epsilon, 1, double.MaxValue));
+            Assert.Throws<ArgumentException>(() => StaadInput.CalculateAxialStopArea(double.MaxValue, 2, 1));
+        }
+
         [Test, SetCulture("de-DE")]
         public void FormatsElasticStopBreakpointsInTheSameUnitsAsTheBuiltCurve()
         {

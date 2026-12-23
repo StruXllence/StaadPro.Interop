@@ -491,6 +491,10 @@ var springSlot = new SlotSupport(springOpen, springAxis, null, new SlotEnd(0.125
 string springPoint = StaadInput.FormatMultilinearSpringPoint(springSlot, SlotContactState.Positive);
 ~~~
 
+## Calculate an elastic stop's auxiliary member area
+
+Use `StaadInput.CalculateAxialStopArea(stopStiffness: 2000, memberLength: 4, elasticModulus: 80000)` to inspect the required area before building the contact commands. The example yields `0.1` in squared length units. Use consistent force and length units and the length represented by the auxiliary member's coordinates. `BuildContact` calculates the same area from its placed member and prepares the whole contact branch.
+
 ## Format a rigid stop displacement
 
 Call `StaadInput.FormatSupportDisplacement(slot, state)` when a rigid stop already defines the displacement. It uses the support node and sliding axis and takes the sign from the requested contact direction. Use `BuildContact` for the matching enforced restraint or to model an elastic stop with an auxiliary node.

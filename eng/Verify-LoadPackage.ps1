@@ -510,6 +510,16 @@ try {
     if ((@($breakpoint.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'slot,state') { throw 'Incorrect elastic stop breakpoint parameters.' }
     if ($supportGuide -notmatch 'Format a multilinear spring breakpoint') { throw 'Missing elastic stop breakpoint guidance.' }
     $supportSnippets += '{' + $newLine + $breakpoint.SelectSingleNode('example/code').InnerText + $newLine + '}'
+    $areaId = 'M:StaadPro.Interop.Models.Support.StaadInput.CalculateAxialStopArea(System.Double,System.Double,System.Double)'
+    $area = $xml.SelectSingleNode("//member[@name='$areaId']")
+    foreach ($tag in @('summary','remarks','returns','exception','example/code')) {
+        if ($null -eq $area -or $null -eq $area.SelectSingleNode($tag)) { throw "Incomplete elastic stop area IntelliSense: $tag." }
+    }
+    if ((@($area.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'stopStiffness,memberLength,elasticModulus' -or
+        $supportGuide -notmatch 'CalculateAxialStopArea') {
+        throw 'Incomplete elastic stop area parameters or usage guidance.'
+    }
+    $supportSnippets += '{' + $newLine + $area.SelectSingleNode('example/code').InnerText + $newLine + '}'
 
     $displacementFormatId = 'M:StaadPro.Interop.Models.Support.StaadInput.FormatSupportDisplacement(System.Int32,StaadPro.Interop.Enums.GlobalAxis,System.Double)'
     $displacementFormat = $xml.SelectSingleNode("//member[@name='$displacementFormatId']")
@@ -713,13 +723,13 @@ try {
     $viewGuide += $entityVisibilityGuide
     foreach ($owner in @('Adapters.Interfaces.IOSView', 'Adapters.Models.OSViewAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 53) { throw 'Expected 53 documented View functions.' }
-        foreach ($function in @('ShowFront','ShowBack','ShowLeft','ShowRight','ShowPlan','ShowBottom','ShowIsometric','RotateUp','RotateDown','RotateLeft','RotateRight','SpinLeft','SpinRight','ZoomAll','ZoomExtentsMainView','ShowAllMembers','HideAllMembers','ShowMember','ShowMembers','HideMember','HideMembers','HidePlate','HidePlates','HideSolid','HideSolids','HideSurface','HideSurfaces','HideEntity','SelectEntities','SelectGroup','SelectInverse','SelectByMissingAttribute','SelectMembersParallelTo','SelectEntitiesConnectedToMember','SelectEntitiesConnectedToNode','SelectEntitiesConnectedToPlate','SelectEntitiesConnectedToSolid','SetBeamAnnotationMode','SetNodeAnnotationMode','SetReactionAnnotationMode','CloseActiveWindow','GetWindowCount','GetWindowTitle','SetActiveWindow','SetActiveWindowPositionAndSize','GetApplicationDesktopSize','CreateNewViewForSelections','OpenView','SaveView','RenameActiveView','DetachActiveView','RefreshView')) {
+        if ($entries.Count -ne 54) { throw 'Expected 54 documented View functions.' }
+        foreach ($function in @('ShowFront','ShowBack','ShowLeft','ShowRight','ShowPlan','ShowBottom','ShowIsometric','RotateUp','RotateDown','RotateLeft','RotateRight','SpinLeft','SpinRight','ZoomAll','ZoomExtentsMainView','ShowAllMembers','HideAllMembers','ShowMember','ShowMembers','HideMember','HideMembers','HidePlate','HidePlates','HideSolid','HideSolids','HideSurface','HideSurfaces','HideEntity','SelectEntities','SelectGroup','SelectInverse','SelectByMissingAttribute','SelectMembersParallelTo','SelectEntitiesConnectedToMember','SelectEntitiesConnectedToNode','SelectEntitiesConnectedToPlate','SelectEntitiesConnectedToSolid','SetBeamAnnotationMode','SetNodeAnnotationMode','SetReactionAnnotationMode','SetDiagramMode','CloseActiveWindow','GetWindowCount','GetWindowTitle','SetActiveWindow','SetActiveWindowPositionAndSize','GetApplicationDesktopSize','CreateNewViewForSelections','OpenView','SaveView','RenameActiveView','DetachActiveView','RefreshView')) {
             if ($viewGuide -notmatch $function) { throw "Missing View guidance for $function." }
         }
         foreach ($entry in $entries) {
             $viewTags = @('summary','remarks','example/code')
-            if ($entry.name -notmatch '\.(?:CreateNewViewForSelections(?:\(|$)|DetachActiveView$|RefreshView$|Hide(?:Plates|Solids|Surfaces|Entity)\(|Select(?:Entities|Group|Inverse|ByMissingAttribute|MembersParallelTo|EntitiesConnectedTo(?:Member|Node|Plate|Solid))\(|Set(?:Beam|Node|Reaction)AnnotationMode\()') { $viewTags += 'returns' }
+            if ($entry.name -notmatch '\.(?:CreateNewViewForSelections(?:\(|$)|DetachActiveView$|RefreshView$|Hide(?:Plates|Solids|Surfaces|Entity)\(|Select(?:Entities|Group|Inverse|ByMissingAttribute|MembersParallelTo|EntitiesConnectedTo(?:Member|Node|Plate|Solid))\(|Set(?:DiagramMode|(?:Beam|Node|Reaction)AnnotationMode)\()') { $viewTags += 'returns' }
             foreach ($tag in $viewTags) {
                 if ([string]::IsNullOrWhiteSpace($entry.SelectSingleNode($tag).InnerText)) { throw "Incomplete View $tag." }
             }
@@ -727,7 +737,7 @@ try {
             $viewSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.ViewFoundationFixture.Root { View = new PackageVerification.ViewFoundationFixture.Native() })) {' + $newLine + $binding + $newLine + $entry.SelectSingleNode('example/code').InnerText + $newLine + '}'
         }
     }
-    if ($viewSnippets.Count -ne 106) { throw 'Expected 106 View XML examples.' }
+    if ($viewSnippets.Count -ne 108) { throw 'Expected 108 View XML examples.' }
     foreach ($signature in @(
         'HidePlate(StaadPro.Interop.Entities.Plate)', 'HidePlates(System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate})', 'HideSolid(System.Int32)', 'HideSolids(System.Collections.Generic.IEnumerable{System.Int32})', 'HideSurface(System.Int32)',
         'HideSurfaces(System.Collections.Generic.IEnumerable{System.Int32})', 'HideEntity(StaadPro.Interop.Common.IEntity)',
@@ -739,6 +749,7 @@ try {
         'SetBeamAnnotationMode(StaadPro.Interop.Enums.AnnotationType,StaadPro.Interop.Enums.DiagramValueDisplayMode,System.Boolean)',
         'SetNodeAnnotationMode(StaadPro.Interop.Enums.NodeAnnotationType,System.Boolean)',
         'SetReactionAnnotationMode(StaadPro.Interop.Enums.ReactionAnnotationType,System.Boolean)',
+        'SetDiagramMode(StaadPro.Interop.Enums.DiagramType,System.Boolean,System.Boolean)',
         'GetWindowCount', 'GetWindowTitle(System.Int32)', 'SetActiveWindow(System.Int32)',
         'SetActiveWindowPositionAndSize(System.Int32,System.Int32,System.Int32,System.Int32)', 'GetApplicationDesktopSize',
         'CreateNewViewForSelections', 'CreateNewViewForSelections(StaadPro.Interop.Enums.ViewOptions)',
@@ -799,6 +810,10 @@ try {
             (@($contract.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'annotationType,displayMode,refreshView') {
             throw 'Incorrect beam annotation parameters.'
         }
+        if ($signature.StartsWith('SetDiagramMode(') -and
+            (@($contract.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'diagramType,showLabel,refreshView') {
+            throw 'Incorrect diagram mode parameters.'
+        }
         if ($signature -cmatch '^Set(Node|Reaction)AnnotationMode\(') {
             $annotationParameter = @{ Node = 'nodeAnnotationType'; Reaction = 'reactionAnnotationType' }[$Matches[1]]
             if ((@($contract.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne "$annotationParameter,refresh") {
@@ -834,7 +849,7 @@ try {
     $positionCode = [regex]::Match($entityVisibilityGuide, '(?ms)^## Move and resize the active window\r?\n.*?```csharp\s*\r?\n(.*?)```').Groups[1].Value
     if ([string]::IsNullOrWhiteSpace($positionCode)) { throw 'Missing window positioning guide example.' }
     $entityVisibilityCode += [Environment]::NewLine + $windowQueryCode + [Environment]::NewLine + $activationCode + [Environment]::NewLine + $positionCode
-    foreach ($heading in @('Read the application desktop size','Open a view of selected objects','Open a saved view','Save and rename a view','Detach and refresh a view','Hide a sequence of plates','Hide a sequence of solids','Hide surfaces and individual entities','Select entities and groups','Invert the selection','Select entities with a missing attribute','Select parallel members and connected entities','Select entities connected to a node or plate','Select entities connected to a solid','Annotate beam result diagrams','Annotate node displacements and support reactions')) {
+    foreach ($heading in @('Read the application desktop size','Open a view of selected objects','Open a saved view','Save and rename a view','Detach and refresh a view','Hide a sequence of plates','Hide a sequence of solids','Hide surfaces and individual entities','Select entities and groups','Invert the selection','Select entities with a missing attribute','Select parallel members and connected entities','Select entities connected to a node or plate','Select entities connected to a solid','Annotate beam result diagrams','Annotate node displacements and support reactions','Show or hide diagram labels')) {
         $pattern = '(?ms)^## ' + [regex]::Escape($heading) + '\r?\n.*?```csharp\s*\r?\n(.*?)```'
         $snippet = [regex]::Match($entityVisibilityGuide, $pattern).Groups[1].Value
         if ([string]::IsNullOrWhiteSpace($snippet)) { throw "Missing guide example for $heading." }
@@ -1057,6 +1072,7 @@ public static class Program
                 plateMat.AssignedPlateIds.SequenceEqual(new[] { 11, 12 }) && ReferenceEquals(plateMat.AssignedPlates.Single(), plate),
                 "installed in-place plate mat refresh");
             Check(StaadInput.FormatMultilinearSpringPoint(-0.125, 2500.5) == "-0.125 2500.5", "installed multilinear spring point");
+            Check(Math.Abs(StaadInput.CalculateAxialStopArea(2000, 4, 80000) - 0.1) < 1e-14, "installed elastic stop area");
             var springAxis = StaadPro.Interop.Enums.GlobalAxis.X;
             var springSlot = new SlotSupport(SlotBaseRestraints.GuidedPin(23, springAxis), springAxis,
                 new SlotEnd(0.125, 2500), new SlotEnd(0.25, 1750));
@@ -1601,6 +1617,15 @@ public static class Program
             Check(viewNative.Calls.Skip(beforeNodeAndReaction).SequenceEqual(new[] { "SetNodeAnnotationMode", "SetReactionAnnotationMode" }) &&
                 viewNative.NodeAnnotations.Single() == (4, false) && viewNative.ReactionAnnotations.Single() == (4, true),
                 "Installed node and support reaction annotation dispatch");
+            int beforeDiagram = viewNative.Calls.Count;
+            selectionView.SetDiagramMode(diagramType: DiagramType.DeckVehicles, showLabel: false, refreshView: true);
+            Check(viewNative.Calls.Skip(beforeDiagram).SequenceEqual(new[] { "SetDiagramMode" }) &&
+                viewNative.DiagramModes.Single() == (29, false, true), "Installed 2026 diagram mode translation");
+            var priorView = new PackageVerification.ViewFoundationFixture.Native();
+            using (var priorWrapper = new OpenStaadWrapper(new PackageVerification.ViewFoundationFixture.Root { View = priorView, Major = 25 }))
+                priorWrapper.View.SetDiagramMode(diagramType: DiagramType.DeckVehicles, showLabel: true, refreshView: false);
+            Check(priorView.DiagramModes.Single() == (30, true, false), "Installed 2025 diagram mode flags");
+
             int callsBeforeInvalidAngle = viewNative.Calls.Count;
             try { wrapper.View.RotateUp(double.NaN); throw new Exception("Nonfinite angle was accepted."); }
             catch (ArgumentOutOfRangeException error) { Check(error.ParamName == "angleDegrees", "Native angle argument name"); }

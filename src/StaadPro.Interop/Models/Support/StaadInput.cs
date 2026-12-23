@@ -70,6 +70,34 @@ namespace StaadPro.Interop.Models.Support
             return RequireSpringPointWidth(FormatStopPoint(stop, state));
         }
 
+        /// <summary>Calculates the auxiliary axial member area for a specified elastic sliding-stop stiffness.</summary>
+        /// <param name="stopStiffness">Positive, finite stop stiffness in force per length.</param>
+        /// <param name="memberLength">Positive, finite length of the auxiliary member in the model's length units.</param>
+        /// <param name="elasticModulus">Positive, finite elastic modulus in force per squared length.</param>
+        /// <returns>The cross-sectional area in squared model length units that gives the specified axial stiffness.</returns>
+        /// <remarks>
+        /// <para>The calculation uses <c>stopStiffness / elasticModulus * memberLength</c>. Supply consistent units and use the length represented by the member coordinates.</para>
+        /// <para>Use this method to size the auxiliary section independently. <see cref="BuildContact"/> computes the area from the placed geometry and produces the complete support and member commands.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException">An input is zero, negative or nonfinite.</exception>
+        /// <exception cref="ArgumentException">The computed area is zero or nonfinite in double precision.</exception>
+        /// <example><code>
+        /// double area = StaadPro.Interop.Models.Support.StaadInput.CalculateAxialStopArea(
+        ///     stopStiffness: 2000, memberLength: 4, elasticModulus: 80000);
+        /// System.Console.WriteLine(area);
+        /// </code></example>
+        public static double CalculateAxialStopArea(double stopStiffness, double memberLength, double elasticModulus)
+        {
+            if (!IsPositiveFinite(stopStiffness))
+                throw new ArgumentOutOfRangeException(nameof(stopStiffness));
+            if (!IsPositiveFinite(memberLength))
+                throw new ArgumentOutOfRangeException(nameof(memberLength));
+            if (!IsPositiveFinite(elasticModulus))
+                throw new ArgumentOutOfRangeException(nameof(elasticModulus));
+
+            return CalculateAxialStopArea(stopStiffness, memberLength, elasticModulus, null);
+        }
+
         /// <summary>Formats one signed global translation for a STAAD SUPPORT DISPL block.</summary>
         /// <param name="node">Positive analytical node number in the input model.</param>
         /// <param name="axis">Global X, Y or Z translation, mapped to FX, FY or FZ.</param>
@@ -565,9 +593,7 @@ namespace StaadPro.Interop.Models.Support
             if (actualLength <= 0 || double.IsInfinity(actualLength))
                 throw new ArgumentException("The auxiliary member needs a representable nonzero length.", nameof(anchor));
 
-            double area = stop.Stiffness.Value / anchor.ElasticModulus * actualLength;
-            if (area <= 0 || double.IsInfinity(area) || double.IsNaN(area))
-                throw new ArgumentException("The auxiliary member needs a finite positive area.", nameof(anchor));
+            double area = CalculateAxialStopArea(stop.Stiffness.Value, actualLength, anchor.ElasticModulus, nameof(anchor));
 
             string anchorNode = anchor.Node.ToString(CultureInfo.InvariantCulture);
             string member = anchor.Member.ToString(CultureInfo.InvariantCulture);
@@ -582,6 +608,17 @@ namespace StaadPro.Interop.Models.Support
                 ["TRUSS_BLOCK"] = member,
                 ["CASE_DISPLACEMENT_BLOCK"] = FormatDisplacement(anchor.Node, axis, gap, nameof(slot))
             }, supportNode, anchor.Node, anchor.Member);
+        }
+
+        private static bool IsPositiveFinite(double value) => value > 0 && !double.IsInfinity(value);
+
+        private static double CalculateAxialStopArea(double stopStiffness, double memberLength, double elasticModulus, string parameterName)
+        {
+            double area = stopStiffness / elasticModulus * memberLength;
+            if (!IsPositiveFinite(area))
+                throw new ArgumentException("The auxiliary member needs a finite positive area.", parameterName);
+
+            return area;
         }
 
         private static string FormatStopPoint(SlotEnd stop, SlotContactState state) =>

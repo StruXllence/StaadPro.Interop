@@ -624,6 +624,20 @@
       "inputContract": "Passes the annotation code 1 through 7 as Int32 and the optional repaint request as Boolean.",
       "resultContract": "Submits one native void request for the displayed post-processing results.",
       "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SetDiagramMode",
+      "returnType": "void",
+      "nativeName": "SetDiagramMode",
+      "parameters": "DiagramType diagramType, bool showLabel, bool refreshView",
+      "contractsByYear": {
+        "2024": "void OSViewUI::SetDiagramMode(const VARIANT FAR& which, const VARIANT FAR& showFlag, const VARIANT FAR& refreshFlag)",
+        "2025": "void OSViewUI::SetDiagramMode(const VARIANT FAR& which, const VARIANT FAR& showFlag, const VARIANT FAR& refreshFlag)",
+        "2026": "void OSViewUI::SetDiagramMode(const VARIANT FAR& which, const VARIANT FAR& showFlag, const VARIANT FAR& refreshFlag)"
+      },
+      "inputContract": "Passes shared codes 0 through 16 and Boolean flags. Codes 18 through 30 in STAAD.Pro 2024 and 2025 are translated to 17 through 29 in 2026. Rejects unrecognized versions for the translated modes.",
+      "resultContract": "Submits one void request on the captured View binding. STAAD.Pro 2026 plate and solid stress displays require a selected stress type.",
+      "nativeRuntimeQualified": false
     }
   ],
   "nativeRuntimeQualified": false

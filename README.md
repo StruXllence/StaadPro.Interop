@@ -67,9 +67,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom, visibility and selection | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261223.1
+## Latest preview — 1.0.0-preview.20261223.2
 
-Use `SetNodeAnnotationMode` and `SetReactionAnnotationMode` to choose displacement and support reaction annotations in Postprocessing. Pass `refresh: true` to apply the display update immediately. [View examples](docs/View-Entity-Visibility.md#annotate-node-displacements-and-support-reactions).
+Added `SetDiagramMode` to control diagram labels using the acquired STAAD.Pro version. Added `StaadInput.CalculateAxialStopArea` to calculate the auxiliary member area of an elastic sliding stop. [Diagram labels](docs/View-Entity-Visibility.md#show-or-hide-diagram-labels) · [Elastic stop area](docs/Support-Foundations.md#calculate-an-elastic-stops-auxiliary-member-area).
 
 ## Detached geometry diagnostics
 
