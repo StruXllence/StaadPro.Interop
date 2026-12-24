@@ -572,5 +572,38 @@ int scaleCount = view.GetScaleCount();
 System.Console.WriteLine(scaleCount);
       </code></example>
     </member>
+    <member name="GetScaleValueByType">
+      <summary>Reads one STAAD.Pro load or result display scale in base units.</summary>
+      <param name="scaleTypeId">The native scale ID from 0 (point force) through 13 (mode shape). Use 5 for Bending Y and 6 for Bending Z.</param>
+      <returns>The finite native value written for the specified display scale.</returns>
+      <remarks>
+        The IDs follow the Diagrams &gt; Scales table. The method calls the current View on the session's COM apartment
+        and checks the native acknowledgement and output value. Use <see cref="StaadPro.Interop.Adapters.Interfaces.IOSView.GetScaleValues"/> for all named scales.
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException"><paramref name="scaleTypeId"/> is outside 0 through 13.</exception>
+      <exception cref="System.InvalidOperationException">The View binding is disposed or replaced, or the native read fails, has a malformed status, or leaves a nonfinite result.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails while reading the selected scale.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks <c>GetScaleValueByType</c>.</exception>
+      <example><code>
+double bendingZ = view.GetScaleValueByType(scaleTypeId: 6);
+System.Console.WriteLine(bendingZ);
+      </code></example>
+    </member>
+    <member name="GetScaleValues">
+      <summary>Reads the complete set of STAAD.Pro load and result display scales in base units.</summary>
+      <returns>A detached <see cref="StaadPro.Interop.Models.Scales"/> containing all 14 values in the documented scale layout.</returns>
+      <remarks>
+        The adapter reads the scale count and values on the same captured View binding, on the owning COM apartment.
+        It requires a successful native return and a one-dimensional Double array of 14 finite values. The Bending Z
+        slot precedes Shear Y. Updating the returned model only updates its managed values.
+      </remarks>
+      <exception cref="System.InvalidOperationException">The View binding is disposed or replaced, a native read fails, or the reported layout, array or values are invalid.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails while reading the count or scale values.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The View binding lacks a required scale read method.</exception>
+      <example><code>
+var displayScales = view.GetScaleValues();
+System.Console.WriteLine(displayScales.ResultsBendingZ);
+      </code></example>
+    </member>
   </members>
 </doc>

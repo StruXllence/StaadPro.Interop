@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using StaadPro.Interop.Common;
 using StaadPro.Interop.Entities;
 using StaadPro.Interop.Enums;
+using StaadPro.Interop.Models;
 using StaadPro.Interop.Models.View;
 using System;
 namespace StaadPro.Interop.Adapters.Interfaces
@@ -637,5 +638,11 @@ namespace StaadPro.Interop.Adapters.Interfaces
 
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='GetScaleCount']/*" />
         int GetScaleCount();
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='GetScaleValueByType']/*" />
+        double GetScaleValueByType(int scaleTypeId);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='GetScaleValues']/*" />
+        Scales GetScaleValues();
     }
 }

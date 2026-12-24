@@ -191,6 +191,19 @@ if (diagramScaleCount > 0)
 
 Check the resulting section in STAAD.Pro before relying on the display. `GetScaleCount` returns the native number of scale types available for the display of loads and results. Zero and negative results indicate an unsuccessful query.
 
+## Read the display scale values
+
+Call `GetScaleValueByType` with a native ID from 0 through 13 to read one diagram scale. Call `GetScaleValues` to read all 14 values as named properties. They use STAAD.Pro base units. Bending Z is at ID 6, between Bending Y and Shear Y. [Bentley OpenSTAAD View reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/view.html).
+
+```csharp
+double bendingZScale = wrapper.View.GetScaleValueByType(scaleTypeId: 6);
+var allDisplayScales = wrapper.View.GetScaleValues();
+System.Console.WriteLine(bendingZScale);
+System.Console.WriteLine(allDisplayScales.ResultsDisplacement);
+```
+
+The methods throw when STAAD.Pro reports a failed read or leaves a value unwritten. `GetScaleValues` also checks that the reported count and output array match the documented 14-slot layout. Use `Scales.ToArray()` to copy the managed values in native scale ID order.
+
 ## Entity identity and validation
 
 `HidePlate` needs a non-null `Plate` with a positive analytical plate number. Only `Id` is read, once before dispatch. `A`, `B`, `C`, `D`, connectivity and other geometry fields are not required or queried. The managed object is not modified or sent to COM. A later change to the caller's object cannot change the captured ID, but the caller must coordinate concurrent edits while it is being captured.

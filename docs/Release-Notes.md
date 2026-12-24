@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261224.1 - 24 December 2026
+
+Added `GetScaleValueByType` and `GetScaleValues` for reading display scales in STAAD.Pro base units. The `Scales` model follows the 14-slot native order, including Bending Z at index 6. [View examples](View-Entity-Visibility.md#read-the-display-scale-values).
+
 ## 1.0.0-preview.20261224 - 24 December 2026
 
 Added `SetSectionView` for clipping the structure view along a global plane and `GetScaleCount` for reading the number of display scales. [View examples](View-Entity-Visibility.md#create-a-section-view-and-read-the-scale-count).

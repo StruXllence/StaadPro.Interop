@@ -690,6 +690,30 @@
       "inputContract": "Reads the scale count from the captured View binding without inputs.",
       "resultContract": "Positive counts and nonpositive failure values are returned unchanged when representable as Int32.",
       "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "GetScaleValueByType",
+      "returnType": "double",
+      "nativeName": "GetScaleValueByType",
+      "parameters": "int scaleTypeId",
+      "contractsByYear": {
+        "2025": "VARIANT OSViewUI::GetScaleValueByType(long scaleTypeId, double* value)"
+      },
+      "inputContract": "Passes an Int32 scale ID from 0 through 13 and a Double output.",
+      "resultContract": "Requires a Boolean or integral 1 acknowledgement and a finite value.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "GetScaleValues",
+      "returnType": "Scales",
+      "nativeName": "GetScaleValues",
+      "parameters": "",
+      "contractsByYear": {
+        "2025": "long OSViewUI::GetScaleValues(VARIANT& ScalesArray)"
+      },
+      "inputContract": "Reads the count and supplies a 14-element Double array in a by-reference VARIANT on the captured View.",
+      "resultContract": "Requires return code 1 and a complete finite Double array. Maps the Bending Z slot at index 6.",
+      "nativeRuntimeQualified": false
     }
   ],
   "nativeRuntimeQualified": false

@@ -665,5 +665,11 @@ namespace StaadPro.Interop.Adapters.Models
 
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='GetScaleCount']/*" />
         public int GetScaleCount() => service.GetScaleCount();
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='GetScaleValueByType']/*" />
+        public double GetScaleValueByType(int scaleTypeId) => service.GetScaleValueByType(scaleTypeId);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='GetScaleValues']/*" />
+        public Scales GetScaleValues() => service.GetScaleValues();
     }
 }

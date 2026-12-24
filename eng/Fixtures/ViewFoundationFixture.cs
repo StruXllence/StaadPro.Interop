@@ -27,6 +27,32 @@ namespace PackageVerification
                 throw new InvalidOperationException("A section or scale request dispatched unexpected native calls.");
         }
 
+        public static void VerifyScaleQueries()
+        {
+            var native = new Native();
+            using (var wrapper = new StaadPro.Interop.Models.OpenStaadWrapper(new Root { View = native }))
+            {
+                var view = wrapper.View;
+                var adapter = new StaadPro.Interop.Adapters.Models.OSViewAdapter(wrapper);
+                double bendingZ = view.GetScaleValueByType(scaleTypeId: 6);
+                var values = adapter.GetScaleValues();
+                if (bendingZ != 6.25 || values.ResultsBendingY != 5.25 || values.ResultsBendingZ != bendingZ ||
+                    values.ResultsShearY != 7.25 || values.ResultsDisplacement != 11.25 || values.ResultsModeShape != 13.25)
+                    throw new InvalidOperationException("The display scale reads did not match the documented native order.");
+                double[] array = values.ToArray();
+                for (int i = 0; i < array.Length; i++)
+                    if (array[i] != i + 0.25) throw new InvalidOperationException("Unexpected display scale array order.");
+                array[6] = -12;
+                if (values.ResultsBendingZ != bendingZ || array.Length != 14)
+                    throw new InvalidOperationException("The display scale model did not provide an independent array.");
+            }
+
+            if (native.Calls.Count != 3 || native.Calls[0] != "GetScaleValueByType" ||
+                native.Calls[1] != "GetScaleCount" || native.Calls[2] != "GetScaleValues" ||
+                native.ScaleIds.Count != 1 || native.ScaleIds[0] != 6)
+                throw new InvalidOperationException("A scale query dispatched unexpected native calls.");
+        }
+
         public sealed class Root
         {
             public object View { get; set; }
@@ -328,6 +354,38 @@ namespace PackageVerification
             {
                 Record(nameof(GetScaleCount));
                 return ScaleCountResult;
+            }
+
+            public readonly List<int> ScaleIds = new List<int>();
+            public object SingleScaleStatus = true;
+            public object ScaleArrayStatus = 1;
+            public bool WriteSingleScale = true;
+            public bool WriteScaleArray = true;
+            public Array ScaleArrayReplacement;
+            public double? SingleScaleOverride;
+
+            public object GetScaleValueByType(object scaleTypeId, ref double value)
+            {
+                if (!(scaleTypeId is int id) || id < 0 || id > 13)
+                    throw new ArgumentException("Scale selection requires a boxed Int32 ID from 0 through 13.");
+                ScaleIds.Add(id);
+                Record(nameof(GetScaleValueByType));
+                if (WriteSingleScale)
+                    value = SingleScaleOverride ?? (id + 0.25);
+                return SingleScaleStatus;
+            }
+
+            public object GetScaleValues(ref object scaleValues)
+            {
+                if (!(scaleValues is double[] output) || output.Length != 14)
+                    throw new ArgumentException("Scale reading requires a fourteen-element Double array by reference.");
+                Record(nameof(GetScaleValues));
+                if (ScaleArrayReplacement != null)
+                    scaleValues = ScaleArrayReplacement;
+                else if (WriteScaleArray)
+                    for (int i = 0; i < output.Length; i++)
+                        output[i] = i + 0.25;
+                return ScaleArrayStatus;
             }
 
             private void RecordConnected(string operation, object entityType, object sourceNo, List<int> sources)

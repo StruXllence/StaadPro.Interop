@@ -486,6 +486,53 @@ namespace StaadPro.Interop.Services.View
         internal int GetScaleCount() =>
             WithBinding(view => NativeValues.ReadInt32((object)view.GetScaleCount(), "GetScaleCount result"));
 
+        internal double GetScaleValueByType(int scaleTypeId)
+        {
+            if (scaleTypeId < 0 || scaleTypeId >= Scales.ScaleCount)
+                throw new ArgumentOutOfRangeException(nameof(scaleTypeId), "Supply a display scale ID from 0 through 13.");
+
+            return WithBinding(view =>
+            {
+                double value = double.NaN;
+                object status = view.GetScaleValueByType(scaleTypeId, ref value);
+                if (!NativeValues.ReadBoolean(status, "GetScaleValueByType status"))
+                    throw new InvalidOperationException($"OpenSTAAD could not read display scale {scaleTypeId}.");
+                return RequireFiniteScale(value, "GetScaleValueByType");
+            });
+        }
+
+        internal Scales GetScaleValues() =>
+            WithBinding(view =>
+            {
+                int count = NativeValues.ReadInt32((object)view.GetScaleCount(), "GetScaleCount result");
+                if (count != Scales.ScaleCount)
+                    throw new InvalidOperationException($"OpenSTAAD reported {count} scale slots. The documented layout requires {Scales.ScaleCount}.");
+
+                var values = new double[count];
+                for (int i = 0; i < values.Length; i++)
+                    values[i] = double.NaN;
+                object buffer = values;
+                int status = NativeValues.ReadInt32((object)view.GetScaleValues(ref buffer), "GetScaleValues status");
+                if (status != 1)
+                    throw new InvalidOperationException($"OpenSTAAD could not read the display scales (status {status}).");
+
+                if (!(buffer is Array returned) || returned.Rank != 1 || returned.Length != count ||
+                    returned.GetType().GetElementType() != typeof(double))
+                    throw new InvalidOperationException("OpenSTAAD returned an invalid scale array shape or element type.");
+
+                int index = 0;
+                foreach (double value in returned)
+                    values[index++] = RequireFiniteScale(value, "GetScaleValues");
+                return Scales.FromArray(values);
+            });
+
+        private static double RequireFiniteScale(double value, string operation)
+        {
+            if (double.IsNaN(value) || double.IsInfinity(value))
+                throw new InvalidOperationException($"OpenSTAAD {operation} returned an unwritten or nonfinite scale.");
+            return value;
+        }
+
         private void SelectConnected(EntityType entityType, IEntity source, string parameterName, Action<dynamic, int, int> select)
         {
             int typeCode = GetConnectedSelectionTypeCode(entityType);
