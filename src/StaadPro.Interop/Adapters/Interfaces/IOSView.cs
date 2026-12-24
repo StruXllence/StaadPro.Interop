@@ -631,5 +631,11 @@ namespace StaadPro.Interop.Adapters.Interfaces
 
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetLabel']/*" />
         void SetLabel(LabelType labelType, bool showLabel);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetSectionView']/*" />
+        void SetSectionView(Plane plane, double minValue, double maxValue);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='GetScaleCount']/*" />
+        int GetScaleCount();
     }
 }

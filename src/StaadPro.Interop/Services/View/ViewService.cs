@@ -467,6 +467,25 @@ namespace StaadPro.Interop.Services.View
             });
         }
 
+        internal void SetSectionView(Plane plane, double minValue, double maxValue)
+        {
+            if (!Enum.IsDefined(typeof(Plane), plane))
+                throw new ArgumentOutOfRangeException(nameof(plane));
+            if (double.IsNaN(minValue) || double.IsInfinity(minValue))
+                throw new ArgumentOutOfRangeException(nameof(minValue), "Supply a finite lower section coordinate.");
+            if (double.IsNaN(maxValue) || double.IsInfinity(maxValue) || maxValue < minValue)
+                throw new ArgumentOutOfRangeException(nameof(maxValue), "Supply a finite upper section coordinate at or above the lower coordinate.");
+
+            WithBinding(view =>
+            {
+                view.SetSectionView((int)plane, minValue, maxValue);
+                return true;
+            });
+        }
+
+        internal int GetScaleCount() =>
+            WithBinding(view => NativeValues.ReadInt32((object)view.GetScaleCount(), "GetScaleCount result"));
+
         private void SelectConnected(EntityType entityType, IEntity source, string parameterName, Action<dynamic, int, int> select)
         {
             int typeCode = GetConnectedSelectionTypeCode(entityType);

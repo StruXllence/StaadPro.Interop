@@ -178,6 +178,19 @@ wrapper.View.SetLabel(labelType: StaadPro.Interop.Enums.LabelType.NodeNumber, sh
 
 `SetDesignResults` returns the native status unchanged. `SetLabel` returns void and uses the same label codes in STAAD.Pro 2024, 2025 and 2026. Check the view when later steps depend on the displayed labels. [Bentley OpenSTAAD View reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/view.html).
 
+## Create a section view and read the scale count
+
+Activate the desired structure view and call `SetSectionView` with a plane and two finite, ordered coordinates. The coordinates use the current view's length units along the axis normal to the plane. For XY use Z coordinates, for YZ use X coordinates, and for XZ use Y coordinates. Negative coordinates and equal limits are passed as supplied. [Bentley OpenSTAAD View reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/view.html).
+
+```csharp
+wrapper.View.SetSectionView(plane: StaadPro.Interop.Enums.Plane.YZ, minValue: -0.4, maxValue: 0.6);
+int diagramScaleCount = wrapper.View.GetScaleCount();
+if (diagramScaleCount > 0)
+    System.Console.WriteLine(diagramScaleCount);
+```
+
+Check the resulting section in STAAD.Pro before relying on the display. `GetScaleCount` returns the native number of scale types available for the display of loads and results. Zero and negative results indicate an unsuccessful query.
+
 ## Entity identity and validation
 
 `HidePlate` needs a non-null `Plate` with a positive analytical plate number. Only `Id` is read, once before dispatch. `A`, `B`, `C`, `D`, connectivity and other geometry fields are not required or queried. The managed object is not modified or sent to COM. A later change to the caller's object cannot change the captured ID, but the caller must coordinate concurrent edits while it is being captured.

@@ -1434,6 +1434,92 @@ namespace StaadPro.Interop.Tests.Adapter
             Assert.That(native.Calls, Is.EqualTo(new[] { "SetDesignResults", "SetLabel" }));
         }
 
+        [Test]
+        public void MatchesTheSectionAndScaleContractInTheInstalledFixture() =>
+            PackageVerification.ViewFoundationFixture.VerifySectionViewAndScaleCount();
+
+        [TestCase(Plane.XY, 0)]
+        [TestCase(Plane.YZ, 1)]
+        [TestCase(Plane.XZ, 2)]
+        public void ClipsAlongTheRequestedPlaneAndPreservesEqualSignedLimits(Plane plane, int code)
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                new OSViewAdapter(wrapper).SetSectionView(plane: plane, minValue: -4.25, maxValue: -4.25);
+
+            Assert.That(native.Sections, Is.EqualTo(new[] { (code, -4.25, -4.25) }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SetSectionView" }));
+            Assert.That(native.Threads, Is.EqualTo(new[] { Thread.CurrentThread.ManagedThreadId }));
+        }
+
+        [Test]
+        public void RejectsUndefinedPlanesAndInvalidSectionBoundsBeforeDispatch()
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                var view = wrapper.View;
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    view.SetSectionView((Plane)3, 0.0, 1.0)).ParamName, Is.EqualTo("plane"));
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    view.SetSectionView(Plane.YZ, 1.0, 0.0)).ParamName, Is.EqualTo("maxValue"));
+                foreach (double invalid in new[] { double.NaN, double.PositiveInfinity, double.NegativeInfinity })
+                {
+                    Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                        view.SetSectionView(Plane.XY, invalid, 1.0)).ParamName, Is.EqualTo("minValue"));
+                    Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                        view.SetSectionView(Plane.XY, 0.0, invalid)).ParamName, Is.EqualTo("maxValue"));
+                }
+            }
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [TestCase(1)]
+        [TestCase(0)]
+        [TestCase(-100)]
+        public void PreservesNativeCountsAndFailureValues(int result)
+        {
+            var native = new Native { ScaleCountResult = result };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.That(wrapper.View.GetScaleCount(), Is.EqualTo(result));
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { "GetScaleCount" }));
+        }
+
+        [TestCase(true)]
+        [TestCase("14")]
+        [TestCase(14.0)]
+        [TestCase((long)int.MaxValue + 1)]
+        public void RejectsMalformedScaleCountsWithoutRetry(object reply)
+        {
+            var native = new Native { ScaleCountResult = reply };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.Throws<InvalidOperationException>(() => wrapper.View.GetScaleCount());
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { "GetScaleCount" }));
+        }
+
+        [Test]
+        public void SectionAndScaleRequestsUseTheCapturedViewAndPropagateNativeFailures()
+        {
+            var error = new COMException("View request failed.");
+            var native = new Native { OnCall = () => throw error };
+            var replacement = new Native();
+            var root = new Root { View = native };
+            using (var wrapper = new OpenStaadWrapper(root))
+            {
+                var view = wrapper.View;
+                Assert.That(Assert.Throws<COMException>(() => view.SetSectionView(Plane.XZ, 0.0, 1.0)), Is.SameAs(error));
+                Assert.That(Assert.Throws<COMException>(() => view.GetScaleCount()), Is.SameAs(error));
+                root.View = replacement;
+                wrapper.RefreshComObjects();
+                Assert.Throws<InvalidOperationException>(() => view.SetSectionView(Plane.XZ, 0.0, 1.0));
+                Assert.Throws<InvalidOperationException>(() => view.GetScaleCount());
+            }
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SetSectionView", "GetScaleCount" }));
+            Assert.That(replacement.Calls, Is.Empty);
+        }
+
         [TestCase(MissingAttribute.Property, 1)]
         [TestCase(MissingAttribute.ElasticModulus, 2)]
         [TestCase(MissingAttribute.MaterialDensity, 3)]

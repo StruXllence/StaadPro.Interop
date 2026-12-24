@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-23",
+  "date": "2026-12-24",
   "functions": [
     {
       "managedName": "ShowFront",
@@ -665,6 +665,30 @@
       },
       "inputContract": "Uses the same label codes 0 through 21 for 2024, 2025 and 2026. Sends visibility as Boolean.",
       "resultContract": "Submits one native void request for the chosen label category.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SetSectionView",
+      "returnType": "void",
+      "nativeName": "SetSectionView",
+      "parameters": "Plane plane, double minValue, double maxValue",
+      "contractsByYear": {
+        "2025": "void OSViewUI::SetSectionView(const VARIANT FAR& plane, const VARIANT FAR& minVal, const VARIANT FAR& maxVal)"
+      },
+      "inputContract": "Passes XY=0, YZ=1 or XZ=2 as a boxed Int32 and two finite, ordered Double coordinates in current view units.",
+      "resultContract": "Submits one void clipping request on the captured View binding.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "GetScaleCount",
+      "returnType": "int",
+      "nativeName": "GetScaleCount",
+      "parameters": "",
+      "contractsByYear": {
+        "2025": "long OSViewUI::GetScaleCount()"
+      },
+      "inputContract": "Reads the scale count from the captured View binding without inputs.",
+      "resultContract": "Positive counts and nonpositive failure values are returned unchanged when representable as Int32.",
       "nativeRuntimeQualified": false
     }
   ],

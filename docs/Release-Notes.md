@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261224 - 24 December 2026
+
+Added `SetSectionView` for clipping the structure view along a global plane and `GetScaleCount` for reading the number of display scales. [View examples](View-Entity-Visibility.md#create-a-section-view-and-read-the-scale-count).
+
 ## 1.0.0-preview.20261223.3 - 23 December 2026
 
 Added `SetDesignResults` for utilization ratios, design-result colors and numeric values. Added `SetLabel` for individual structure label categories. [View examples](View-Entity-Visibility.md#display-design-results-and-structure-labels).

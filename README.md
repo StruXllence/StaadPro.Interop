@@ -67,9 +67,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom, visibility and selection | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261223.3
+## Latest preview — 1.0.0-preview.20261224
 
-Use `SetDesignResults` to display utilization ratios and colors for loaded design results. Use `SetLabel` to show or hide a label category on the structure diagram. [View examples](docs/View-Entity-Visibility.md#display-design-results-and-structure-labels).
+Use `SetSectionView` to display a slice of the structure along a global plane. Use `GetScaleCount` to read the number of load and result display scales. [View examples](docs/View-Entity-Visibility.md#create-a-section-view-and-read-the-scale-count).
 
 ## Detached geometry diagnostics
 

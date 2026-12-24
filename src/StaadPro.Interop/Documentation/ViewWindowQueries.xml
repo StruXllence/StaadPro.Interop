@@ -539,5 +539,38 @@ System.Console.WriteLine(status);
 view.SetLabel(labelType: StaadPro.Interop.Enums.LabelType.NodeNumber, showLabel: true);
       </code></example>
     </member>
+    <member name="SetSectionView">
+      <summary>Creates a section view of the structure between two coordinates on the normal axis of the specified plane.</summary>
+      <param name="plane">The section plane. XY clips along Z, YZ clips along X, and XZ clips along Y.</param>
+      <param name="minValue">The finite lower coordinate along the normal axis, in the current view's length units. It may be negative.</param>
+      <param name="maxValue">The finite upper coordinate along the normal axis, in the current view's length units. It must be at least <paramref name="minValue"/>.</param>
+      <remarks>
+        <para>Activate the desired STAAD.Pro view before calling. The adapter passes the plane and supplied coordinates directly to OpenSTAAD. The view changes graphically and the underlying model geometry is preserved.</para>
+        <para>Call on the session's COM apartment. The native call returns void and the adapter submits a single request. Inspect the displayed section before relying on the view in subsequent operations.</para>
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException">The plane is undefined, either coordinate is nonfinite, or the upper coordinate is below the lower coordinate.</exception>
+      <exception cref="System.InvalidOperationException">The captured View binding is disposed or replaced.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the section view request.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks <c>SetSectionView</c>.</exception>
+      <example><code>
+// Clip along X in the current view's length units.
+view.SetSectionView(plane: StaadPro.Interop.Enums.Plane.YZ, minValue: -0.4, maxValue: 0.6);
+      </code></example>
+    </member>
+    <member name="GetScaleCount">
+      <summary>Reads the number of display scale types in STAAD.Pro's Diagrams Scales settings.</summary>
+      <returns>The native integer result. A positive value is the count of scale types. Zero and negative values indicate an unsuccessful query and are returned unchanged.</returns>
+      <remarks>
+        The count describes the display scales used for loads and results. Call on the session's COM apartment.
+        The adapter reads the count from the current View binding on each call.
+      </remarks>
+      <exception cref="System.InvalidOperationException">The captured View binding is disposed or replaced, or the native result is nonintegral or outside the Int32 range.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails while reading the scale count.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks <c>GetScaleCount</c>.</exception>
+      <example><code>
+int scaleCount = view.GetScaleCount();
+System.Console.WriteLine(scaleCount);
+      </code></example>
+    </member>
   </members>
 </doc>

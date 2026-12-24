@@ -658,5 +658,12 @@ namespace StaadPro.Interop.Adapters.Models
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetLabel']/*" />
         public void SetLabel(LabelType labelType, bool showLabel) =>
             service.SetLabel(labelType, showLabel);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetSectionView']/*" />
+        public void SetSectionView(Plane plane, double minValue, double maxValue) =>
+            service.SetSectionView(plane, minValue, maxValue);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='GetScaleCount']/*" />
+        public int GetScaleCount() => service.GetScaleCount();
     }
 }

@@ -6,6 +6,27 @@ namespace PackageVerification
 {
     public static class ViewFoundationFixture
     {
+        public static void VerifySectionViewAndScaleCount()
+        {
+            var native = new Native { ScaleCountResult = (short)14 };
+            using (var wrapper = new StaadPro.Interop.Models.OpenStaadWrapper(new Root { View = native }))
+            {
+                var view = wrapper.View;
+                view.SetSectionView(plane: StaadPro.Interop.Enums.Plane.YZ, minValue: -0.4, maxValue: 0.6);
+                if (native.Sections.Count != 1 || native.Sections[0] != (1, -0.4, 0.6))
+                    throw new InvalidOperationException("The section view did not preserve its plane or bounds.");
+                if (new StaadPro.Interop.Adapters.Models.OSViewAdapter(wrapper).GetScaleCount() != 14)
+                    throw new InvalidOperationException("The scale count did not accept a native integer.");
+                native.ScaleCountResult = -2;
+                if (view.GetScaleCount() != -2)
+                    throw new InvalidOperationException("The scale count did not preserve a native failure result.");
+            }
+
+            if (native.Calls.Count != 3 || native.Calls[0] != "SetSectionView" ||
+                native.Calls[1] != "GetScaleCount" || native.Calls[2] != "GetScaleCount")
+                throw new InvalidOperationException("A section or scale request dispatched unexpected native calls.");
+        }
+
         public sealed class Root
         {
             public object View { get; set; }
@@ -289,6 +310,24 @@ namespace PackageVerification
                     throw new ArgumentException("A label request requires an Int32 label code and a Boolean flag.");
                 Labels.Add((type, visible));
                 Record(nameof(SetLabel));
+            }
+
+            public readonly List<(int Plane, double Minimum, double Maximum)> Sections = new List<(int Plane, double Minimum, double Maximum)>();
+            public object ScaleCountResult = 14;
+
+            public void SetSectionView(object plane, object minimum, object maximum)
+            {
+                if (!(plane is int code) || code < 0 || code > 2 ||
+                    !(minimum is double minValue) || !(maximum is double maxValue))
+                    throw new ArgumentException("A section requires a boxed Int32 plane and two boxed Double coordinates.");
+                Sections.Add((code, minValue, maxValue));
+                Record(nameof(SetSectionView));
+            }
+
+            public object GetScaleCount()
+            {
+                Record(nameof(GetScaleCount));
+                return ScaleCountResult;
             }
 
             private void RecordConnected(string operation, object entityType, object sourceNo, List<int> sources)
