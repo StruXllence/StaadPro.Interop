@@ -27,6 +27,34 @@ namespace PackageVerification
                 throw new InvalidOperationException("A section or scale request dispatched unexpected native calls.");
         }
 
+        public static void VerifyScaleWrites()
+        {
+            var native = new Native { SingleScaleUpdateStatus = true, ScaleArrayUpdateStatus = (short)-1 };
+            var values = new double[14];
+            for (int i = 0; i < values.Length; i++)
+                values[i] = i + 0.5;
+            var scales = StaadPro.Interop.Models.Scales.FromArray(values);
+            using (var wrapper = new StaadPro.Interop.Models.OpenStaadWrapper(new Root { View = native }))
+            {
+                if (wrapper.View.SetScaleValueByType(scaleTypeId: 6, scaleValue: 3.25) != 1 ||
+                    native.UpdatedScaleId != 6 || native.UpdatedScale != 3.25)
+                    throw new InvalidOperationException("The individual scale write changed the arguments or acknowledgement.");
+
+                native.OnCall = () => scales.ResultsBendingZ = 100;
+                var adapter = new StaadPro.Interop.Adapters.Models.OSViewAdapter(wrapper);
+                if (adapter.SetScaleValues(scales: scales) != -1 ||
+                    native.UpdatedScales == null || native.UpdatedScales.Length != values.Length)
+                    throw new InvalidOperationException("The bulk scale write returned an unexpected result or array.");
+                for (int i = 0; i < values.Length; i++)
+                    if (native.UpdatedScales[i] != values[i])
+                        throw new InvalidOperationException("The bulk scale write did not preserve the captured native order.");
+            }
+
+            if (native.Calls.Count != 3 || native.Calls[0] != "SetScaleValueByType" ||
+                native.Calls[1] != "GetScaleCount" || native.Calls[2] != "SetScaleValues")
+                throw new InvalidOperationException("A scale update dispatched unexpected native calls.");
+        }
+
         public static void VerifyScaleQueries()
         {
             var native = new Native();
@@ -386,6 +414,33 @@ namespace PackageVerification
                     for (int i = 0; i < output.Length; i++)
                         output[i] = i + 0.25;
                 return ScaleArrayStatus;
+            }
+
+            public object SingleScaleUpdateStatus = true;
+            public object ScaleArrayUpdateStatus = 1;
+            public int UpdatedScaleId;
+            public double UpdatedScale;
+            public double[] UpdatedScales;
+
+            public object SetScaleValueByType(object scaleTypeId, object scaleValue)
+            {
+                if (!(scaleTypeId is int id) || !(scaleValue is double value))
+                    throw new ArgumentException("A scale update requires a boxed Int32 ID and Double value.");
+
+                UpdatedScaleId = id;
+                UpdatedScale = value;
+                Record(nameof(SetScaleValueByType));
+                return SingleScaleUpdateStatus;
+            }
+
+            public object SetScaleValues(object scaleValues)
+            {
+                if (!(scaleValues is double[] values) || values.Length != 14)
+                    throw new ArgumentException("A bulk scale update requires a fourteen-element Double array.");
+
+                UpdatedScales = values;
+                Record(nameof(SetScaleValues));
+                return ScaleArrayUpdateStatus;
             }
 
             private void RecordConnected(string operation, object entityType, object sourceNo, List<int> sources)

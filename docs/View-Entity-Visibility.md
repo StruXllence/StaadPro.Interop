@@ -204,6 +204,22 @@ System.Console.WriteLine(allDisplayScales.ResultsDisplacement);
 
 The methods throw when STAAD.Pro reports a failed read or leaves a value unwritten. `GetScaleValues` also checks that the reported count and output array match the documented 14-slot layout. Use `Scales.ToArray()` to copy the managed values in native scale ID order.
 
+## Update display scales
+
+Use `SetScaleValueByType` with a native ID from 0 through 13 and a finite value in STAAD.Pro base units. For several edits, use `GetScaleValues` to read the current settings, update the required properties and submit them together with `SetScaleValues`. [Bentley OpenSTAAD View reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/view.html).
+
+```csharp
+int updateScaleStatus = wrapper.View.SetScaleValueByType(scaleTypeId: 6, scaleValue: 2.0);
+var updatedScales = wrapper.View.GetScaleValues();
+updatedScales.ResultsBendingZ = 2.5;
+updatedScales.ResultsShearY = 1.5;
+int updateAllScalesStatus = wrapper.View.SetScaleValues(scales: updatedScales);
+System.Console.WriteLine(updateScaleStatus);
+System.Console.WriteLine(updateAllScalesStatus);
+```
+
+Both setters return one for success and zero for a rejected update. The bulk setter also preserves the native array error status of -1. It checks the scale count and sends all values in native scale ID order, including Bending Z at index 6.
+
 ## Entity identity and validation
 
 `HidePlate` needs a non-null `Plate` with a positive analytical plate number. Only `Id` is read, once before dispatch. `A`, `B`, `C`, `D`, connectivity and other geometry fields are not required or queried. The managed object is not modified or sent to COM. A later change to the caller's object cannot change the captured ID, but the caller must coordinate concurrent edits while it is being captured.

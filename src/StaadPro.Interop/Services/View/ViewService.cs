@@ -488,8 +488,7 @@ namespace StaadPro.Interop.Services.View
 
         internal double GetScaleValueByType(int scaleTypeId)
         {
-            if (scaleTypeId < 0 || scaleTypeId >= Scales.ScaleCount)
-                throw new ArgumentOutOfRangeException(nameof(scaleTypeId), "Supply a display scale ID from 0 through 13.");
+            ValidateScaleTypeId(scaleTypeId);
 
             return WithBinding(view =>
             {
@@ -504,9 +503,7 @@ namespace StaadPro.Interop.Services.View
         internal Scales GetScaleValues() =>
             WithBinding(view =>
             {
-                int count = NativeValues.ReadInt32((object)view.GetScaleCount(), "GetScaleCount result");
-                if (count != Scales.ScaleCount)
-                    throw new InvalidOperationException($"OpenSTAAD reported {count} scale slots. The documented layout requires {Scales.ScaleCount}.");
+                int count = ReadDocumentedScaleCount((object)view);
 
                 var values = new double[count];
                 for (int i = 0; i < values.Length; i++)
@@ -525,6 +522,47 @@ namespace StaadPro.Interop.Services.View
                     values[index++] = RequireFiniteScale(value, "GetScaleValues");
                 return Scales.FromArray(values);
             });
+
+        internal int SetScaleValueByType(int scaleTypeId, double scaleValue)
+        {
+            ValidateScaleTypeId(scaleTypeId);
+            if (double.IsNaN(scaleValue) || double.IsInfinity(scaleValue))
+                throw new ArgumentOutOfRangeException(nameof(scaleValue), "Supply a finite display scale in base units.");
+
+            return WithBinding(view => NativeValues.ReadBoolean(
+                (object)view.SetScaleValueByType(scaleTypeId, scaleValue), "SetScaleValueByType status") ? 1 : 0);
+        }
+
+        internal int SetScaleValues(Scales scales)
+        {
+            if (scales == null)
+                throw new ArgumentNullException(nameof(scales));
+
+            double[] values = scales.ToArray();
+            if (Array.Exists(values, value => double.IsNaN(value) || double.IsInfinity(value)))
+                throw new ArgumentOutOfRangeException(nameof(scales), "Supply finite values for all display scales.");
+
+            return WithBinding(view =>
+            {
+                ReadDocumentedScaleCount((object)view);
+                CheckBinding();
+                return NativeValues.ReadInt32((object)view.SetScaleValues(values), "SetScaleValues status");
+            });
+        }
+
+        private static void ValidateScaleTypeId(int scaleTypeId)
+        {
+            if (scaleTypeId < 0 || scaleTypeId >= Scales.ScaleCount)
+                throw new ArgumentOutOfRangeException(nameof(scaleTypeId), "Supply a display scale ID from 0 through 13.");
+        }
+
+        private static int ReadDocumentedScaleCount(object view)
+        {
+            int count = NativeValues.ReadInt32((object)((dynamic)view).GetScaleCount(), "GetScaleCount result");
+            if (count != Scales.ScaleCount)
+                throw new InvalidOperationException($"OpenSTAAD reported {count} scale slots. The documented layout requires {Scales.ScaleCount}.");
+            return count;
+        }
 
         private static double RequireFiniteScale(double value, string operation)
         {

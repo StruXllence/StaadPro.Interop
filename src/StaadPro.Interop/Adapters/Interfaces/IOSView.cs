@@ -644,5 +644,11 @@ namespace StaadPro.Interop.Adapters.Interfaces
 
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='GetScaleValues']/*" />
         Scales GetScaleValues();
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetScaleValueByType']/*" />
+        int SetScaleValueByType(int scaleTypeId, double scaleValue);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetScaleValues']/*" />
+        int SetScaleValues(Scales scales);
     }
 }

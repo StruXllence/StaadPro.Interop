@@ -605,5 +605,47 @@ var displayScales = view.GetScaleValues();
 System.Console.WriteLine(displayScales.ResultsBendingZ);
       </code></example>
     </member>
+    <member name="SetScaleValueByType">
+      <summary>Updates one STAAD.Pro diagram display scale.</summary>
+      <param name="scaleTypeId">The native scale ID from 0 (point force) through 13 (mode shape). Bending Y is 5 and Bending Z is 6.</param>
+      <param name="scaleValue">The finite value in STAAD.Pro base units for the selected diagram type.</param>
+      <returns>One when OpenSTAAD acknowledges the update and zero when it rejects the update.</returns>
+      <remarks>
+        Call on the session's COM apartment with the desired View binding. The method submits one update
+        to the Diagrams &gt; Scales settings. Use <see cref="StaadPro.Interop.Adapters.Interfaces.IOSView.GetScaleValueByType"/>
+        when the caller needs to read the resulting value.
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException">The scale ID is outside 0 through 13 or the supplied value is nonfinite.</exception>
+      <exception cref="System.InvalidOperationException">The View binding is disposed or replaced, or the native acknowledgement is neither Boolean nor an integer of zero or one.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the scale update.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks <c>SetScaleValueByType</c>.</exception>
+      <example><code>
+int result = view.SetScaleValueByType(scaleTypeId: 6, scaleValue: 2.0);
+System.Console.WriteLine(result);
+      </code></example>
+    </member>
+    <member name="SetScaleValues">
+      <summary>Updates the complete set of diagram display scales in one native request.</summary>
+      <param name="scales">The 14 diagram scales in STAAD.Pro base units. Every value must be finite.</param>
+      <returns>The native integer status. One indicates success, zero indicates failure, and -1 reports an array error.</returns>
+      <remarks>
+        The adapter snapshots the scale model in native order and verifies that the captured View reports the
+        documented 14-slot layout. Bending Z is sent at index 6. Call on the owning COM apartment.
+        To retain other display settings while editing a subset, read the current values with
+        <see cref="StaadPro.Interop.Adapters.Interfaces.IOSView.GetScaleValues"/>, change the required properties
+        and submit the resulting model. Read the scales again if later work depends on the updated values.
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="scales"/> is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">A scale value is nonfinite.</exception>
+      <exception cref="System.InvalidOperationException">The View binding is disposed or replaced, the native count differs from the documented layout, or the count or status has an unsupported type or range.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails while reading the count or updating the scales.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The View binding lacks a required scale method.</exception>
+      <example><code>
+var current = view.GetScaleValues();
+current.ResultsBendingZ = 2.0;
+int result = view.SetScaleValues(scales: current);
+System.Console.WriteLine(result);
+      </code></example>
+    </member>
   </members>
 </doc>

@@ -67,9 +67,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom, visibility and selection | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261224.1
+## Latest preview — 1.0.0-preview.20261225
 
-Use `GetScaleValueByType` to read an individual STAAD.Pro display scale or `GetScaleValues` to retrieve all 14 named scales in base units. [View examples](docs/View-Entity-Visibility.md#read-the-display-scale-values).
+Use `SetScaleValueByType` to update one STAAD.Pro diagram scale or `SetScaleValues` to submit all 14 scales in base units. [View examples](docs/View-Entity-Visibility.md#update-display-scales).
 
 ## Detached geometry diagnostics
 

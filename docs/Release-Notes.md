@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261225 - 25 December 2026
+
+Added `SetScaleValueByType` and `SetScaleValues` for updating one diagram scale or applying the full 14-slot scale model in STAAD.Pro base units. [View examples](View-Entity-Visibility.md#update-display-scales).
+
 ## 1.0.0-preview.20261224.1 - 24 December 2026
 
 Added `GetScaleValueByType` and `GetScaleValues` for reading display scales in STAAD.Pro base units. The `Scales` model follows the 14-slot native order, including Bending Z at index 6. [View examples](View-Entity-Visibility.md#read-the-display-scale-values).

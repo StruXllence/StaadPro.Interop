@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-24",
+  "date": "2026-12-25",
   "functions": [
     {
       "managedName": "ShowFront",
@@ -713,6 +713,30 @@
       },
       "inputContract": "Reads the count and supplies a 14-element Double array in a by-reference VARIANT on the captured View.",
       "resultContract": "Requires return code 1 and a complete finite Double array. Maps the Bending Z slot at index 6.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SetScaleValueByType",
+      "returnType": "int",
+      "nativeName": "SetScaleValueByType",
+      "parameters": "int scaleTypeId, double scaleValue",
+      "contractsByYear": {
+        "2025": "VARIANT OSViewUI::SetScaleValueByType(long scaleTypeId, double value)"
+      },
+      "inputContract": "Passes a documented Int32 scale ID and a finite Double in base units.",
+      "resultContract": "Normalizes the documented Boolean and binary integral acknowledgement to 1 or 0.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SetScaleValues",
+      "returnType": "int",
+      "nativeName": "SetScaleValues",
+      "parameters": "Scales scales",
+      "contractsByYear": {
+        "2025": "long OSViewUI::SetScaleValues(const VARIANT& ScalesArray)"
+      },
+      "inputContract": "Checks the 14-slot native layout and sends one detached, ordered Double array with Bending Z at index 6.",
+      "resultContract": "Preserves the native integral status, including 1 for success, 0 for rejection and -1 for an array error.",
       "nativeRuntimeQualified": false
     }
   ],

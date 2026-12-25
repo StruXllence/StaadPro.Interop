@@ -110,6 +110,112 @@ namespace StaadPro.Interop.Tests.Adapter
         }
 
         [Test]
+        public void WritesOneScaleOrSnapshotsAllFourteenInNativeOrder() =>
+            PackageVerification.ViewFoundationFixture.VerifyScaleWrites();
+
+        [TestCase(false, 0)]
+        [TestCase(0, 0)]
+        [TestCase(1, 1)]
+        public void MapsTheSingleScaleWriteAcknowledgement(object reply, int expected)
+        {
+            var native = new Native { SingleScaleUpdateStatus = reply };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.That(wrapper.View.SetScaleValueByType(scaleTypeId: 0, scaleValue: 0.0), Is.EqualTo(expected));
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SetScaleValueByType" }));
+        }
+
+        [TestCase(1)]
+        [TestCase(0)]
+        [TestCase(-1)]
+        public void PreservesTheBulkWriteStatus(int reply)
+        {
+            var native = new Native { ScaleArrayUpdateStatus = (short)reply };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.That(wrapper.View.SetScaleValues(new Scales { ResultsModeShape = 2.0 }), Is.EqualTo(reply));
+
+            Assert.That(native.UpdatedScales[13], Is.EqualTo(2.0));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "GetScaleCount", "SetScaleValues" }));
+        }
+
+        [Test]
+        public void RejectsInvalidScaleWritesBeforeDispatch()
+        {
+            var native = new Native();
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+            {
+                var view = wrapper.View;
+                foreach (int id in new[] { -1, 14 })
+                    Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                        view.SetScaleValueByType(id, 1.0)).ParamName, Is.EqualTo("scaleTypeId"));
+                Assert.That(Assert.Throws<ArgumentNullException>(() =>
+                    view.SetScaleValues(null)).ParamName, Is.EqualTo("scales"));
+
+                foreach (double invalid in new[] { double.NaN, double.PositiveInfinity, double.NegativeInfinity })
+                {
+                    Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                        view.SetScaleValueByType(6, invalid)).ParamName, Is.EqualTo("scaleValue"));
+                    Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                        view.SetScaleValues(new Scales { ResultsModeShape = invalid })).ParamName, Is.EqualTo("scales"));
+                }
+            }
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [TestCase(0)]
+        [TestCase(13)]
+        [TestCase(15)]
+        public void ChecksTheLayoutBeforeWritingScales(int count)
+        {
+            var native = new Native { ScaleCountResult = count };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.Throws<InvalidOperationException>(() => wrapper.View.SetScaleValues(new Scales()));
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { "GetScaleCount" }));
+        }
+
+        [Test]
+        public void RechecksTheBindingAfterReadingTheScaleCount()
+        {
+            var native = new Native();
+            var newView = new Native();
+            var root = new Root { View = native };
+            using (var wrapper = new OpenStaadWrapper(root))
+            {
+                native.OnCall = () =>
+                {
+                    root.View = newView;
+                    wrapper.RefreshComObjects();
+                };
+                Assert.Throws<InvalidOperationException>(() => wrapper.View.SetScaleValues(new Scales()));
+            }
+            Assert.That(native.Calls, Is.EqualTo(new[] { "GetScaleCount" }));
+            Assert.That(newView.Calls, Is.Empty);
+        }
+
+        [TestCase("1")]
+        [TestCase(2)]
+        public void RejectsMalformedSingleScaleWriteRepliesWithoutRetry(object reply)
+        {
+            var native = new Native { SingleScaleUpdateStatus = reply };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.Throws<InvalidOperationException>(() => wrapper.View.SetScaleValueByType(5, 1.0));
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SetScaleValueByType" }));
+        }
+
+        [TestCase(true)]
+        [TestCase(long.MaxValue)]
+        public void RejectsMalformedBulkScaleWriteRepliesWithoutRetry(object reply)
+        {
+            var native = new Native { ScaleArrayUpdateStatus = reply };
+            using (var wrapper = new OpenStaadWrapper(new Root { View = native }))
+                Assert.Throws<InvalidOperationException>(() => wrapper.View.SetScaleValues(new Scales()));
+
+            Assert.That(native.Calls, Is.EqualTo(new[] { "GetScaleCount", "SetScaleValues" }));
+        }
+
+        [Test]
         public void BuildsAndRoundTripsAnIndependentCompleteValueModel()
         {
             double[] input = Enumerable.Range(1, 14).Select(i => (double)i).ToArray();
