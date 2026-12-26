@@ -656,5 +656,11 @@ namespace StaadPro.Interop.Adapters.Interfaces
 
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetWorkflowMode']/*" />
         int SetWorkflowMode(WorkflowMode workflowMode);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetUnitsForActiveView']/*" />
+        void SetUnitsForActiveView(QuantityType quantityType, string unitString);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='CopyPicture']/*" />
+        PictureCopyResult CopyPicture();
     }
 }

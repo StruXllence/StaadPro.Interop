@@ -51,6 +51,31 @@ namespace PackageVerification
                 throw new InvalidOperationException("The workflow methods issued unexpected requests.");
         }
 
+        public static void VerifyUnitsAndPicture()
+        {
+            var native = new Native();
+            using (var wrapper = new StaadPro.Interop.Models.OpenStaadWrapper(new Root { View = native }))
+            {
+                var adapter = new StaadPro.Interop.Adapters.Models.OSViewAdapter(wrapper);
+                adapter.SetUnitsForActiveView(quantityType: StaadPro.Interop.Enums.QuantityType.Force, unitString: "kN");
+                if (native.UnitQuantity != 5 || native.UnitText != "kN")
+                    throw new InvalidOperationException("The view unit request changed the native quantity or unit text.");
+
+                var result = wrapper.View.CopyPicture();
+                if (!result.Succeeded || result.WidthPixels != 900 || result.HeightPixels != 620)
+                    throw new InvalidOperationException("The clipboard result did not preserve the outcome and dimensions.");
+
+                native.PictureCopyStatus = (short)0;
+                result = adapter.CopyPicture();
+                if (result.Succeeded || result.WidthPixels != 0 || result.HeightPixels != 0)
+                    throw new InvalidOperationException("The clipboard result retained dimensions after a rejected copy.");
+            }
+
+            if (native.Calls.Count != 3 || native.Calls[0] != "SetUnits" ||
+                native.Calls[1] != "CopyPicture" || native.Calls[2] != "CopyPicture")
+                throw new InvalidOperationException("The units and clipboard methods issued unexpected requests.");
+        }
+
         public static void VerifyScaleWrites()
         {
             var native = new Native { SingleScaleUpdateStatus = true, ScaleArrayUpdateStatus = (short)-1 };
@@ -149,6 +174,26 @@ namespace PackageVerification
             public object DesktopSizeReply = true;
             public int? DesktopWidth = 1280;
             public int? DesktopHeight = 720;
+            public int UnitQuantity;
+            public string UnitText;
+            public object PictureCopyStatus = true;
+            public int? PictureWidth = 900;
+            public int? PictureHeight = 620;
+
+            public void SetUnits(object quantityType, object unitString)
+            {
+                UnitQuantity = (int)quantityType;
+                UnitText = (string)unitString;
+                Record(nameof(SetUnits));
+            }
+
+            public object CopyPicture(ref int width, ref int height)
+            {
+                if (PictureWidth.HasValue) width = PictureWidth.Value;
+                if (PictureHeight.HasValue) height = PictureHeight.Value;
+                Record(nameof(CopyPicture));
+                return PictureCopyStatus;
+            }
 
             public object GetApplicationDesktopSize(ref int width, ref int height)
             {

@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261226.1 - 26 December 2026
+
+Added `SetUnitsForActiveView` and `CopyPicture`. The clipboard call returns a `PictureCopyResult` with the outcome and image dimensions. [View examples](View-Entity-Visibility.md#set-active-view-units-and-copy-a-picture).
+
 ## 1.0.0-preview.20261226 - 26 December 2026
 
 Added `GetInterfaceMode` and `SetWorkflowMode` with separate enums for the current visual mode and the requested workflow. The setter reports whether OpenSTAAD acknowledged the request. [View examples](View-Entity-Visibility.md#read-the-interface-mode-and-change-the-workflow).

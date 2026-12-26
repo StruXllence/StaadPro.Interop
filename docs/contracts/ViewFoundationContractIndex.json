@@ -762,6 +762,30 @@
       "inputContract": "Sends a boxed Int32 from the documented workflow setter code table.",
       "resultContract": "Maps the Boolean or binary integral acknowledgement to 1 or 0.",
       "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SetUnitsForActiveView",
+      "returnType": "void",
+      "nativeName": "SetUnits",
+      "parameters": "QuantityType quantityType, string unitString",
+      "contractsByYear": {
+        "2025": "void OSViewUI::SetUnits(const VARIANT FAR& uType, const VARIANT FAR& strUnit)"
+      },
+      "inputContract": "Sends the documented quantity code as a boxed Int32 and preserves the caller's unit text.",
+      "resultContract": "OpenSTAAD supplies no acknowledgement. The operation targets the active display.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "CopyPicture",
+      "returnType": "PictureCopyResult",
+      "nativeName": "CopyPicture",
+      "parameters": "",
+      "contractsByYear": {
+        "2025": "VARIANT OSViewUI::CopyPicture(long* xDim, long* yDim)"
+      },
+      "inputContract": "Supplies two by-reference Int32 values for width and height in pixels.",
+      "resultContract": "Requires a Boolean or binary integral acknowledgement. A successful copy supplies positive dimensions. A rejected copy returns zero dimensions.",
+      "nativeRuntimeQualified": false
     }
   ],
   "nativeRuntimeQualified": false

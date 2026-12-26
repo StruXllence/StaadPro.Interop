@@ -683,5 +683,41 @@ int status = view.SetWorkflowMode(workflowMode: StaadPro.Interop.Enums.WorkflowM
 System.Console.WriteLine(status);
       </code></example>
     </member>
+    <member name="SetUnitsForActiveView">
+      <summary>Requests a display unit for one quantity in the active STAAD.Pro view.</summary>
+      <param name="quantityType">The native display quantity to update, such as dimensions, force or stress.</param>
+      <param name="unitString">The STAAD.Pro unit text for the selected quantity, such as <c>cm</c> for dimensions. An empty string may be supplied with <see cref="StaadPro.Interop.Enums.QuantityType.NoUnit"/>.</param>
+      <remarks>
+        Call on the owning COM apartment. The adapter sends the quantity code and supplied text to OpenSTAAD
+        <c>SetUnits</c>. The native call returns void. Use a unit supported by the STAAD.Pro view for that quantity.
+        This operation targets display units in the active view. Use the model unit APIs for model input units.
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException"><paramref name="quantityType"/> is undefined.</exception>
+      <exception cref="System.ArgumentNullException"><paramref name="unitString"/> is null.</exception>
+      <exception cref="System.ArgumentException">The unit contains a NUL character or is blank for a named quantity.</exception>
+      <exception cref="System.InvalidOperationException">The View binding is disposed or replaced.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the unit request.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks <c>SetUnits</c>.</exception>
+      <example><code>
+view.SetUnitsForActiveView(quantityType: StaadPro.Interop.Enums.QuantityType.Dimension, unitString: "cm");
+      </code></example>
+    </member>
+    <member name="CopyPicture">
+      <summary>Copies the active graphical STAAD.Pro view to the Windows clipboard.</summary>
+      <returns>A <see cref="StaadPro.Interop.Models.View.PictureCopyResult"/> containing the acknowledged copy outcome and pixel dimensions. A rejected copy has zero dimensions.</returns>
+      <remarks>
+        Call on the owning COM apartment in an interactive Windows session. OpenSTAAD supports structure,
+        graph and 3D rendered views. Table views are unsupported. A successful copy replaces the current
+        clipboard contents and provides positive image dimensions from OpenSTAAD.
+      </remarks>
+      <exception cref="System.InvalidOperationException">The View binding is disposed or replaced, the acknowledgement is malformed, or OpenSTAAD reports a successful copy with invalid dimensions.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the copy.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks <c>CopyPicture</c>.</exception>
+      <example><code>
+var image = view.CopyPicture();
+if (image.Succeeded)
+    System.Console.WriteLine($"Clipboard image: {image.WidthPixels} x {image.HeightPixels} pixels");
+      </code></example>
+    </member>
   </members>
 </doc>

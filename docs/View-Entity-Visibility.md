@@ -234,6 +234,19 @@ if (switchWorkflowStatus == 1)
 
 The setter returns one for an acknowledged switch and zero when the requested workflow is unavailable in the panel. The getter preserves new integer codes so consumers can inspect modes added by other STAAD.Pro versions.
 
+## Set active view units and copy a picture
+
+Call `SetUnitsForActiveView` with a display quantity and a STAAD.Pro unit string. Supply the text STAAD.Pro uses for that quantity. Call `CopyPicture` in an interactive Windows session to copy the active structure, graph or 3D rendered view to the clipboard. [Bentley OpenSTAAD View reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/view.html).
+
+```csharp
+wrapper.View.SetUnitsForActiveView(StaadPro.Interop.Enums.QuantityType.Dimension, "cm");
+var activeViewPicture = wrapper.View.CopyPicture();
+if (activeViewPicture.Succeeded)
+    System.Console.WriteLine($"{activeViewPicture.WidthPixels} × {activeViewPicture.HeightPixels} pixels");
+```
+
+The unit request targets the active view. The clipboard copy reports zero dimensions when OpenSTAAD rejects the request, including when the active view is a table. A successful copy replaces the current clipboard contents.
+
 ## Entity identity and validation
 
 `HidePlate` needs a non-null `Plate` with a positive analytical plate number. Only `Id` is read, once before dispatch. `A`, `B`, `C`, `D`, connectivity and other geometry fields are not required or queried. The managed object is not modified or sent to COM. A later change to the caller's object cannot change the captured ID, but the caller must coordinate concurrent edits while it is being captured.

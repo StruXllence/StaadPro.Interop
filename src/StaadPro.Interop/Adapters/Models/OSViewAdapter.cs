@@ -684,5 +684,12 @@ namespace StaadPro.Interop.Adapters.Models
 
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetWorkflowMode']/*" />
         public int SetWorkflowMode(WorkflowMode workflowMode) => service.SetWorkflowMode(workflowMode);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetUnitsForActiveView']/*" />
+        public void SetUnitsForActiveView(QuantityType quantityType, string unitString) =>
+            service.SetUnitsForActiveView(quantityType, unitString);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='CopyPicture']/*" />
+        public PictureCopyResult CopyPicture() => service.CopyPicture();
     }
 }

@@ -562,6 +562,36 @@ namespace StaadPro.Interop.Services.View
                 (object)view.SetInterfaceMode((int)workflowMode), "SetInterfaceMode status") ? 1 : 0);
         }
 
+        internal void SetUnitsForActiveView(QuantityType quantityType, string unitString)
+        {
+            if (!Enum.IsDefined(typeof(QuantityType), quantityType))
+                throw new ArgumentOutOfRangeException(nameof(quantityType), "Supply a documented display quantity.");
+            if (unitString == null)
+                throw new ArgumentNullException(nameof(unitString));
+            if (unitString.IndexOf('\0') >= 0 || (quantityType != QuantityType.NoUnit && string.IsNullOrWhiteSpace(unitString)))
+                throw new ArgumentException("Supply a unit string for the selected quantity without NUL characters.", nameof(unitString));
+
+            WithBinding(view =>
+            {
+                view.SetUnits((int)quantityType, unitString);
+                return true;
+            });
+        }
+
+        internal PictureCopyResult CopyPicture() =>
+            WithBinding(view =>
+            {
+                int width = 0;
+                int height = 0;
+                object status = view.CopyPicture(ref width, ref height);
+                if (!NativeValues.ReadBoolean(status, "CopyPicture status"))
+                    return new PictureCopyResult(false, 0, 0);
+                if (width <= 0 || height <= 0)
+                    throw new InvalidOperationException("OpenSTAAD reported a successful copy without positive image dimensions.");
+
+                return new PictureCopyResult(true, width, height);
+            });
+
         private static void ValidateScaleTypeId(int scaleTypeId)
         {
             if (scaleTypeId < 0 || scaleTypeId >= Scales.ScaleCount)
