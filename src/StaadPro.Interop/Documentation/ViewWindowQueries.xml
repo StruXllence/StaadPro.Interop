@@ -719,5 +719,51 @@ if (image.Succeeded)
     System.Console.WriteLine($"Clipboard image: {image.WidthPixels} x {image.HeightPixels} pixels");
       </code></example>
     </member>
+    <member name="ExportActiveViewByFolder">
+      <summary>Exports the active STAAD.Pro view to an image in the specified directory.</summary>
+      <param name="fileLocation">The existing destination directory passed to OpenSTAAD. The directory must be accessible to the STAAD.Pro process.</param>
+      <param name="fileName">The image name without a directory path. Use a base name or a supported extension that matches <paramref name="imageExportType"/>.</param>
+      <param name="imageExportType">The native bitmap, JPEG, Targa or TIFF format.</param>
+      <param name="overwrite"><c>true</c> to let OpenSTAAD replace an existing image (the default), or <c>false</c> to request an export without replacement.</param>
+      <returns>The native status, including 1 for success, -1 for a general error, -100 for invalid arguments or a missing directory, and -1003 when a file already exists and replacement is disabled.</returns>
+      <remarks>Call on the owning COM apartment with the intended graphical view active. The adapter passes
+        the directory, image base name, numeric format and Boolean flag to <c>ExportView</c>. It removes a
+        matching image extension because OpenSTAAD selects the suffix from the format. The native application
+        decides whether it can write the image and handles the overwrite policy.</remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="fileLocation"/> or <paramref name="fileName"/> is null.</exception>
+      <exception cref="System.ArgumentException">The folder or leaf name is blank or malformed, or the image extension conflicts with the selected format.</exception>
+      <exception cref="System.ArgumentOutOfRangeException"><paramref name="imageExportType"/> is undefined.</exception>
+      <exception cref="System.InvalidOperationException">The View binding is disposed or replaced, or the native status is not an integer.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the export.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks <c>ExportView</c>.</exception>
+      <example><code>
+int status = view.ExportActiveView(fileLocation: @"C:\Exports", fileName: "frame",
+    imageExportType: StaadPro.Interop.Enums.ImageExportType.JPEG, overwrite: false);
+System.Console.WriteLine(status);
+      </code></example>
+    </member>
+    <member name="ExportActiveViewByPath">
+      <summary>Exports the active STAAD.Pro view to an image using a fully qualified Windows file path.</summary>
+      <param name="filePath">The absolute path to the image in an existing directory. Supply a base name or an extension that matches <paramref name="imageExportType"/>.</param>
+      <param name="imageExportType">The native bitmap, JPEG, Targa or TIFF format.</param>
+      <param name="overwrite"><c>true</c> to let OpenSTAAD replace an existing image (the default), or <c>false</c> to request an export without replacement.</param>
+      <returns>The native status, including 1 for success, -1 for a general error, -100 for invalid arguments or a missing directory, and -1003 when a file already exists and replacement is disabled.</returns>
+      <remarks>Splits the path into directory and image name, then uses the same native operation as the
+        folder overload. A matching image extension is removed before dispatch. OpenSTAAD chooses the
+        suffix from the format, for example .jpg for JPEG and .tif for TIFF. Call on the owning COM
+        apartment with the intended graphical view active.</remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="filePath"/> is null.</exception>
+      <exception cref="System.ArgumentException">The path is relative, lacks a valid file name, or contains a conflicting image extension.</exception>
+      <exception cref="System.ArgumentOutOfRangeException"><paramref name="imageExportType"/> is undefined.</exception>
+      <exception cref="System.IO.PathTooLongException">The path exceeds the supported Windows path length.</exception>
+      <exception cref="System.InvalidOperationException">The View binding is disposed or replaced, or the native status is not an integer.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the export.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks <c>ExportView</c>.</exception>
+      <example><code>
+int status = view.ExportActiveView(filePath: @"C:\Exports\frame.tif",
+    imageExportType: StaadPro.Interop.Enums.ImageExportType.TIFF);
+System.Console.WriteLine(status);
+      </code></example>
+    </member>
   </members>
 </doc>

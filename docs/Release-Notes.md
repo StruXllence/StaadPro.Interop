@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261226.2 - 26 December 2026
+
+Added both `ExportActiveView` overloads. Supply a folder and image name or an absolute image path to export a bitmap, JPEG, Targa or TIFF. Both overloads accept an overwrite flag and return the native integer status. [View example](View-Entity-Visibility.md#export-the-active-graphical-view).
+
 ## 1.0.0-preview.20261226.1 - 26 December 2026
 
 Added `SetUnitsForActiveView` and `CopyPicture`. The clipboard call returns a `PictureCopyResult` with the outcome and image dimensions. [View examples](View-Entity-Visibility.md#set-active-view-units-and-copy-a-picture).

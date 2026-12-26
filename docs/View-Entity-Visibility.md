@@ -247,6 +247,20 @@ if (activeViewPicture.Succeeded)
 
 The unit request targets the active view. The clipboard copy reports zero dimensions when OpenSTAAD rejects the request, including when the active view is a table. A successful copy replaces the current clipboard contents.
 
+## Export the active graphical view
+
+Use `ExportActiveView` with an existing folder and image name or with an absolute image path. Choose `ImageExportType.Bitmap`, `JPEG`, `TGA` or `TIFF`. STAAD.Pro determines the file extension from the format. The adapter accepts a base name or a matching extension and passes the base name to OpenSTAAD. [Bentley export example](https://bentleysystems.service-now.com/community?id=kb_article_view&sysparm_article=KB0041477).
+
+```csharp
+int exportStatus = wrapper.View.ExportActiveView(
+    filePath: @"C:\Exports\frame.jpg",
+    imageExportType: StaadPro.Interop.Enums.ImageExportType.JPEG,
+    overwrite: false);
+System.Console.WriteLine(exportStatus);
+```
+
+The default permits replacement of an existing image. Pass `overwrite: false` to request preservation of an existing file. The wrapper returns OpenSTAAD's integer status. Success is `1`. Native failures include `-1` for a general error, `-100` for invalid arguments such as a missing directory, and `-1003` when replacement is disabled and the image already exists. [Bentley OpenSTAAD View reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/view.html).
+
 ## Entity identity and validation
 
 `HidePlate` needs a non-null `Plate` with a positive analytical plate number. Only `Id` is read, once before dispatch. `A`, `B`, `C`, `D`, connectivity and other geometry fields are not required or queried. The managed object is not modified or sent to COM. A later change to the caller's object cannot change the captured ID, but the caller must coordinate concurrent edits while it is being captured.

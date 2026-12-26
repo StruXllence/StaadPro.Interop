@@ -786,6 +786,30 @@
       "inputContract": "Supplies two by-reference Int32 values for width and height in pixels.",
       "resultContract": "Requires a Boolean or binary integral acknowledgement. A successful copy supplies positive dimensions. A rejected copy returns zero dimensions.",
       "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "ExportActiveView",
+      "returnType": "int",
+      "nativeName": "ExportView",
+      "parameters": "string fileLocation, string fileName, ImageExportType imageExportType, bool overwrite = true",
+      "contractsByYear": {
+        "2025": "long OSViewUI::ExportView(LPCTSTR fileLocation, LPCTSTR fileName, ImageExportTypes fileFormat, BOOL overwrite = TRUE)"
+      },
+      "inputContract": "Sends the directory, validated leaf name with a matching format extension removed, Int32 format code and Boolean overwrite option.",
+      "resultContract": "Preserves the native integer status, including 1, -1, -100 and -1003.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "ExportActiveView",
+      "returnType": "int",
+      "nativeName": "ExportView",
+      "parameters": "string filePath, ImageExportType imageExportType, bool overwrite = true",
+      "contractsByYear": {
+        "2025": "long OSViewUI::ExportView(LPCTSTR fileLocation, LPCTSTR fileName, ImageExportTypes fileFormat, BOOL overwrite = TRUE)"
+      },
+      "inputContract": "Splits a fully qualified Windows file path into its directory and leaf name and dispatches the same typed export request.",
+      "resultContract": "Preserves the native integer status, including 1, -1, -100 and -1003.",
+      "nativeRuntimeQualified": false
     }
   ],
   "nativeRuntimeQualified": false

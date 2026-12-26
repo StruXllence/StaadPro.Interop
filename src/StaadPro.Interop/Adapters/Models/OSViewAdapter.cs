@@ -691,5 +691,13 @@ namespace StaadPro.Interop.Adapters.Models
 
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='CopyPicture']/*" />
         public PictureCopyResult CopyPicture() => service.CopyPicture();
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='ExportActiveViewByFolder']/*" />
+        public int ExportActiveView(string fileLocation, string fileName, ImageExportType imageExportType, bool overwrite = true) =>
+            service.ExportActiveView(fileLocation, fileName, imageExportType, overwrite);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='ExportActiveViewByPath']/*" />
+        public int ExportActiveView(string filePath, ImageExportType imageExportType, bool overwrite = true) =>
+            service.ExportActiveView(filePath, imageExportType, overwrite);
     }
 }

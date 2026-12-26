@@ -67,9 +67,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom, visibility and selection | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261226.1
+## Latest preview — 1.0.0-preview.20261226.2
 
-Use `SetUnitsForActiveView` to set display units and `CopyPicture` to copy the active graphical view to the clipboard. [View examples](docs/View-Entity-Visibility.md#set-active-view-units-and-copy-a-picture).
+Use either `ExportActiveView` overload to save the active graphical view and inspect the native export status. [View examples](docs/View-Entity-Visibility.md#export-the-active-graphical-view).
 
 ## Detached geometry diagnostics
 

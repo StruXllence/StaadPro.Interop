@@ -76,6 +76,31 @@ namespace PackageVerification
                 throw new InvalidOperationException("The units and clipboard methods issued unexpected requests.");
         }
 
+        public static void VerifyImageExport()
+        {
+            var native = new Native();
+            using (var wrapper = new StaadPro.Interop.Models.OpenStaadWrapper(new Root { View = native }))
+            {
+                var view = wrapper.View;
+                if (view.ExportActiveView(fileLocation: @"C:\Review Images", fileName: "frame.front",
+                        imageExportType: StaadPro.Interop.Enums.ImageExportType.JPEG) != 1 ||
+                    native.ExportFolder != @"C:\Review Images" || native.ExportName != "frame.front" ||
+                    native.ExportFormat != 1 || !native.ExportOverwrite)
+                    throw new InvalidOperationException("The folder overload changed the native export arguments.");
+
+                native.ExportReply = (short)-1003;
+                var concrete = new StaadPro.Interop.Adapters.Models.OSViewAdapter(wrapper);
+                if (concrete.ExportActiveView(filePath: @"C:\Review Images\frame.TIFF",
+                        imageExportType: StaadPro.Interop.Enums.ImageExportType.TIFF, overwrite: false) != -1003 ||
+                    native.ExportFolder != @"C:\Review Images" || native.ExportName != "frame" ||
+                    native.ExportFormat != 3 || native.ExportOverwrite)
+                    throw new InvalidOperationException("The path overload changed the image name, format, overwrite flag or status.");
+            }
+
+            if (native.Calls.Count != 2 || native.Calls[0] != "ExportView" || native.Calls[1] != "ExportView")
+                throw new InvalidOperationException("An export issued unexpected native calls.");
+        }
+
         public static void VerifyScaleWrites()
         {
             var native = new Native { SingleScaleUpdateStatus = true, ScaleArrayUpdateStatus = (short)-1 };
@@ -179,6 +204,21 @@ namespace PackageVerification
             public object PictureCopyStatus = true;
             public int? PictureWidth = 900;
             public int? PictureHeight = 620;
+            public object ExportReply = 1;
+            public string ExportFolder;
+            public string ExportName;
+            public int ExportFormat;
+            public bool ExportOverwrite;
+
+            public object ExportView(string fileLocation, string fileName, int fileFormat, bool overwrite)
+            {
+                ExportFolder = fileLocation;
+                ExportName = fileName;
+                ExportFormat = fileFormat;
+                ExportOverwrite = overwrite;
+                Record(nameof(ExportView));
+                return ExportReply;
+            }
 
             public void SetUnits(object quantityType, object unitString)
             {

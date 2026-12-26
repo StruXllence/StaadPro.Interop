@@ -662,5 +662,11 @@ namespace StaadPro.Interop.Adapters.Interfaces
 
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='CopyPicture']/*" />
         PictureCopyResult CopyPicture();
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='ExportActiveViewByFolder']/*" />
+        int ExportActiveView(string fileLocation, string fileName, ImageExportType imageExportType, bool overwrite = true);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='ExportActiveViewByPath']/*" />
+        int ExportActiveView(string filePath, ImageExportType imageExportType, bool overwrite = true);
     }
 }

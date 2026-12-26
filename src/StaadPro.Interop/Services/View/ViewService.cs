@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using StaadPro.Interop.Common;
 using StaadPro.Interop.Entities;
 using StaadPro.Interop.Enums;
@@ -591,6 +592,75 @@ namespace StaadPro.Interop.Services.View
 
                 return new PictureCopyResult(true, width, height);
             });
+
+        internal int ExportActiveView(string fileLocation, string fileName, ImageExportType imageExportType, bool overwrite)
+        {
+            ValidateExportPath(fileLocation, nameof(fileLocation));
+            return ExportViewImage(fileLocation, fileName, imageExportType, overwrite, nameof(fileName));
+        }
+
+        internal int ExportActiveView(string filePath, ImageExportType imageExportType, bool overwrite)
+        {
+            ValidateExportPath(filePath, nameof(filePath));
+            string root = Path.GetPathRoot(filePath);
+            if (root.Length < 3)
+                throw new ArgumentException("Supply a fully qualified image file path.", nameof(filePath));
+
+            string folder = Path.GetDirectoryName(filePath);
+            if (string.IsNullOrEmpty(folder))
+                throw new ArgumentException("The image path must include a destination directory and file name.", nameof(filePath));
+            return ExportViewImage(folder, Path.GetFileName(filePath), imageExportType, overwrite, nameof(filePath));
+        }
+
+        private int ExportViewImage(string folder, string fileName, ImageExportType imageExportType, bool overwrite, string nameArgument)
+        {
+            if (!Enum.IsDefined(typeof(ImageExportType), imageExportType))
+                throw new ArgumentOutOfRangeException(nameof(imageExportType), "Supply a supported image format.");
+            ValidateExportName(fileName, nameArgument);
+
+            ImageExportType? namedFormat = ReadExportExtension(Path.GetExtension(fileName));
+            if (namedFormat.HasValue)
+            {
+                if (namedFormat.Value != imageExportType)
+                    throw new ArgumentException("The file extension must match the image format.", nameArgument);
+                fileName = Path.GetFileNameWithoutExtension(fileName);
+                ValidateExportName(fileName, nameArgument);
+            }
+
+            return WithBinding(view => NativeValues.ReadInt32(
+                (object)view.ExportView(folder, fileName, (int)imageExportType, overwrite), "ExportView status"));
+        }
+
+        private static ImageExportType? ReadExportExtension(string extension)
+        {
+            switch (extension.ToLowerInvariant())
+            {
+                case ".bmp": return ImageExportType.Bitmap;
+                case ".jpg":
+                case ".jpeg": return ImageExportType.JPEG;
+                case ".tga": return ImageExportType.TGA;
+                case ".tif":
+                case ".tiff": return ImageExportType.TIFF;
+                default: return null;
+            }
+        }
+
+        private static void ValidateExportPath(string path, string argument)
+        {
+            if (path == null)
+                throw new ArgumentNullException(argument);
+            if (string.IsNullOrWhiteSpace(path) || path.IndexOfAny(Path.GetInvalidPathChars()) >= 0)
+                throw new ArgumentException("Supply a valid Windows file or folder path.", argument);
+        }
+
+        private static void ValidateExportName(string fileName, string argument)
+        {
+            if (fileName == null)
+                throw new ArgumentNullException(argument);
+            if (string.IsNullOrWhiteSpace(fileName) || fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+                fileName.EndsWith(".", StringComparison.Ordinal) || fileName.EndsWith(" ", StringComparison.Ordinal))
+                throw new ArgumentException("Supply an image name without a directory separator or invalid filename characters.", argument);
+        }
 
         private static void ValidateScaleTypeId(int scaleTypeId)
         {
