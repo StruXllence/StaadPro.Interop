@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261226 - 26 December 2026
+
+Added `GetInterfaceMode` and `SetWorkflowMode` with separate enums for the current visual mode and the requested workflow. The setter reports whether OpenSTAAD acknowledged the request. [View examples](View-Entity-Visibility.md#read-the-interface-mode-and-change-the-workflow).
+
 ## 1.0.0-preview.20261225 - 25 December 2026
 
 Added `SetScaleValueByType` and `SetScaleValues` for updating one diagram scale or applying the full 14-slot scale model in STAAD.Pro base units. [View examples](View-Entity-Visibility.md#update-display-scales).

@@ -678,5 +678,11 @@ namespace StaadPro.Interop.Adapters.Models
 
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetScaleValues']/*" />
         public int SetScaleValues(Scales scales) => service.SetScaleValues(scales);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='GetInterfaceMode']/*" />
+        public InterfaceMode GetInterfaceMode() => service.GetInterfaceMode();
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetWorkflowMode']/*" />
+        public int SetWorkflowMode(WorkflowMode workflowMode) => service.SetWorkflowMode(workflowMode);
     }
 }

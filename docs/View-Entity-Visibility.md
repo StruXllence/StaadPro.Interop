@@ -220,6 +220,20 @@ System.Console.WriteLine(updateAllScalesStatus);
 
 Both setters return one for success and zero for a rejected update. The bulk setter also preserves the native array error status of -1. It checks the scale count and sends all values in native scale ID order, including Bending Z at index 6.
 
+## Read the interface mode and change the workflow
+
+Use `GetInterfaceMode` to read the current visual mode. Use `SetWorkflowMode` to request an available workflow. The same workflow can have different codes in the two tables. Post-processing has observation code 1 and request code 5. Use the corresponding enum for each call. [Bentley OpenSTAAD View reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/view.html).
+
+```csharp
+var previousInterfaceMode = wrapper.View.GetInterfaceMode();
+int switchWorkflowStatus = wrapper.View.SetWorkflowMode(StaadPro.Interop.Enums.WorkflowMode.PostProcessing);
+System.Console.WriteLine(previousInterfaceMode);
+if (switchWorkflowStatus == 1)
+    System.Console.WriteLine(wrapper.View.GetInterfaceMode());
+```
+
+The setter returns one for an acknowledged switch and zero when the requested workflow is unavailable in the panel. The getter preserves new integer codes so consumers can inspect modes added by other STAAD.Pro versions.
+
 ## Entity identity and validation
 
 `HidePlate` needs a non-null `Plate` with a positive analytical plate number. Only `Id` is read, once before dispatch. `A`, `B`, `C`, `D`, connectivity and other geometry fields are not required or queried. The managed object is not modified or sent to COM. A later change to the caller's object cannot change the captured ID, but the caller must coordinate concurrent edits while it is being captured.

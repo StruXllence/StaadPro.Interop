@@ -36,7 +36,7 @@ For a pinned SDK-style project reference, use a [published version](https://www.
   <TargetFramework>net481</TargetFramework>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261225" />
+  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261226" />
 </ItemGroup>
 ```
 Enable prerelease packages when searching in Visual Studio. The [installation guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md) covers runtime requirements, public and local feeds, and consumer setup.
@@ -68,9 +68,9 @@ internal static class Program
 ```
 Call OpenSTAAD on the application's established STA thread. For a specific model path or a different acquisition mode, see [connection and lifecycle guidance](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md#acquire-a-specific-model).
 
-## Version 1.0.0-preview.20261225
+## Version 1.0.0-preview.20261226
 
-Use `SetScaleValueByType` to update one STAAD.Pro diagram scale or `SetScaleValues` to submit all 14 scales in base units. [View examples](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/View-Entity-Visibility.md#update-display-scales).
+Use `GetInterfaceMode` to read the current STAAD.Pro visual mode and `SetWorkflowMode` to request a workflow switch. [View examples](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/View-Entity-Visibility.md#read-the-interface-mode-and-change-the-workflow).
 
 ## Geometry and connectivity
 

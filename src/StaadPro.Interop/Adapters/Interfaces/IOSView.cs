@@ -650,5 +650,11 @@ namespace StaadPro.Interop.Adapters.Interfaces
 
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetScaleValues']/*" />
         int SetScaleValues(Scales scales);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='GetInterfaceMode']/*" />
+        InterfaceMode GetInterfaceMode();
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='SetWorkflowMode']/*" />
+        int SetWorkflowMode(WorkflowMode workflowMode);
     }
 }

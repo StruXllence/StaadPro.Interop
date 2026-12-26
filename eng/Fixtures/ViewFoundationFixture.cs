@@ -27,6 +27,30 @@ namespace PackageVerification
                 throw new InvalidOperationException("A section or scale request dispatched unexpected native calls.");
         }
 
+        public static void VerifyWorkflowModes()
+        {
+            var native = new Native { InterfaceModeResult = (short)1, WorkflowStatus = true };
+            using (var wrapper = new StaadPro.Interop.Models.OpenStaadWrapper(new Root { View = native }))
+            {
+                if (wrapper.View.GetInterfaceMode() != StaadPro.Interop.Enums.InterfaceMode.PostProcessing)
+                    throw new InvalidOperationException("The interface query did not decode post-processing mode.");
+
+                var view = new StaadPro.Interop.Adapters.Models.OSViewAdapter(wrapper);
+                if (view.SetWorkflowMode(workflowMode: StaadPro.Interop.Enums.WorkflowMode.PostProcessing) != 1 ||
+                    native.RequestedWorkflow != 5)
+                    throw new InvalidOperationException("The workflow request did not use the setter's post-processing code.");
+
+                native.WorkflowStatus = (short)0;
+                if (wrapper.View.SetWorkflowMode(workflowMode: StaadPro.Interop.Enums.WorkflowMode.Piping) != 0 ||
+                    native.RequestedWorkflow != 3)
+                    throw new InvalidOperationException("The workflow request did not preserve the native rejection.");
+            }
+
+            if (native.Calls.Count != 3 || native.Calls[0] != "GetInterfaceMode" ||
+                native.Calls[1] != "SetInterfaceMode" || native.Calls[2] != "SetInterfaceMode")
+                throw new InvalidOperationException("The workflow methods issued unexpected requests.");
+        }
+
         public static void VerifyScaleWrites()
         {
             var native = new Native { SingleScaleUpdateStatus = true, ScaleArrayUpdateStatus = (short)-1 };
@@ -441,6 +465,25 @@ namespace PackageVerification
                 UpdatedScales = values;
                 Record(nameof(SetScaleValues));
                 return ScaleArrayUpdateStatus;
+            }
+
+            public object InterfaceModeResult = 0;
+            public object WorkflowStatus = true;
+            public int RequestedWorkflow;
+
+            public object GetInterfaceMode()
+            {
+                Record(nameof(GetInterfaceMode));
+                return InterfaceModeResult;
+            }
+
+            public object SetInterfaceMode(object workflow)
+            {
+                if (!(workflow is int code))
+                    throw new ArgumentException("A workflow request requires a boxed Int32.", nameof(workflow));
+                RequestedWorkflow = code;
+                Record(nameof(SetInterfaceMode));
+                return WorkflowStatus;
             }
 
             private void RecordConnected(string operation, object entityType, object sourceNo, List<int> sources)

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-25",
+  "date": "2026-12-26",
   "functions": [
     {
       "managedName": "ShowFront",
@@ -737,6 +737,30 @@
       },
       "inputContract": "Checks the 14-slot native layout and sends one detached, ordered Double array with Bending Z at index 6.",
       "resultContract": "Preserves the native integral status, including 1 for success, 0 for rejection and -1 for an array error.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "GetInterfaceMode",
+      "returnType": "InterfaceMode",
+      "nativeName": "GetInterfaceMode",
+      "parameters": "",
+      "contractsByYear": {
+        "2025": "VARIANT OSViewUI::GetInterfaceMode()"
+      },
+      "inputContract": "Makes a read on the captured View binding.",
+      "resultContract": "Decodes the integral visual mode. Preserves representable codes outside the named enum values.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "SetWorkflowMode",
+      "returnType": "int",
+      "nativeName": "SetInterfaceMode",
+      "parameters": "WorkflowMode workflowMode",
+      "contractsByYear": {
+        "2025": "VARIANT OSViewUI::SetInterfaceMode(const VARIANT FAR& interfaceMode)"
+      },
+      "inputContract": "Sends a boxed Int32 from the documented workflow setter code table.",
+      "resultContract": "Maps the Boolean or binary integral acknowledgement to 1 or 0.",
       "nativeRuntimeQualified": false
     }
   ],

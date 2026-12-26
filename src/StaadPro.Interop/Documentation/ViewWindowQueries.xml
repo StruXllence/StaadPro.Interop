@@ -647,5 +647,41 @@ int result = view.SetScaleValues(scales: current);
 System.Console.WriteLine(result);
       </code></example>
     </member>
+    <member name="GetInterfaceMode">
+      <summary>Reads the current visual interface mode of the captured STAAD.Pro session.</summary>
+      <returns>The native mode as <see cref="StaadPro.Interop.Enums.InterfaceMode"/>. A representable integer outside the named values is preserved as its underlying enum value.</returns>
+      <remarks>
+        The documented mode codes are 0 for modeling, 1 for post-processing, 2 for interactive design,
+        4 for piping and 5 for bridge deck mode. Call on the owning COM apartment. A workflow switch takes a
+        <see cref="StaadPro.Interop.Enums.WorkflowMode"/> value from the setter's separate code table.
+      </remarks>
+      <exception cref="System.InvalidOperationException">The View binding is disposed or replaced, or the native mode result has an unsupported type or range.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails while reading the visual mode.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks <c>GetInterfaceMode</c>.</exception>
+      <example><code>
+var currentMode = view.GetInterfaceMode();
+System.Console.WriteLine(currentMode);
+      </code></example>
+    </member>
+    <member name="SetWorkflowMode">
+      <summary>Requests a switch to the specified workflow in the captured STAAD.Pro session.</summary>
+      <param name="workflowMode">The target workflow from the native setter's workflow code table. STAAD.Pro must make that workflow available.</param>
+      <returns>One when OpenSTAAD acknowledges the switch or zero when the requested mode is unavailable in the workflow panel.</returns>
+      <remarks>
+        Call on the owning COM apartment. The adapter sends the workflow's integer code to
+        <c>SetInterfaceMode</c> and maps the Boolean acknowledgement to one or zero. The getter and setter
+        have separate code tables. For example, the post-processing request uses 5 and the post-processing
+        observation is 1. To observe the visual mode after a request, call
+        <see cref="StaadPro.Interop.Adapters.Interfaces.IOSView.GetInterfaceMode"/>.
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException"><paramref name="workflowMode"/> is outside the defined workflow values.</exception>
+      <exception cref="System.InvalidOperationException">The View binding is disposed or replaced, or the native acknowledgement is neither Boolean nor an integer of zero or one.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails while switching the workflow.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks <c>SetInterfaceMode</c>.</exception>
+      <example><code>
+int status = view.SetWorkflowMode(workflowMode: StaadPro.Interop.Enums.WorkflowMode.PostProcessing);
+System.Console.WriteLine(status);
+      </code></example>
+    </member>
   </members>
 </doc>

@@ -550,6 +550,18 @@ namespace StaadPro.Interop.Services.View
             });
         }
 
+        internal InterfaceMode GetInterfaceMode() =>
+            WithBinding(view => (InterfaceMode)NativeValues.ReadInt32((object)view.GetInterfaceMode(), "GetInterfaceMode result"));
+
+        internal int SetWorkflowMode(WorkflowMode workflowMode)
+        {
+            if (!Enum.IsDefined(typeof(WorkflowMode), workflowMode))
+                throw new ArgumentOutOfRangeException(nameof(workflowMode), "Supply a documented STAAD.Pro workflow.");
+
+            return WithBinding(view => NativeValues.ReadBoolean(
+                (object)view.SetInterfaceMode((int)workflowMode), "SetInterfaceMode status") ? 1 : 0);
+        }
+
         private static void ValidateScaleTypeId(int scaleTypeId)
         {
             if (scaleTypeId < 0 || scaleTypeId >= Scales.ScaleCount)
