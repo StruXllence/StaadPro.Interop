@@ -67,9 +67,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom, visibility and selection | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261226.2
+## Latest preview — 1.0.0-preview.20261227
 
-Use either `ExportActiveView` overload to save the active graphical view and inspect the native export status. [View examples](docs/View-Entity-Visibility.md#export-the-active-graphical-view).
+Use `GetNumberOfBeamsInView` for the active view count or `GetBeamsInView` for a detached snapshot of the reported member IDs. [View examples](docs/View-Entity-Visibility.md#read-the-beams-in-the-active-view).
 
 ## Detached geometry diagnostics
 

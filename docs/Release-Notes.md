@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261227 - 27 December 2026
+
+Added `GetNumberOfBeamsInView` and `GetBeamsInView` for the active STAAD.Pro view. The member list preserves native order and checks the count and returned IDs before exposing a detached snapshot. [View example](View-Entity-Visibility.md#read-the-beams-in-the-active-view).
+
 ## 1.0.0-preview.20261226.2 - 26 December 2026
 
 Added both `ExportActiveView` overloads. Supply a folder and image name or an absolute image path to export a bitmap, JPEG, Targa or TIFF. Both overloads accept an overwrite flag and return the native integer status. [View example](View-Entity-Visibility.md#export-the-active-graphical-view).

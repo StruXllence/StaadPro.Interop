@@ -810,6 +810,30 @@
       "inputContract": "Splits a fully qualified Windows file path into its directory and leaf name and dispatches the same typed export request.",
       "resultContract": "Preserves the native integer status, including 1, -1, -100 and -1003.",
       "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "GetNumberOfBeamsInView",
+      "returnType": "int",
+      "nativeName": "GetNoOfBeamsInView",
+      "parameters": "",
+      "contractsByYear": {
+        "2025": "VARIANT OSViewUI::GetNoOfBeamsInView()"
+      },
+      "inputContract": "Reads the active view count on the captured View binding.",
+      "resultContract": "Returns a nonnegative Int32 count. An empty view returned integer zero in STAAD.Pro 2025.0.0.539.",
+      "nativeRuntimeQualified": false
+    },
+    {
+      "managedName": "GetBeamsInView",
+      "returnType": "IEnumerable<int>",
+      "nativeName": "GetBeamsInView",
+      "parameters": "",
+      "contractsByYear": {
+        "2025": "VARIANT OSViewUI::GetBeamsInView(VARIANT FAR& nBeamList)"
+      },
+      "inputContract": "Uses the native count to size a by-reference Int32 array and skips the list request when the view is empty.",
+      "resultContract": "Checks the written and rechecked counts and returns a detached snapshot with positive member IDs in native order.",
+      "nativeRuntimeQualified": false
     }
   ],
   "nativeRuntimeQualified": false

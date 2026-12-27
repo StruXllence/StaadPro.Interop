@@ -723,8 +723,8 @@ try {
     $viewGuide += $entityVisibilityGuide
     foreach ($owner in @('Adapters.Interfaces.IOSView', 'Adapters.Models.OSViewAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 68) { throw 'Expected 68 documented View functions.' }
-        foreach ($function in @('ShowFront','ShowBack','ShowLeft','ShowRight','ShowPlan','ShowBottom','ShowIsometric','RotateUp','RotateDown','RotateLeft','RotateRight','SpinLeft','SpinRight','ZoomAll','ZoomExtentsMainView','ShowAllMembers','HideAllMembers','ShowMember','ShowMembers','HideMember','HideMembers','HidePlate','HidePlates','HideSolid','HideSolids','HideSurface','HideSurfaces','HideEntity','SelectEntities','SelectGroup','SelectInverse','SelectByMissingAttribute','SelectMembersParallelTo','SelectEntitiesConnectedToMember','SelectEntitiesConnectedToNode','SelectEntitiesConnectedToPlate','SelectEntitiesConnectedToSolid','SetBeamAnnotationMode','SetNodeAnnotationMode','SetReactionAnnotationMode','SetDiagramMode','SetDesignResults','SetLabel','SetSectionView','GetScaleCount','GetScaleValueByType','GetScaleValues','SetScaleValueByType','SetScaleValues','GetInterfaceMode','SetWorkflowMode','SetUnitsForActiveView','CopyPicture','ExportActiveView','CloseActiveWindow','GetWindowCount','GetWindowTitle','SetActiveWindow','SetActiveWindowPositionAndSize','GetApplicationDesktopSize','CreateNewViewForSelections','OpenView','SaveView','RenameActiveView','DetachActiveView','RefreshView')) {
+        if ($entries.Count -ne 70) { throw 'Expected 70 documented View functions.' }
+        foreach ($function in @('ShowFront','ShowBack','ShowLeft','ShowRight','ShowPlan','ShowBottom','ShowIsometric','RotateUp','RotateDown','RotateLeft','RotateRight','SpinLeft','SpinRight','ZoomAll','ZoomExtentsMainView','ShowAllMembers','HideAllMembers','ShowMember','ShowMembers','HideMember','HideMembers','HidePlate','HidePlates','HideSolid','HideSolids','HideSurface','HideSurfaces','HideEntity','SelectEntities','SelectGroup','SelectInverse','SelectByMissingAttribute','SelectMembersParallelTo','SelectEntitiesConnectedToMember','SelectEntitiesConnectedToNode','SelectEntitiesConnectedToPlate','SelectEntitiesConnectedToSolid','SetBeamAnnotationMode','SetNodeAnnotationMode','SetReactionAnnotationMode','SetDiagramMode','SetDesignResults','SetLabel','SetSectionView','GetScaleCount','GetScaleValueByType','GetScaleValues','SetScaleValueByType','SetScaleValues','GetInterfaceMode','SetWorkflowMode','SetUnitsForActiveView','CopyPicture','ExportActiveView','GetNumberOfBeamsInView','GetBeamsInView','CloseActiveWindow','GetWindowCount','GetWindowTitle','SetActiveWindow','SetActiveWindowPositionAndSize','GetApplicationDesktopSize','CreateNewViewForSelections','OpenView','SaveView','RenameActiveView','DetachActiveView','RefreshView')) {
             if ($viewGuide -notmatch $function) { throw "Missing View guidance for $function." }
         }
         foreach ($entry in $entries) {
@@ -737,7 +737,7 @@ try {
             $viewSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.ViewFoundationFixture.Root { View = new PackageVerification.ViewFoundationFixture.Native() })) {' + $newLine + $binding + $newLine + $entry.SelectSingleNode('example/code').InnerText + $newLine + '}'
         }
     }
-    if ($viewSnippets.Count -ne 136) { throw 'Expected 136 View XML examples.' }
+    if ($viewSnippets.Count -ne 140) { throw 'Expected 140 View XML examples.' }
     foreach ($signature in @(
         'HidePlate(StaadPro.Interop.Entities.Plate)', 'HidePlates(System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.Plate})', 'HideSolid(System.Int32)', 'HideSolids(System.Collections.Generic.IEnumerable{System.Int32})', 'HideSurface(System.Int32)',
         'HideSurfaces(System.Collections.Generic.IEnumerable{System.Int32})', 'HideEntity(StaadPro.Interop.Common.IEntity)',
@@ -759,6 +759,7 @@ try {
         'SetUnitsForActiveView(StaadPro.Interop.Enums.QuantityType,System.String)', 'CopyPicture',
         'ExportActiveView(System.String,System.String,StaadPro.Interop.Enums.ImageExportType,System.Boolean)',
         'ExportActiveView(System.String,StaadPro.Interop.Enums.ImageExportType,System.Boolean)',
+        'GetNumberOfBeamsInView', 'GetBeamsInView',
         'GetWindowCount', 'GetWindowTitle(System.Int32)', 'SetActiveWindow(System.Int32)',
         'SetActiveWindowPositionAndSize(System.Int32,System.Int32,System.Int32,System.Int32)', 'GetApplicationDesktopSize',
         'CreateNewViewForSelections', 'CreateNewViewForSelections(StaadPro.Interop.Enums.ViewOptions)',
@@ -895,7 +896,7 @@ try {
     $positionCode = [regex]::Match($entityVisibilityGuide, '(?ms)^## Move and resize the active window\r?\n.*?```csharp\s*\r?\n(.*?)```').Groups[1].Value
     if ([string]::IsNullOrWhiteSpace($positionCode)) { throw 'Missing window positioning guide example.' }
     $entityVisibilityCode += [Environment]::NewLine + $windowQueryCode + [Environment]::NewLine + $activationCode + [Environment]::NewLine + $positionCode
-    foreach ($heading in @('Read the application desktop size','Open a view of selected objects','Open a saved view','Save and rename a view','Detach and refresh a view','Hide a sequence of plates','Hide a sequence of solids','Hide surfaces and individual entities','Select entities and groups','Invert the selection','Select entities with a missing attribute','Select parallel members and connected entities','Select entities connected to a node or plate','Select entities connected to a solid','Annotate beam result diagrams','Annotate node displacements and support reactions','Show or hide diagram labels','Display design results and structure labels','Create a section view and read the scale count','Read the display scale values','Update display scales','Read the interface mode and change the workflow','Set active view units and copy a picture','Export the active graphical view')) {
+    foreach ($heading in @('Read the application desktop size','Open a view of selected objects','Open a saved view','Save and rename a view','Detach and refresh a view','Hide a sequence of plates','Hide a sequence of solids','Hide surfaces and individual entities','Select entities and groups','Invert the selection','Select entities with a missing attribute','Select parallel members and connected entities','Select entities connected to a node or plate','Select entities connected to a solid','Annotate beam result diagrams','Annotate node displacements and support reactions','Show or hide diagram labels','Display design results and structure labels','Create a section view and read the scale count','Read the display scale values','Update display scales','Read the interface mode and change the workflow','Set active view units and copy a picture','Export the active graphical view','Read the beams in the active view')) {
         $pattern = '(?ms)^## ' + [regex]::Escape($heading) + '\r?\n.*?```csharp\s*\r?\n(.*?)```'
         $snippet = [regex]::Match($entityVisibilityGuide, $pattern).Groups[1].Value
         if ([string]::IsNullOrWhiteSpace($snippet)) { throw "Missing guide example for $heading." }
@@ -1686,6 +1687,7 @@ public static class Program
             PackageVerification.ViewFoundationFixture.VerifyWorkflowModes();
             PackageVerification.ViewFoundationFixture.VerifyUnitsAndPicture();
             PackageVerification.ViewFoundationFixture.VerifyImageExport();
+            PackageVerification.ViewFoundationFixture.VerifyBeamInventory();
             int callsBeforeInvalidAngle = viewNative.Calls.Count;
             try { wrapper.View.RotateUp(double.NaN); throw new Exception("Nonfinite angle was accepted."); }
             catch (ArgumentOutOfRangeException error) { Check(error.ParamName == "angleDegrees", "Native angle argument name"); }

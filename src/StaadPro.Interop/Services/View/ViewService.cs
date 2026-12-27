@@ -7,6 +7,7 @@ using StaadPro.Interop.Enums;
 using StaadPro.Interop.Models;
 using StaadPro.Interop.Models.View;
 using StaadPro.Interop.Services.Interop;
+using StaadPro.Interop.Services.Property;
 
 namespace StaadPro.Interop.Services.View
 {
@@ -610,6 +611,37 @@ namespace StaadPro.Interop.Services.View
             if (string.IsNullOrEmpty(folder))
                 throw new ArgumentException("The image path must include a destination directory and file name.", nameof(filePath));
             return ExportViewImage(folder, Path.GetFileName(filePath), imageExportType, overwrite, nameof(filePath));
+        }
+
+        internal int GetNumberOfBeamsInView() => WithBinding(view => ReadViewBeamCount((object)view));
+
+        internal IEnumerable<int> GetBeamsInView() => WithBinding<IEnumerable<int>>(view =>
+        {
+            int count = ReadViewBeamCount((object)view);
+            if (count == 0)
+                return Array.Empty<int>();
+
+            CheckBinding();
+            object buffer = new int[count];
+            object reply = view.GetBeamsInView(ref buffer);
+            int written = NativeValues.ReadInt32(reply, "GetBeamsInView count");
+            CheckBinding();
+            if (written != count || ReadViewBeamCount((object)view) != count)
+                throw new InvalidOperationException("OpenSTAAD returned a beam inventory that did not match the active view count.");
+
+            int[] ids = PropertyValueReader.IntegerArray(buffer, count, "GetBeamsInView");
+            if (Array.Exists(ids, id => id <= 0))
+                throw new InvalidOperationException("OpenSTAAD returned an unwritten or nonpositive beam ID in the active view.");
+
+            return Array.AsReadOnly(ids);
+        });
+
+        private static int ReadViewBeamCount(object view)
+        {
+            int count = NativeValues.ReadInt32((object)((dynamic)view).GetNoOfBeamsInView(), "GetNoOfBeamsInView count");
+            if (count < 0)
+                throw new InvalidOperationException("OpenSTAAD returned a negative beam count for the active view.");
+            return count;
         }
 
         private int ExportViewImage(string folder, string fileName, ImageExportType imageExportType, bool overwrite, string nameArgument)

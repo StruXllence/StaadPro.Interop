@@ -699,5 +699,11 @@ namespace StaadPro.Interop.Adapters.Models
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='ExportActiveViewByPath']/*" />
         public int ExportActiveView(string filePath, ImageExportType imageExportType, bool overwrite = true) =>
             service.ExportActiveView(filePath, imageExportType, overwrite);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='GetNumberOfBeamsInView']/*" />
+        public int GetNumberOfBeamsInView() => service.GetNumberOfBeamsInView();
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='GetBeamsInView']/*" />
+        public IEnumerable<int> GetBeamsInView() => service.GetBeamsInView();
     }
 }

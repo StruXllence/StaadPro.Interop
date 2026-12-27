@@ -668,5 +668,11 @@ namespace StaadPro.Interop.Adapters.Interfaces
 
         /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='ExportActiveViewByPath']/*" />
         int ExportActiveView(string filePath, ImageExportType imageExportType, bool overwrite = true);
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='GetNumberOfBeamsInView']/*" />
+        int GetNumberOfBeamsInView();
+
+        /// <include file="../../Documentation/ViewWindowQueries.xml" path="doc/members/member[@name='GetBeamsInView']/*" />
+        IEnumerable<int> GetBeamsInView();
     }
 }

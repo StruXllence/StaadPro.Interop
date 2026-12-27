@@ -765,5 +765,35 @@ int status = view.ExportActiveView(filePath: @"C:\Exports\frame.tif",
 System.Console.WriteLine(status);
       </code></example>
     </member>
+    <member name="GetNumberOfBeamsInView">
+      <summary>Reads the number of analytical beams reported by OpenSTAAD for the active view.</summary>
+      <returns>The nonnegative beam count. Zero represents an empty view.</returns>
+      <remarks>Reads <c>GetNoOfBeamsInView</c> on the captured View binding. Call on the owning COM
+        apartment. OpenSTAAD determines the membership of the active view, which can change between calls.
+        Use <see cref="StaadPro.Interop.Adapters.Interfaces.IOSView.GetBeamsInView"/> for member numbers.</remarks>
+      <exception cref="System.InvalidOperationException">The View binding is disposed or replaced, or the native count is negative or invalid.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails while reading the active view.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The captured View binding lacks <c>GetNoOfBeamsInView</c>.</exception>
+      <example><code>
+int count = view.GetNumberOfBeamsInView();
+System.Console.WriteLine(count);
+      </code></example>
+    </member>
+    <member name="GetBeamsInView">
+      <summary>Reads the analytical beam numbers that OpenSTAAD reports for the active view.</summary>
+      <returns>An eagerly read snapshot of positive beam IDs in native order. An empty view yields an empty sequence.</returns>
+      <remarks>Calls <c>GetNoOfBeamsInView</c> to size the native Int32 buffer. A zero count returns
+        immediately. For a nonempty view, <c>GetBeamsInView</c> returns the number of IDs written.
+        The adapter checks the returned and rechecked counts and copies the native buffer
+        into managed storage. Count checks detect size changes during the read. View changes
+        of the same size can still affect the snapshot. Call on the owning COM apartment.</remarks>
+      <exception cref="System.InvalidOperationException">The View binding is disposed or replaced, a count changed or was malformed, or a native buffer has an unexpected shape, element type or nonpositive ID.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails while reading the count or member list.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native View function is unavailable.</exception>
+      <example><code>
+foreach (int memberId in view.GetBeamsInView())
+    System.Console.WriteLine(memberId);
+      </code></example>
+    </member>
   </members>
 </doc>

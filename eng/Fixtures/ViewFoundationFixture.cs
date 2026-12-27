@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 
 namespace PackageVerification
@@ -99,6 +100,29 @@ namespace PackageVerification
 
             if (native.Calls.Count != 2 || native.Calls[0] != "ExportView" || native.Calls[1] != "ExportView")
                 throw new InvalidOperationException("An export issued unexpected native calls.");
+        }
+
+        public static void VerifyBeamInventory()
+        {
+            var backendIds = Array.CreateInstance(typeof(int), new[] { 3 }, new[] { 4 });
+            backendIds.SetValue(31, 4);
+            backendIds.SetValue(12, 5);
+            backendIds.SetValue(27, 6);
+            var native = new Native { ViewBeamCount = (short)3, BeamListCount = 3L, BeamInventory = backendIds };
+            using (var wrapper = new StaadPro.Interop.Models.OpenStaadWrapper(new Root { View = native }))
+            {
+                if (wrapper.View.GetNumberOfBeamsInView() != 3)
+                    throw new InvalidOperationException("The view count did not accept the native integer.");
+
+                var concrete = new StaadPro.Interop.Adapters.Models.OSViewAdapter(wrapper);
+                var ids = concrete.GetBeamsInView();
+                backendIds.SetValue(44, 4);
+                if (!ids.SequenceEqual(new[] { 31, 12, 27 }) || native.BeamBufferSize != 3)
+                    throw new InvalidOperationException("The View beam inventory lost order or retained a reference to the native array.");
+            }
+            if (!native.Calls.SequenceEqual(new[] { "GetNoOfBeamsInView", "GetNoOfBeamsInView",
+                    "GetBeamsInView", "GetNoOfBeamsInView" }))
+                throw new InvalidOperationException("The View beam inventory did not check the native count.");
         }
 
         public static void VerifyScaleWrites()
@@ -209,6 +233,25 @@ namespace PackageVerification
             public string ExportName;
             public int ExportFormat;
             public bool ExportOverwrite;
+            public object ViewBeamCount = 0;
+            public object BeamListCount = 0;
+            public Array BeamInventory;
+            public int BeamBufferSize;
+
+            public object GetNoOfBeamsInView()
+            {
+                Record(nameof(GetNoOfBeamsInView));
+                return ViewBeamCount;
+            }
+
+            public object GetBeamsInView(ref object buffer)
+            {
+                BeamBufferSize = ((int[])buffer).Length;
+                if (BeamInventory != null)
+                    buffer = BeamInventory;
+                Record(nameof(GetBeamsInView));
+                return BeamListCount;
+            }
 
             public object ExportView(string fileLocation, string fileName, int fileFormat, bool overwrite)
             {

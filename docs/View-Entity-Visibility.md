@@ -261,6 +261,15 @@ System.Console.WriteLine(exportStatus);
 
 The default permits replacement of an existing image. Pass `overwrite: false` to request preservation of an existing file. The wrapper returns OpenSTAAD's integer status. Success is `1`. Native failures include `-1` for a general error, `-100` for invalid arguments such as a missing directory, and `-1003` when replacement is disabled and the image already exists. [Bentley OpenSTAAD View reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/view.html).
 
+## Read the beams in the active view
+
+Use `GetNumberOfBeamsInView` for the count alone. Use `GetBeamsInView` for a detached snapshot of analytical member numbers in native order. OpenSTAAD determines which members belong to the active view. The list read checks the returned and rechecked counts for a nonempty view. For an empty view it returns an empty sequence. [Bentley OpenSTAAD View reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/view.html).
+
+```csharp
+foreach (int viewMemberId in wrapper.View.GetBeamsInView())
+    System.Console.WriteLine(viewMemberId);
+```
+
 ## Entity identity and validation
 
 `HidePlate` needs a non-null `Plate` with a positive analytical plate number. Only `Id` is read, once before dispatch. `A`, `B`, `C`, `D`, connectivity and other geometry fields are not required or queried. The managed object is not modified or sent to COM. A later change to the caller's object cannot change the captured ID, but the caller must coordinate concurrent edits while it is being captured.
