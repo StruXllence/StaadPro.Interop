@@ -266,7 +266,7 @@ try {
     $hasLoadInspection = @($xml.doc.members.member | Where-Object name -eq 'M:StaadPro.Interop.Adapters.Interfaces.IOSLoad.GetActiveLoadCaseNumber').Count -eq 1
     foreach ($owner in @('Adapters.Interfaces.IOSGeometry', 'Adapters.Models.OSGeometryAdapter', 'Adapters.Interfaces.IOSLoad', 'Adapters.Models.OSLoadAdapter', 'Adapters.Interfaces.IOSRoot', 'Adapters.Models.OSRootAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        $expectedCount = if ($owner -match 'Geometry') { 143 } elseif ($owner -match 'Root') { 53 } elseif ($hasEnforcedDisplacement) { 173 } elseif ($hasLoadExpansion) { 171 } elseif ($hasLoadInspection) { 135 } else { 120 }
+        $expectedCount = if ($owner -match 'Geometry') { 143 } elseif ($owner -match 'Root') { 53 } elseif ($hasEnforcedDisplacement) { 173 } elseif ($hasLoadExpansion) { 172 } elseif ($hasLoadInspection) { 135 } else { 120 }
         if ($entries.Count -ne $expectedCount) { throw "Unexpected documented method count for $owner" }
         foreach ($entry in $entries) {
             foreach ($tag in @('summary','remarks','returns')) {
@@ -308,7 +308,7 @@ try {
             $snippets += '{' + $newLine + $setup + $newLine + $binding + $newLine + $example + $newLine + $check + $newLine + '}}'
         }
     }
-    $expectedExamples = if ($hasEnforcedDisplacement) { 312 } else { 310 }
+    $expectedExamples = if ($hasEnforcedDisplacement) { 314 } else { 312 }
     if ($snippets.Count -ne $expectedExamples) { throw "Expected $expectedExamples packaged XML examples; found $($snippets.Count)." }
     $outputSnippets = @()
     $advancedOutputNames = @('GetBucklingFactor', 'GetMemberSteelDesignResults', 'GetBucklingFactorCount', 'GetBucklingModeDisplacements', 'GetRelativeMemberDisplacement', 'GetAbsoluteMemberDisplacement', 'GetPhysicalMemberEndForces', 'GetMemberAxialForceExtrema', 'GetMemberForcesAtDistance', 'GetPhysicalMemberForcesAtDistance', 'GetMemberDeflectionAtDistance', 'GetMatInfluenceAreas', 'GetBasePressures', 'GetSolidNormalStresses', 'GetSolidShearStresses', 'GetSolidPrincipalStresses', 'GetNonlinearLoadStep', 'GetSteelDesignParameterBlockCount', 'GetExtractedModeCount', 'GetModeFrequency', 'GetModalNodeDisplacements', 'GetModalMassParticipationFactors', 'GetTimeHistoryIntegrationInfo', 'GetTimeHistoryResponseAtTime', 'GetTimeHistoryResponse', 'GetMultipleSteelDesignResultAvailability')
