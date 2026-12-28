@@ -4024,6 +4024,27 @@ load.AddRepeatLoadsTo(17, new System.Collections.Generic.Dictionary<int, double>
 load.AddAxialThermalGradientTo(17, new[] { 101, 102 }, 15.5);
 ]]></code></example>
     </member>
+    <member name="IOSLoad.AddAxialThermalGradientTo.LoadCase">
+      <summary>Assigns a signed axial temperature change to selected entities in an existing primary or reference load case.</summary>
+      <param name="loadCase">The target case with a positive ID and a primary or reference <c>CaseType</c>. The method captures both properties before activation.</param>
+      <param name="entities">Positive entity numbers eligible for the OpenSTAAD temperature load. The method captures the sequence once and preserves its order and repeated IDs.</param>
+      <param name="axialThermalGradient">The finite uniform temperature change in the model's temperature units. The native call receives this value unchanged with zero for both transverse temperature differences.</param>
+      <returns>The receiving load adapter on success. An empty selection returns the same adapter without activation or assignment.</returns>
+      <remarks>
+        <para>The method uses the activation API for the requested case family and checks the active case number immediately before and after one native <c>AddTemperatureLoad</c> call. OpenSTAAD must return integer zero for the write to be acknowledged.</para>
+        <para>Use this method on the owning STAAD COM thread. The target case remains active after success. A failure after activation may leave the case active or retain native effects. The operation does not retry, restore the prior case, refresh managed entities or save the model.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="loadCase"/> or <paramref name="entities"/> is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">The case family is unsupported, an ID is nonpositive, or the temperature change is nonfinite.</exception>
+      <exception cref="System.InvalidOperationException">OpenSTAAD fails to activate or verify the case, returns an unrecognized activation or assignment result, returns a nonzero assignment code, or reports that the active case changed during the write.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The underlying native call fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The installed Load object lacks one of the required native methods.</exception>
+      <example><code><![CDATA[
+var targetCase = new StaadPro.Interop.Entities.LoadCase(17, "Thermal",
+    StaadPro.Interop.Enums.LoadCaseType.ReferenceLoad);
+load.AddAxialThermalGradientTo(targetCase, new[] { 101, 102 }, -15.5);
+]]></code></example>
+    </member>
     <member name="IOSLoad.AddAxialThermalGradientTo.ThreadCount">
       <summary>Assigns axial thermal input to individual entities using the reference four-parameter signature, with native calls kept on the caller's COM thread.</summary>
       <param name="loadCaseId">The positive ID of an existing primary case to activate and receive the assignments. The case is not created by this operation.</param>
@@ -5276,6 +5297,30 @@ if (submitDefinition)
     Console.WriteLine(result);
 }
       </code></example>
+    </member>
+    <member name="IOSOutput.GetGoverningMember">
+      <summary>Finds the physical member whose analytical beams include the highest steel utilization ratio.</summary>
+      <param name="pmiResult">The identified physical members in evaluation order. Null members and members with no beams are skipped. Discarded beams are outside the selection.</param>
+      <param name="ratiosPopulated"><c>true</c> uses the existing finite, nonnegative <see cref="StaadPro.Interop.Entities.Beam.UtilizationRatio"/> on each beam without querying STAAD. The default <c>false</c> reads the ratios from STAAD and updates the input beams after validating the entire batch.</param>
+      <returns>The original member instance with the highest beam ratio. The first member in input order wins a tie. Returns null if no member contains beams.</returns>
+      <remarks>
+        <para>When reading from STAAD, use one beam object per positive analytical ID. A beam instance shared by multiple physical members is queried once. Missing or failed ratios stop the operation before cache population. Use cached ratios only when they are current for the intended analysis and design run.</para>
+        <para>Keep the supplied collections and IDs stable until the operation completes. Use the owning STAAD COM apartment for native reads. Ratios are dimensionless, independent of the model's input units. The method changes only the managed ratio properties, whose setters may notify listeners. A throwing listener can leave earlier managed assignments applied.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="pmiResult"/> is null.</exception>
+      <exception cref="System.ArgumentException">A group contains a null beam, the batch is too large, or different beam objects share an analytical ID in native-read mode.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">An analytical ID is nonpositive in native-read mode.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper or output binding is disposed.</exception>
+      <exception cref="System.InvalidOperationException">A required ratio is unavailable or invalid, or the wrapper's binding or an input ID changes during the read.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">An underlying native query fails with a COM exception.</exception>
+      <example><code><![CDATA[
+var physicalMembers = new PhysicalMemberIdentificationResult
+{
+    Members = { new Member { Beams = { new Beam { Id = 17 } } } }
+};
+var governing = wrapper.Output.GetGoverningMember(physicalMembers);
+if (governing != null) System.Console.WriteLine(governing.Beams.Count);
+]]></code></example>
     </member>
 </members>
 </doc>

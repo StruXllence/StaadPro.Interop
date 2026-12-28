@@ -19,6 +19,29 @@ namespace StaadPro.Interop.Tests.Adapter
     [TestFixture]
     public class OSOutputWorkflowTests
     {
+        [Test]
+        public void GoverningMemberRanksBeamRatiosAndStagesNativeReadsBeforePopulation() =>
+            OutputWorkflowFixture.VerifyGoverningMember();
+
+        [Test]
+        public void GoverningMemberRejectsMissingCacheAndAmbiguousNativeSelection()
+        {
+            var native = new OutputWorkflowFixture.Native();
+            var beam = Beam();
+            var member = new Member { Beams = { beam } };
+            var identification = new PhysicalMemberIdentificationResult { Members = { member } };
+            using (var wrapper = new OpenStaadWrapper(new OutputWorkflowFixture.Root { Output = native }))
+            {
+                var output = wrapper.Output;
+                Assert.That(output.GetGoverningMember(new PhysicalMemberIdentificationResult()), Is.Null);
+                Assert.Throws<ArgumentNullException>(() => output.GetGoverningMember(null));
+                Assert.Throws<InvalidOperationException>(() => output.GetGoverningMember(identification, ratiosPopulated: true));
+                identification.Members.Add(new Member { Beams = { Beam() } });
+                Assert.Throws<ArgumentException>(() => output.GetGoverningMember(identification));
+                Assert.That(native.Calls, Is.Empty);
+            }
+        }
+
         private static Beam Beam(int id = 17) => new Beam(id, new Node(1, 0, 0, 0), new Node(2, 2, 0, 0));
         private static object Property(object value, string name) => value.GetType().GetProperty(name).GetValue(value);
         private static IEnumerable<TestCaseData> Workflows => Enumerable.Range(0, 25).Select(i => new TestCaseData(i));

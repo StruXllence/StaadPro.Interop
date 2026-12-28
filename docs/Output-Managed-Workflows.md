@@ -1,6 +1,6 @@
 # Output managed workflows
 
-**Updated:** 30 November 2026
+**Updated:** 28 December 2026
 
 ## Choosing a workflow
 
@@ -10,6 +10,7 @@
 | Beam plus governing case | GetSteelDesignResultsForBeam / ForBeams | Resolves a captured case identity from supplied metadata or this wrapper's Load adapter. |
 | Ratio observations | GetMemberSteelUtilizationRatios / GetMemberSteelUtilizationRatio(Beam) | Does not update caller Beam objects. |
 | Update caller ratio caches | PopulateMemberSteelUtilizationRatios | Stages all reads; an ordinary failed read prevents every managed assignment. |
+| Governing physical member | `GetGoverningMember` | Selects the member that contains the highest-ratio beam. |
 | Native axes and actions | Numeric GetMemberEndForces with ResultCoordinateSystem | Asks STAAD for Local/Global; no reconstructed beta basis. |
 | Actions with case labels | Title-based GetMemberEndForces | Preserves the exact supplied label and explicit axes with the observation. |
 | Inspect an offset transfer | GetMemberEndForcesConsideringOffsets | Returns native global face actions, physical-joint transfer, offset and evidence. |
@@ -19,6 +20,19 @@
 | Four families together | GetPlateCenterResults | Four native observations per pair, not the combined eight-slot native query. |
 | Ordered equilibrium checks | GetStaticCheckResults | Keeps duplicate requests and individual status; no equality-based result collapse. |
 | Opposite support action | GetSupportForces | Negates all six native global reaction components, including moments. |
+
+## Find the governing physical member
+
+Supply the result of physical-member identification to `GetGoverningMember`. Each member is ranked by the highest utilization ratio among its analytical beams. The first member in input order wins a tie. The default reads and validates every beam ratio before storing any of them on the supplied beams. Pass `ratiosPopulated: true` when the beam caches already contain current design results.
+
+~~~csharp
+var identified = new PhysicalMemberIdentificationResult
+{
+    Members = { new Member { Beams = { new Beam { Id = 17 } } } }
+};
+var governing = wrapper.Output.GetGoverningMember(identified);
+if (governing != null) System.Console.WriteLine(governing.Beams.Count);
+~~~
 
 ## Task-shaped member observations
 

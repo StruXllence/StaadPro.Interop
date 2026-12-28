@@ -829,6 +829,9 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// System.Console.WriteLine(result.WasApplied);</code></example>
         OutputPopulationResult PopulateMemberSteelUtilizationRatios(HashSet<Beam> beams);
 
+        /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOSOutput.GetGoverningMember']/*" />
+        Member GetGoverningMember(PhysicalMemberIdentificationResult pmiResult, bool ratiosPopulated = false);
+
         /// <summary>Retrieves identified analytical member-end actions in native local axes.</summary>
         /// <param name="loadCaseTitle">Caller-supplied case label retained exactly; cannot be null or contain NUL. Empty is allowed; it is not a native title lookup.</param>
         /// <param name="memberId">Positive analytical member ID, not a physical-member ID.</param>

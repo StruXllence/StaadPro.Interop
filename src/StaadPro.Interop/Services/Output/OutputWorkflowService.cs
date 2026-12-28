@@ -235,16 +235,108 @@ namespace StaadPro.Interop.Services.Output
                     SameId(copy[i], ids[i]);
                 if (!staged.IsSuccessful)
                     return new OutputPopulationResult(staged, false);
-                for (int i = 0; i < copy.Length; i++)
-                {
-                    s.Check();
-                    SameId(copy[i], ids[i]);
-                    copy[i].UtilizationRatio = staged.Items[i].Data;
-                    s.Check();
-                }
+                ApplyMemberRatios(s, copy, ids, staged);
                 return new OutputPopulationResult(staged, copy.Length > 0);
             });
         }
+
+        private static void ApplyMemberRatios(Scope scope, Beam[] beams, int[] ids, OutputBatchResult<double> staged)
+        {
+            for (int i = 0; i < beams.Length; i++)
+            {
+                scope.Check();
+                SameId(beams[i], ids[i]);
+                beams[i].UtilizationRatio = staged.Items[i].Data;
+                scope.Check();
+            }
+        }
+
+        internal Member GetGoverningMember(PhysicalMemberIdentificationResult pmiResult, bool ratiosPopulated)
+        {
+            if (pmiResult == null)
+                throw new ArgumentNullException(nameof(pmiResult));
+            var members = pmiResult.Members;
+            if (members == null)
+                return null;
+
+            var groups = new List<(Member Member, Beam[] Beams)>();
+            int memberships = 0;
+            foreach (var member in Snapshot(members, nameof(pmiResult)))
+            {
+                var set = member?.Beams;
+                if (set == null || set.Count == 0)
+                    continue;
+                if (set.Count > MaximumItems - memberships)
+                    throw new ArgumentException("The selection exceeds 100000 beam memberships.", nameof(pmiResult));
+                var beams = set.ToArray();
+                if (Array.Exists(beams, beam => beam is null))
+                    throw new ArgumentException("A selected member contains a null beam.", nameof(pmiResult));
+                memberships += beams.Length;
+                groups.Add((member, beams));
+            }
+            if (groups.Count == 0)
+                return null;
+            if (ratiosPopulated)
+                return Run(scope => RankMembers(groups, beam => beam.UtilizationRatio));
+
+            var byId = new Dictionary<int, Beam>();
+            foreach (var group in groups)
+            {
+                foreach (var beam in group.Beams)
+                {
+                    int id = beam.Id;
+                    Positive(id, nameof(pmiResult));
+                    if (byId.TryGetValue(id, out Beam existing) && !ReferenceEquals(existing, beam))
+                        throw new ArgumentException("Supply one beam object per analytical member number.", nameof(pmiResult));
+                    byId[id] = beam;
+                }
+            }
+            var selection = byId.ToArray();
+            var inputs = selection.Select(pair => pair.Value).ToArray();
+            var ids = selection.Select(pair => pair.Key).ToArray();
+            return Run(scope =>
+            {
+                var staged = Ratios(scope, inputs, ids);
+                if (!staged.IsSuccessful)
+                {
+                    var failed = staged.Items.First(item => !item.IsSuccessful);
+                    throw new InvalidOperationException($"Steel utilization is unavailable for analytical member {failed.EntityId} ({failed.Status}).");
+                }
+                var ratioById = new Dictionary<int, double>(ids.Length);
+                for (int i = 0; i < inputs.Length; i++)
+                {
+                    SameId(inputs[i], ids[i]);
+                    ratioById.Add(ids[i], staged.Items[i].Data);
+                }
+                var governing = RankMembers(groups, beam => ratioById[beam.Id]);
+                ApplyMemberRatios(scope, inputs, ids, staged);
+                for (int i = 0; i < inputs.Length; i++)
+                    SameId(inputs[i], ids[i]);
+                return governing;
+            });
+        }
+
+        private static Member RankMembers(IEnumerable<(Member Member, Beam[] Beams)> groups, Func<Beam, double?> readRatio)
+        {
+            Member governing = null;
+            double highest = double.NegativeInfinity;
+            foreach (var group in groups)
+            {
+                foreach (var beam in group.Beams)
+                {
+                    double? ratio = readRatio(beam);
+                    if (!ratio.HasValue || double.IsNaN(ratio.Value) || double.IsInfinity(ratio.Value) || ratio.Value < 0)
+                        throw new InvalidOperationException($"A finite nonnegative utilization ratio is required for analytical member {beam.Id}.");
+                    if (ratio.Value > highest)
+                    {
+                        governing = group.Member;
+                        highest = ratio.Value;
+                    }
+                }
+            }
+            return governing;
+        }
+
         internal OutputQueryResult<ForceComponents> GetMemberEndForces(int memberId, MemberEnd memberEnd, int loadCaseId, ResultCoordinateSystem coordinateSystem)
         {
             Positive(memberId, nameof(memberId));

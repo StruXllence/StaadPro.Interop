@@ -40,6 +40,7 @@ namespace StaadPro.Interop.Tests.Adapter
                     string exampleResult = method.Name switch
                     {
                         nameof(IOSOutput.GetPlateStressAtPoint) => "stress.TopMax",
+                        nameof(IOSOutput.GetGoverningMember) => "governing.Beams",
                         nameof(IOSOutput.ReadDisplacements) => "components[0]",
                         nameof(IOSOutput.ReadSlidingDisplacement) => "translation",
                         nameof(IOSOutput.ReadReactions) => "reactions[1]",

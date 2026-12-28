@@ -1491,6 +1491,30 @@ namespace StaadPro.Interop.Adapters.Models
             return this;
         }
 
+        /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOSLoad.AddAxialThermalGradientTo.LoadCase']/*" />
+        public IOSLoad AddAxialThermalGradientTo(ILoadCase loadCase, IEnumerable<int> entities, double axialThermalGradient)
+        {
+            if (loadCase == null)
+                throw new ArgumentNullException(nameof(loadCase));
+            int id = loadCase.Id;
+            LoadCaseType family = loadCase.CaseType;
+            LoadContractArguments.Positive(id, nameof(loadCase));
+            if (family != LoadCaseType.PrimaryLoad && family != LoadCaseType.ReferenceLoad)
+                throw new ArgumentOutOfRangeException(nameof(loadCase), "Select an existing primary or reference load case.");
+            LoadContractArguments.Finite(axialThermalGradient, nameof(axialThermalGradient));
+
+            int[] ids = SnapshotPositiveLoadIds(entities, nameof(entities));
+            if (ids.Length == 0)
+                return this;
+
+            var target = new LoadCaseTarget(id, family);
+            var result = context.Mutate("AddTemperatureLoad",
+                () => (object)context.Binding().AddTemperatureLoad(ids, axialThermalGradient, 0.0, 0.0), 0, target: target);
+            if (!result.IsSuccessful)
+                throw new InvalidOperationException($"OpenSTAAD could not confirm the temperature load in {family} case {id}. {result.Diagnostic}");
+            return this;
+        }
+
         /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOSLoad.AddAxialThermalGradientTo.ThreadCount']/*" />
         public IOSLoad AddAxialThermalGradientTo(int loadCaseId, IEnumerable<int> entities, double axialThermalGradient, int nThreads)
         {

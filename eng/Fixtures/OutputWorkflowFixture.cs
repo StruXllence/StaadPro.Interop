@@ -64,6 +64,44 @@ namespace PackageVerification
             }
         }
 
+        internal static void VerifyGoverningMember()
+        {
+            var native = new Native();
+            native.Ratios[17] = 0.75;
+            native.Ratios[18] = 1.125;
+            var firstBeam = new Beam { Id = 17, UtilizationRatio = 0.5 };
+            var criticalBeam = new Beam { Id = 18, UtilizationRatio = 0.25 };
+            var firstMember = new Member { Beams = { firstBeam } };
+            var criticalMember = new Member { Beams = { firstBeam, criticalBeam } };
+            var tiedMember = new Member { Beams = { criticalBeam } };
+            var result = new PhysicalMemberIdentificationResult
+            {
+                Members = { null, new Member(), firstMember, criticalMember, tiedMember }
+            };
+            using (var wrapper = new OpenStaadWrapper(new Root { Output = native }))
+            {
+                var output = wrapper.Output;
+                if (!ReferenceEquals(output.GetGoverningMember(result, ratiosPopulated: true), firstMember) ||
+                    native.Calls.Count != 0)
+                    throw new InvalidOperationException("The cached ranking did not preserve order or made a native query.");
+
+                native.Responses["GetMemberSteelDesignRatio"] = new Queue<object>(new object[] { true, false });
+                bool rejected = false;
+                try { output.GetGoverningMember(result); }
+                catch (InvalidOperationException error) when (error.Message.Contains("analytical member"))
+                { rejected = true; }
+                if (!rejected || firstBeam.UtilizationRatio != 0.5 || criticalBeam.UtilizationRatio != 0.25)
+                    throw new InvalidOperationException("An unavailable result did not leave all supplied ratio caches intact.");
+
+                native.Responses.Clear();
+                native.Calls.Clear();
+                if (!ReferenceEquals(output.GetGoverningMember(result), criticalMember) ||
+                    native.Calls.Count != 2 || native.Calls.Any(call => call != "GetMemberSteelDesignRatio") ||
+                    firstBeam.UtilizationRatio != 0.75 || criticalBeam.UtilizationRatio != 1.125)
+                    throw new InvalidOperationException("The native ranking did not preserve shared members, updated ratios or tie order.");
+            }
+        }
+
         public sealed class Root
         {
             public object Output { get; set; } = new Native();
@@ -97,11 +135,12 @@ namespace PackageVerification
                     a[i] = i + 1.25;
                 Arrays[role] = a;
             }
+            public Dictionary<int, double> Ratios { get; } = new Dictionary<int, double>();
             public object GetMemberSteelDesignRatio(int member, ref object ratio)
             {
                 var r = R(nameof(GetMemberSteelDesignRatio), true, member);
                 if (WriteOutputs)
-                    ratio = S("ratio", 0.75);
+                    ratio = S("ratio", Ratios.TryGetValue(member, out double value) ? value : 0.75);
                 return r;
             }
             public object GetMemberEndForces(int member, int end, int loadCase, ref object values, int axes)

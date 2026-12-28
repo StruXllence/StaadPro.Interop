@@ -94,6 +94,59 @@ namespace StaadPro.Interop.Tests.Adapter
             Assert.That(_native.ActiveId, Is.EqualTo(17));
         }
 
+        [TestCase(LoadCaseType.PrimaryLoad, "primary:17")]
+        [TestCase(LoadCaseType.ReferenceLoad, "reference:17")]
+        public void TypedThermalOverloadVerifiesTheRequestedCaseAndPreservesTheSelection(LoadCaseType family, string activation)
+        {
+            var input = new Once<int>(new[] { 103, 101, 103 });
+            var load = _wrapper.Load;
+            var target = new LoadCase(17, "Thermal", family);
+
+            Assert.That(load.AddAxialThermalGradientTo(target, Array.Empty<int>(), 1), Is.SameAs(load));
+            Assert.That(_native.Calls, Is.Empty);
+            Assert.That(load.AddAxialThermalGradientTo(target, input, -15.125), Is.SameAs(load));
+
+            Assert.That(input.Enumerations, Is.EqualTo(1));
+            Assert.That(_native.Calls, Is.EqualTo(new[] { activation, "active", "active" }));
+            Assert.That(_native.ArrayTemperatureCalls, Is.EqualTo(1));
+            var write = _native.Records.Single();
+            Assert.That(write.Ids, Is.EqualTo(new[] { 103, 101, 103 }));
+            Assert.That(write.Values, Is.EqualTo(new[] { -15.125, 0.0, 0.0 }));
+            Assert.That(write.CaseId, Is.EqualTo(17));
+            Assert.That(write.Reference, Is.EqualTo(family == LoadCaseType.ReferenceLoad));
+        }
+
+        [TestCase(9, false, "Native code 9")]
+        [TestCase(0, true, "active case changed")]
+        public void TypedThermalOverloadRejectsUnconfirmedWrites(int code, bool switchesCase, string diagnostic)
+        {
+            _native.TemperatureStatus = code;
+            _native.AfterTemperature = switchesCase ? 99 : (int?)null;
+            var error = Assert.Throws<InvalidOperationException>(() =>
+                _wrapper.Load.AddAxialThermalGradientTo(new LoadCase(17), new[] { 101 }, 1));
+            Assert.That(error.Message, Does.Contain(diagnostic));
+            Assert.That(_native.ArrayTemperatureCalls, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TypedThermalOverloadStopsBeforeWritingWhenActivationCannotBeVerified()
+        {
+            _native.ActivationSucceeds = false;
+            Assert.Throws<InvalidOperationException>(() =>
+                _wrapper.Load.AddAxialThermalGradientTo(new LoadCase(17), new[] { 101 }, 1));
+            Assert.That(_native.Calls, Is.EqualTo(new[] { "primary:17" }));
+            Assert.That(_native.ArrayTemperatureCalls, Is.Zero);
+        }
+
+        [Test]
+        public void TypedThermalOverloadRejectsCombinationCases()
+        {
+            var target = new LoadCase(17, "Combination", LoadCaseType.LoadCombination);
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                _wrapper.Load.AddAxialThermalGradientTo(target, new[] { 101 }, 1));
+            Assert.That(_native.Calls, Is.Empty);
+        }
+
         [Test]
         public void MemberGroupsRoutePrimaryAndReferenceCasesAndDispatchConcreteLoadTypes()
         {
@@ -314,7 +367,16 @@ namespace StaadPro.Interop.Tests.Adapter
                 if (id == FailThermalId) throw Failure;
                 Capture("thermal", new[] { id }, new[] { axial, y, z });
             }
-            public void AddTemperatureLoad(int[] ids, double axial, double y, double z) { ArrayTemperatureCalls++; Capture("thermal-array", ids, new[] { axial, y, z }); }
+            public int TemperatureStatus { get; set; }
+            public int? AfterTemperature { get; set; }
+            public int GetActiveLoad() { Calls.Add("active"); return ActiveId; }
+            public int AddTemperatureLoad(int[] ids, double axial, double y, double z)
+            {
+                ArrayTemperatureCalls++;
+                Capture("thermal-array", ids, new[] { axial, y, z });
+                ActiveId = AfterTemperature ?? ActiveId;
+                return TemperatureStatus;
+            }
             public void AddMemberConcForce(int[] ids, int direction, double force, double position, double offset)
             { Calls.Add("point"); Capture("point", ids, new[] { force, position, offset }, direction); }
             public void AddMemberUniformMoment(int[] ids, int direction, double moment, double start, double end, double offset)

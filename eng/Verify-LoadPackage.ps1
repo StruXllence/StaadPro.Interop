@@ -220,7 +220,7 @@ try {
         foreach ($method in $methods) {
             $prefix = "M:StaadPro.Interop.$owner.$method"
             $member = @($xml.doc.members.member | Where-Object { $_.name -eq $prefix -or $_.name.StartsWith($prefix + "(") })
-            $expectedOverloads = if ($method -eq 'ModifySeismicDefinitionParams') { 4 } elseif ($method -eq 'AddDirectAnalysisDefinitionParameter') { 3 } elseif ($method -in @('AddSeismicDefMemberWeight', 'AddSeismicDefWallArea', 'AddResponseSpectrumLoadEx')) { 2 } elseif ($method -eq 'AddSeismicDefinition') { 2 } elseif ($method -in @('AddWindExposure','AddWindIntensity','AddSeismicDefJointWeight')) { 3 } elseif ($method -in @('AddAxialThermalGradientTo','AddSelfweightInXYZTo','CreateLoadEnvelopExt')) { 2 } else { 1 }
+            $expectedOverloads = if ($method -eq 'ModifySeismicDefinitionParams') { 4 } elseif ($method -eq 'AddDirectAnalysisDefinitionParameter') { 3 } elseif ($method -in @('AddSeismicDefMemberWeight', 'AddSeismicDefWallArea', 'AddResponseSpectrumLoadEx')) { 2 } elseif ($method -eq 'AddSeismicDefinition') { 2 } elseif ($method -in @('AddWindExposure','AddWindIntensity','AddSeismicDefJointWeight','AddAxialThermalGradientTo')) { 3 } elseif ($method -in @('AddSelfweightInXYZTo','CreateLoadEnvelopExt')) { 2 } else { 1 }
             if ($member.Count -ne $expectedOverloads) { throw "Missing new mutation IntelliSense: $owner.$method" }
             foreach ($entry in $member) {
                 foreach ($tag in @('summary','returns','remarks','example/code')) {
@@ -253,13 +253,20 @@ try {
     $displacementSignature = 'AddDisplacementToEnforcedSupport(System.Int32,System.Int32,StaadPro.Interop.Enums.GlobalAxis,System.Double)'
     $displacementInterface = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Interfaces.IOSLoad.$displacementSignature']")
     $hasEnforcedDisplacement = $null -ne $displacementInterface
+    $typedThermalSignature = 'AddAxialThermalGradientTo(StaadPro.Interop.Entities.ILoadCase,System.Collections.Generic.IEnumerable{System.Int32},System.Double)'
+    foreach ($owner in @('Adapters.Interfaces.IOSLoad', 'Adapters.Models.OSLoadAdapter')) {
+        $typedThermal = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.$owner.$typedThermalSignature']")
+        if ($null -eq $typedThermal -or (@($typedThermal.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'loadCase,entities,axialThermalGradient') {
+            throw "Missing typed thermal load signature or IntelliSense for $owner."
+        }
+    }
 
     $newLine = [Environment]::NewLine
     $hasLoadExpansion = @($xml.doc.members.member | Where-Object name -like 'M:StaadPro.Interop.Adapters.Interfaces.IOSLoad.GetAssignedEntityIds(*').Count -eq 1
     $hasLoadInspection = @($xml.doc.members.member | Where-Object name -eq 'M:StaadPro.Interop.Adapters.Interfaces.IOSLoad.GetActiveLoadCaseNumber').Count -eq 1
     foreach ($owner in @('Adapters.Interfaces.IOSGeometry', 'Adapters.Models.OSGeometryAdapter', 'Adapters.Interfaces.IOSLoad', 'Adapters.Models.OSLoadAdapter', 'Adapters.Interfaces.IOSRoot', 'Adapters.Models.OSRootAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        $expectedCount = if ($owner -match 'Geometry') { 143 } elseif ($owner -match 'Root') { 53 } elseif ($hasEnforcedDisplacement) { 172 } elseif ($hasLoadExpansion) { 171 } elseif ($hasLoadInspection) { 135 } else { 120 }
+        $expectedCount = if ($owner -match 'Geometry') { 143 } elseif ($owner -match 'Root') { 53 } elseif ($hasEnforcedDisplacement) { 173 } elseif ($hasLoadExpansion) { 171 } elseif ($hasLoadInspection) { 135 } else { 120 }
         if ($entries.Count -ne $expectedCount) { throw "Unexpected documented method count for $owner" }
         foreach ($entry in $entries) {
             foreach ($tag in @('summary','remarks','returns')) {
@@ -345,7 +352,7 @@ try {
     $workflowOutputSignatures = @($workflowContracts | ForEach-Object { $_.xmlSignature })
     foreach ($owner in @('Adapters.Interfaces.IOSOutput', 'Adapters.Models.OSOutputAdapter')) {
         $entries = @($xml.doc.members.member | Where-Object { $_.name.StartsWith("M:StaadPro.Interop.$owner.") -and $_.name -notmatch '\.#ctor' })
-        if ($entries.Count -ne 139) { throw "Expected 139 documented Output queries for $owner." }
+        if ($entries.Count -ne 140) { throw "Expected 140 documented Output queries for $owner." }
         foreach ($name in @('ReadDisplacements','ReadReactions')) {
             $contract = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.$owner.$name(System.Int32,System.Int32)']")
             if ($null -eq $contract -or (@($contract.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'node,loadCase') {
@@ -371,7 +378,7 @@ try {
             } elseif ($methodName -eq 'GetPlateStressAtPoint') {
                 if ($outputAdvancedGuide -notmatch $methodName) { throw "Missing point-stress guidance for $methodName" }
                 'new PackageVerification.OutputWorkflowFixture.Root()'
-            } elseif ($signature -in $workflowOutputSignatures -or $methodName -in @('GetMemberEndForcesAsync', 'GetMemberSteelUtilizationRatioAsync', 'GetMemberSteelUtilizationRatiosAsync', 'GetPlateCenterForcesAsync', 'GetPlateCenterMomentsAsync', 'GetPlateCenterResultsAsync', 'GetPlateCenterVonMisesAsync', 'GetPlatePrincipalStressesAsync', 'GetStaticCheckResultAsync', 'GetStaticCheckResultsAsync', 'GetSupportForcesAsync', 'GetSupportReactionsAsync')) {
+            } elseif ($signature -in $workflowOutputSignatures -or $methodName -in @('GetGoverningMember', 'GetMemberEndForcesAsync', 'GetMemberSteelUtilizationRatioAsync', 'GetMemberSteelUtilizationRatiosAsync', 'GetPlateCenterForcesAsync', 'GetPlateCenterMomentsAsync', 'GetPlateCenterResultsAsync', 'GetPlateCenterVonMisesAsync', 'GetPlatePrincipalStressesAsync', 'GetStaticCheckResultAsync', 'GetStaticCheckResultsAsync', 'GetSupportForcesAsync', 'GetSupportReactionsAsync')) {
                 if ($workflowOutputGuide -notmatch $methodName) { throw "Missing Output workflow guidance for $methodName" }
                 'new PackageVerification.OutputWorkflowFixture.Root()'
             } elseif ($methodName -in $steelBlockOutputNames -or $isBlockOverload) {
@@ -384,7 +391,7 @@ try {
             $outputSnippets += 'using (var wrapper = new OpenStaadWrapper(' + $rootExpression + ')) {' + $newLine + $binding + $newLine + $example + $newLine + '}'
         }
     }
-    if ($outputSnippets.Count -ne 278) { throw 'Expected 278 Output XML examples.' }
+    if ($outputSnippets.Count -ne 280) { throw 'Expected 280 Output XML examples.' }
     $supportSnippets = @()
     $supportGuide = (Read-PackageEntry 'docs/Support-Foundations.md') + (Read-PackageEntry 'docs/Commands-and-Support.md')
     foreach ($owner in @('Adapters.Interfaces.IOSSupport', 'Adapters.Models.OSSupportAdapter')) {
@@ -1136,6 +1143,7 @@ public static class Program
         }
         PackageVerification.OutputWorkflowFixture.VerifyPlateCenterForcesTask();
         PackageVerification.OutputWorkflowFixture.VerifySinglePlateCenterTasks();
+        PackageVerification.OutputWorkflowFixture.VerifyGoverningMember();
         PackageVerification.GeometryDiagnosticsFixture.Verify(arguments[0]);
         PackageVerification.AngleMembershipFixture.Verify(System.Xml.Linq.XDocument.Load(arguments[0]));
         PackageVerification.NodeExtractionFixture.Verify(System.Xml.Linq.XDocument.Load(arguments[0]));
@@ -1216,6 +1224,11 @@ public static class Program
             Check(fake.Assignment == "repeat" && fake.AssignedIds[0] == 41 && fake.AssignedValues[0] == 1.123456789123, "repeat load precision");
             load.AddAxialThermalGradientTo(17, new[] { 101, 102 }, -15.5);
             Check(fake.Assignment == "temperature" && fake.AssignedIds.SequenceEqual(new[] { 101, 102 }) && fake.AssignedValues.SequenceEqual(new[] { -15.5, 0.0, 0.0 }), "temperature native arguments");
+            var typedThermal = new LoadCase(41, "Thermal", LoadCaseType.ReferenceLoad);
+            Check(ReferenceEquals(load.AddAxialThermalGradientTo(typedThermal, new[] { 102, 101, 102 }, -15.125), load) &&
+                fake.ActiveId == 41 && fake.Reference && fake.Assignment == "temperature" &&
+                fake.AssignedIds.SequenceEqual(new[] { 102, 101, 102 }) && fake.AssignedValues.SequenceEqual(new[] { -15.125, 0.0, 0.0 }),
+                "typed thermal load routing and arguments");
             fake.ScalarTemperatureIds.Clear();
             fake.TemperatureThreadIds.Clear();
             load.AddAxialThermalGradientTo(17, new[] { 103, 101, 103 }, -12.25, nThreads: 4);
@@ -1364,7 +1377,7 @@ public static class Program
         using (var wrapper = new OpenStaadWrapper(new FakeOutputRoot()))
         {
             var output = wrapper.Output;
-            Check(typeof(IOSOutput).GetMethods().Count(m => !m.IsSpecialName) == 139, "installed Output query count");
+            Check(typeof(IOSOutput).GetMethods().Count(m => !m.IsSpecialName) == 140, "installed Output query count");
             Check(output.GetMemberEndForces(17, MemberEnd.Start, 1).Data.Fx == 1.25, "installed local end actions");
             var displacements = output.ReadDisplacements(17, 1);
             Check(displacements.Length == 6 && displacements[0] == 1.25, "installed nodal displacement array");
@@ -1897,7 +1910,7 @@ __PROPERTY_EXAMPLES__
         public System.Collections.Generic.List<int> TemperatureThreadIds { get; } = new System.Collections.Generic.List<int>();
         public void AddReferenceLoad(int[] ids, double[] factors) { Assignment = "reference"; AssignedIds = ids; AssignedValues = factors; }
         public void AddRepeatLoad(int[] ids, double[] factors) { Assignment = "repeat"; AssignedIds = ids; AssignedValues = factors; }
-        public void AddTemperatureLoad(int[] ids, double axial, double y, double z) { Assignment = "temperature"; AssignedIds = ids; AssignedValues = new[] { axial, y, z }; }
+        public int AddTemperatureLoad(int[] ids, double axial, double y, double z) { Assignment = "temperature"; AssignedIds = ids; AssignedValues = new[] { axial, y, z }; return 0; }
         public void AddTemperatureLoad(int id, double axial, double y, double z)
         { Assignment = "temperature-scalar"; AssignedIds = new[] { id }; AssignedValues = new[] { axial, y, z }; ScalarTemperatureIds.Add(id); TemperatureThreadIds.Add(System.Threading.Thread.CurrentThread.ManagedThreadId); }
         public void AddMemberConcForce(int[] ids, int direction, double force, double position, double offset)
@@ -1908,6 +1921,7 @@ __PROPERTY_EXAMPLES__
         public void AddLoadAndFactorToCombination(int combinationId, int caseId, double factor) { AssignedIds = new[] { combinationId, caseId }; AssignedValues = new[] { factor }; }
         public bool SetLoadActive(int id) { ActiveId = id; Reference = false; return true; }
         public int SetReferenceLoadActive(int id) { ActiveId = id; Reference = true; return id; }
+        public int GetActiveLoad() => ActiveId;
         public int GetNodalLoadCount(int id) => Empty ? 0 : 1;
         public int GetUDLLoadCount(int id) => Empty ? 0 : 1;
         public int GetConcForceCount(int id) => Empty ? 0 : 1;

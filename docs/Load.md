@@ -114,6 +114,18 @@ wrapper.Load.AddReferenceLoadsTo(17, new Dictionary<int, double> { { 41, 1.25 } 
 wrapper.Load.AddRepeatLoadsTo(17, new Dictionary<int, double> { { 42, -0.75 } });
 wrapper.Load.AddAxialThermalGradientTo(17, new[] { 101, 102 }, 15.5);
 ```
+## Assign temperature to a typed load case
+
+Use `AddAxialThermalGradientTo(ILoadCase, IEnumerable<int>, double)` to route the load to an existing primary or reference case. Pass a signed uniform temperature change in the model's temperature units. The native call receives zero for both transverse temperature differences.
+
+~~~csharp
+var thermalTarget = new StaadPro.Interop.Entities.LoadCase(17, "Thermal",
+    StaadPro.Interop.Enums.LoadCaseType.ReferenceLoad);
+wrapper.Load.AddAxialThermalGradientTo(thermalTarget, new[] { 101, 102 }, -15.5);
+~~~
+
+The typed overload checks the active case number before and after the assignment and requires a native success code of zero. An empty entity selection makes no native calls. A failed write can leave native effects, and the target remains active after a confirmed write.
+
 ## IntelliSense and validation
 
 Each new method has identical expanded XML on `IOSLoad` and `OSLoadAdapter`, including inputs, native mapping, empty input, activation side effects, exceptions and executable examples. The XML ships beside the DLL and does not require source access. The published 1.0.0-preview.20261015 archive documents 78 Load overloads. The current source documents 90; the updated verifier will check 250 selected XML examples in the next package, including the new population and guarded wind examples.

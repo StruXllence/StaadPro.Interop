@@ -82,8 +82,8 @@ namespace StaadPro.Interop.Tests.Adapter
         {
             var xml = XDocument.Load(Path.ChangeExtension(contractType.Assembly.Location, ".xml"));
             var entries = xml.Descendants("member").ToDictionary(m => (string)m.Attribute("name"));
-            var contractMethod = contractType.GetMethods().Single(m => m.Name == name && (name != "AddAxialThermalGradientTo" || m.GetParameters().Length == 3));
-            var adapterMethod = adapterType.GetMethods().Single(m => m.Name == name && (name != "AddAxialThermalGradientTo" || m.GetParameters().Length == 3));
+            var contractMethod = contractType.GetMethods().Single(m => m.Name == name && (name != "AddAxialThermalGradientTo" || (m.GetParameters().Length == 3 && m.GetParameters()[0].ParameterType == typeof(int))));
+            var adapterMethod = adapterType.GetMethods().Single(m => m.Name == name && (name != "AddAxialThermalGradientTo" || (m.GetParameters().Length == 3 && m.GetParameters()[0].ParameterType == typeof(int))));
             Assert.That(adapterMethod.GetParameters().Select(p => (p.Name, p.ParameterType, p.DefaultValue)),
                 Is.EqualTo(contractMethod.GetParameters().Select(p => (p.Name, p.ParameterType, p.DefaultValue))));
             var contract = entries[MethodId(contractMethod)];

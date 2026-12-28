@@ -67,9 +67,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom, visibility and selection | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261227
+## Latest preview — 1.0.0-preview.20261228
 
-Use `GetNumberOfBeamsInView` for the active view count or `GetBeamsInView` for a detached snapshot of the reported member IDs. [View examples](docs/View-Entity-Visibility.md#read-the-beams-in-the-active-view).
+Use `AddAxialThermalGradientTo` with an `ILoadCase` for a primary or reference case. Use `GetGoverningMember` to identify the physical member with the highest beam utilization. [Thermal load example](docs/Load.md#assign-temperature-to-a-typed-load-case). [Governing member example](docs/Output-Managed-Workflows.md#find-the-governing-physical-member).
 
 ## Detached geometry diagnostics
 

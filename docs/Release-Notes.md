@@ -1,5 +1,11 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261228 - 28 December 2026
+
+Added the `ILoadCase` overload of `AddAxialThermalGradientTo` for primary and reference cases, with active-case and native status checks. [Thermal load example](Load.md#assign-temperature-to-a-typed-load-case).
+
+Added `GetGoverningMember` to select the physical member with the highest analytical beam utilization. Use STAAD results or already-populated ratios. The first input member with the highest ratio wins a tie. [Governing member example](Output-Managed-Workflows.md#find-the-governing-physical-member).
+
 ## 1.0.0-preview.20261227 - 27 December 2026
 
 Added `GetNumberOfBeamsInView` and `GetBeamsInView` for the active STAAD.Pro view. The member list preserves native order and checks the count and returned IDs before exposing a detached snapshot. [View example](View-Entity-Visibility.md#read-the-beams-in-the-active-view).

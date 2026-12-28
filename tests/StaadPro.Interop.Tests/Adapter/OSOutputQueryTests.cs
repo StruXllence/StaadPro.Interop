@@ -481,11 +481,11 @@ namespace StaadPro.Interop.Tests.Adapter
             }
         }
         [Test]
-        public void PublicContractHas138TypedOperationsWithoutReferenceOutputs()
+        public void PublicContractHas140TypedOperationsWithoutReferenceOutputs()
         {
             Assert.That(Queries, Has.Length.EqualTo(15));
             var all = typeof(IOSOutput).GetMethods().Where(m => !m.IsSpecialName).ToArray();
-            Assert.That(all, Has.Length.EqualTo(139));
+            Assert.That(all, Has.Length.EqualTo(140));
             foreach (var method in all)
             {
                 Assert.That(method.GetParameters().Any(p => p.ParameterType.IsByRef), Is.False);
@@ -493,6 +493,7 @@ namespace StaadPro.Interop.Tests.Adapter
                 if (resultType.IsGenericType && resultType.GetGenericTypeDefinition() == typeof(System.Threading.Tasks.Task<>))
                     resultType = resultType.GetGenericArguments()[0];
                 Assert.That(resultType == typeof(PlateCornerForcesResultSet) || resultType == typeof(MemberCoordinateSystem) || resultType == typeof(OutputPopulationResult) ||
+                    (resultType == typeof(StaadPro.Interop.Entities.Member) && method.Name == nameof(IOSOutput.GetGoverningMember)) ||
                     resultType == typeof(PlateCutLineResult) || resultType == typeof(StaadPro.Interop.Models.PlateStressResult) ||
                     (resultType == typeof(double) && method.Name is nameof(IOSOutput.ReadSlidingDisplacement) or nameof(IOSOutput.ReadSlidingReaction)) ||
                     (resultType == typeof(SlotStateCheck) && method.Name == nameof(IOSOutput.CheckSlidingState)) ||
