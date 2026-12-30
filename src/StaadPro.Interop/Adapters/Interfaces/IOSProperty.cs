@@ -675,6 +675,12 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// </code></example>
         int CreateBeamPropertyFromTable(Country country, string sectionName, TypeSpecification typeSpec, double additionalSpec1, double additionalSpec2);
 
+        /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOSProperty.CreateRolledPropertyFromTable']/*" />
+        int CreateRolledPropertyFromTable(IRolledSection section);
+
+        /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOSProperty.AssignGlobalMemberOffset']/*" />
+        bool AssignGlobalMemberOffset(int memberId, OffsetLocation end, double x, double y, double z);
+
         /// <summary>Creates a rolled-table section with top, bottom or both cover plates.</summary>
         /// <param name="country">Preserved native table country selector.</param>
         /// <param name="baseStaadName">Exact nonblank rolled base section name in that table.</param>

@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261230 - 30 December 2026
+
+Added `CreateRolledPropertyFromTable` for standard beam, channel, angle, pipe and tube profiles. The method returns the native creation result. Added `AssignGlobalMemberOffset` for the three global offset components at one analytical member end, with native creation and assignment checks. [Rolled section and offset examples](Property-Sections.md#create-a-standard-rolled-property-and-assign-a-global-offset).
+
 ## 1.0.0-preview.20261228 - 28 December 2026
 
 Added the `ILoadCase` overload of `AddAxialThermalGradientTo` for primary and reference cases, with active-case and native status checks. [Thermal load example](Load.md#assign-temperature-to-a-typed-load-case).

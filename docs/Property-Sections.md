@@ -14,6 +14,24 @@ This increment ports the 19 remaining active main-interface signatures plus six 
 - Reused the repository UnitsConverter with E/G=force/length-squared and weight density=force/length-cubed aliases. Converter selectors and all packet inputs are snapshotted/validated. Values use repository double-precision constants; the private decimal units implementation is not imported. Creation statuses remain separate from IDs.
 - Preserved direct native record zero and -1 outcomes without assuming one-based indexing. Scalar counts do not allocate; packet/inventory retrieval enforces its own limits.
 
+## Create a standard rolled property and assign a global offset
+
+Supply a shape-specific `RolledSection` with the native country code and table name to `CreateRolledPropertyFromTable`. The adapter uses the standard single-section (ST) route for H/I, channel, angle, circular hollow and box profiles. Set the intended material first. A positive result identifies the new definition for a subsequent assignment.
+
+Use `AssignGlobalMemberOffset` for a particular member incidence. Supply X, Y and Z in the model's current length units. It returns success only after creating a specification and receiving a successful assignment result. A failed assignment can leave an unused specification.
+
+~~~csharp
+var profile = new StaadPro.Interop.Models.Sections.RolledSectionCShape
+{
+    Country = StaadPro.Interop.Enums.Country.Indian,
+    StaadName = "ISMC200"
+};
+int sectionId = wrapper.Property.CreateRolledPropertyFromTable(profile);
+bool offsetApplied = wrapper.Property.AssignGlobalMemberOffset(17, StaadPro.Interop.Enums.OffsetLocation.End,
+    x: 0.05, y: -0.02, z: 0.01);
+System.Console.WriteLine($"Section {sectionId}, offset applied {offsetApplied}");
+~~~
+
 ## Shared rules
 
 Shares this Property adapter's serialization and captured-binding checks; reacquire wrapper.Property after refresh. Native writes are checked around each dispatch and execute synchronously on the caller COM apartment. Other wrappers/raw calls and external edits are not locked out. Native writes may partially complete; no implicit save, analysis, retry or rollback occurs. Only the explicit material converter overloads transform units. Native/engineering qualification remains necessary.

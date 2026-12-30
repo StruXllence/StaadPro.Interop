@@ -759,6 +759,13 @@ namespace StaadPro.Interop.Adapters.Models
         /// </code></example>
         public int CreateBeamPropertyFromTable(Country country, string sectionName, TypeSpecification typeSpec, double additionalSpec1, double additionalSpec2) => management.CreateBeamPropertyFromTable(country, sectionName, typeSpec, additionalSpec1, additionalSpec2);
 
+        /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOSProperty.CreateRolledPropertyFromTable']/*" />
+        public int CreateRolledPropertyFromTable(IRolledSection section) => sections.CreateRolledPropertyFromTable(section);
+
+        /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOSProperty.AssignGlobalMemberOffset']/*" />
+        public bool AssignGlobalMemberOffset(int memberId, OffsetLocation end, double x, double y, double z) =>
+            ports.AssignGlobalMemberOffset(memberId, end, x, y, z);
+
         /// <summary>Creates a rolled-table section with top, bottom or both cover plates.</summary>
         /// <param name="country">Preserved native table country selector.</param>
         /// <param name="baseStaadName">Exact nonblank rolled base section name in that table.</param>

@@ -5322,5 +5322,52 @@ var governing = wrapper.Output.GetGoverningMember(physicalMembers);
 if (governing != null) System.Console.WriteLine(governing.Beams.Count);
 ]]></code></example>
     </member>
+    <member name="IOSProperty.CreateRolledPropertyFromTable">
+      <summary>Creates a standard single rolled section property from the selected STAAD.Pro section table.</summary>
+      <param name="section">A supported H, C, L, circular hollow or box profile carrying a native <c>Country</c> code and exact <c>StaadName</c>. Use the package's shape-specific <c>RolledSection</c> classes.</param>
+      <returns>OpenSTAAD's integer result. A positive value is the new property ID. Nonpositive native status codes are returned unchanged.</returns>
+      <remarks>
+        <para>Use this method when you have a standard rolled table profile. It selects the beam, channel, angle, pipe or tube route, passes the ST modifier and supplies zeros for the unused additional arguments. The native name is passed unchanged. Set the intended material on the active Property binding before making the call.</para>
+        <para>Call on the owning COM apartment and reacquire Property after refreshing the wrapper. The call creates the definition without assigning it to members, changing the input profile, converting units or saving. Native creation and engineering acceptance depend on the installed STAAD.Pro version and catalog.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="section"/> is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">The profile's country code is undefined.</exception>
+      <exception cref="System.ArgumentException">The native table name is blank or contains NUL.</exception>
+      <exception cref="System.NotSupportedException">The supplied profile's shape does not map to a supported table route.</exception>
+      <exception cref="System.InvalidOperationException">The captured Property binding is unavailable or OpenSTAAD returns a noninteger result.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native creation call fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The installed receiver lacks the required creation method.</exception>
+      <example><code><![CDATA[
+var profile = new StaadPro.Interop.Models.Sections.RolledSectionCShape
+{
+    Country = StaadPro.Interop.Enums.Country.Indian,
+    StaadName = "ISMC200"
+};
+int propertyId = property.CreateRolledPropertyFromTable(profile);
+if (propertyId > 0) System.Console.WriteLine(propertyId);
+]]></code></example>
+    </member>
+    <member name="IOSProperty.AssignGlobalMemberOffset">
+      <summary>Creates and assigns a global XYZ offset at one analytical member end.</summary>
+      <param name="memberId">The positive analytical member number in the current STAAD.Pro model.</param>
+      <param name="end">The starting or ending incidence of the analytical member.</param>
+      <param name="x">The finite signed global X offset in the model's current length units.</param>
+      <param name="y">The finite signed global Y offset in the model's current length units.</param>
+      <param name="z">The finite signed global Z offset in the model's current length units.</param>
+      <returns><c>true</c> when creation returns a positive specification ID and assignment returns native status zero. <c>false</c> when either native operation reports failure.</returns>
+      <remarks>
+        <para>Use this method to supply all three global offset components for one end. It calls <c>CreateMemberOffsetSpec</c> with the global axis selector and assigns the returned ID with <c>AssignMemberSpecToBeam</c> using a one-member ID array. A failed creation skips assignment. A failed assignment can leave the created specification in the model.</para>
+        <para>The method validates inputs before touching STAAD.Pro. Use the owning COM apartment and reacquire Property after refreshing the wrapper. The operation does not save, update a managed member, convert units, retry or roll back native changes.</para>
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException">The member number is nonpositive, the end is undefined, or one of the offsets is nonfinite.</exception>
+      <exception cref="System.InvalidOperationException">The Property binding is unavailable or a native result is malformed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native creation or assignment call fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The installed receiver lacks a required native method.</exception>
+      <example><code><![CDATA[
+bool applied = property.AssignGlobalMemberOffset(memberId: 17, end: StaadPro.Interop.Enums.OffsetLocation.End,
+    x: 0.05, y: -0.02, z: 0.01);
+System.Console.WriteLine(applied);
+]]></code></example>
+    </member>
 </members>
 </doc>

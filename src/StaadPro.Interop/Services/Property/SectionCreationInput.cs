@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using StaadPro.Interop.Entities;
 using StaadPro.Interop.Enums;
+using StaadPro.Interop.Interfaces;
 using StaadPro.Interop.Models.Sections;
 
 namespace StaadPro.Interop.Services.Property
@@ -16,13 +17,28 @@ namespace StaadPro.Interop.Services.Property
         internal static SectionCreationInput From(SectionProperty packet)
         {
             if (packet == null) throw new InvalidOperationException("Section definition must not be null.");
-            var definition = packet.SectionDefinition; var selected = definition?.SectionProfile?.SelectedSection;
-            if (selected == null) throw new ArgumentException("Select a native H/C/L/O/Box table section before creation.", nameof(packet));
-            if (!Enum.IsDefined(typeof(Country), selected.Country) || !Enum.IsDefined(typeof(TypeSpecification), definition.TypeSpecification)) throw new ArgumentOutOfRangeException(nameof(packet));
-            string name = selected.StaadName;
-            if (string.IsNullOrWhiteSpace(name) || name.IndexOf('\0') >= 0) throw new ArgumentException("Provide an exact nonblank native table name without NUL characters.", nameof(packet));
+            return From(packet.SectionDefinition, packet, nameof(packet));
+        }
+
+        internal static SectionCreationInput FromRolledSection(IRolledSection section)
+        {
+            if (section == null) throw new ArgumentNullException(nameof(section));
+            var definition = new SectionDefinition();
+            definition.SectionProfile.SelectedSection = section;
+            return From(definition, null, nameof(section));
+        }
+
+        private static SectionCreationInput From(SectionDefinition definition, SectionProperty packet, string parameterName)
+        {
+            var selected = definition?.SectionProfile?.SelectedSection;
+            if (selected == null) throw new ArgumentException("Select a native H/C/L/O/Box table section before creation.", parameterName);
+            var country = selected.Country;
             var modifier = definition.TypeSpecification;
-            var input = new SectionCreationInput { Packet = packet, Name = name, Country = (int)selected.Country, Modifier = (int)modifier, Values = new double[0] };
+            if (!Enum.IsDefined(typeof(Country), country) || !Enum.IsDefined(typeof(TypeSpecification), modifier))
+                throw new ArgumentOutOfRangeException(parameterName);
+            string name = selected.StaadName;
+            if (string.IsNullOrWhiteSpace(name) || name.IndexOf('\0') >= 0) throw new ArgumentException("Provide an exact nonblank native table name without NUL characters.", parameterName);
+            var input = new SectionCreationInput { Packet = packet, Name = name, Country = (int)country, Modifier = (int)modifier, Values = new double[0] };
             if (selected is RolledSectionHShape)
             {
                 switch (modifier)
@@ -31,12 +47,12 @@ namespace StaadPro.Interop.Services.Property
                     case TypeSpecification.T: input.Route = "tee"; break;
                     case TypeSpecification.D: input.Route = "beam"; input.Values = new[] { Spacing(definition), 0.0 }; break;
                     case TypeSpecification.TC: case TypeSpecification.BC: case TypeSpecification.TB:
-                        var plates = definition.AdditionalSpecifications as TopAndBottomCoverPlateSpecifications ?? throw new ArgumentException("Provide top/bottom cover-plate specifications.", nameof(packet));
+                        var plates = definition.AdditionalSpecifications as TopAndBottomCoverPlateSpecifications ?? throw new ArgumentException("Provide top/bottom cover-plate specifications.", parameterName);
                         input.Route = "cover";
                         input.Values = modifier == TypeSpecification.TC ? plates.Top.ToArray() : modifier == TypeSpecification.BC ? plates.Bottom.ToArray() : plates.ToArray();
                         Positive(input.Values); break;
                     case TypeSpecification.CM:
-                        var concrete = definition.AdditionalSpecifications as ConcreteCompositeSpecifications ?? throw new ArgumentException("Provide concrete-composite specifications.", nameof(packet));
+                        var concrete = definition.AdditionalSpecifications as ConcreteCompositeSpecifications ?? throw new ArgumentException("Provide concrete-composite specifications.", parameterName);
                         input.Route = "composite"; input.Values = concrete.ToArray(); Positive(input.Values); break;
                     default: throw new NotSupportedException("This modifier is not supported by the main H-section creation route.");
                 }
@@ -57,8 +73,8 @@ namespace StaadPro.Interop.Services.Property
                 if (modifier == TypeSpecification.ST) input.Values = new[] { 0.0, 0.0 };
                 else if (modifier == TypeSpecification.UserDefined)
                 {
-                    input.Values = (definition.AdditionalSpecifications as PipeDefineSpecifications ?? throw new ArgumentException("Provide user-defined pipe dimensions.", nameof(packet))).ToArray();
-                    if (input.Values[0] <= input.Values[1] || input.Values[1] < 0) throw new ArgumentException("Pipe OD must exceed nonnegative ID.", nameof(packet));
+                    input.Values = (definition.AdditionalSpecifications as PipeDefineSpecifications ?? throw new ArgumentException("Provide user-defined pipe dimensions.", parameterName)).ToArray();
+                    if (input.Values[0] <= input.Values[1] || input.Values[1] < 0) throw new ArgumentException("Pipe OD must exceed nonnegative ID.", parameterName);
                 }
                 else throw new NotSupportedException("Pipe creation supports ST or UserDefined.");
             }
@@ -68,13 +84,13 @@ namespace StaadPro.Interop.Services.Property
                 if (modifier == TypeSpecification.ST) input.Values = new[] { 0.0, 0.0, 0.0 };
                 else if (modifier == TypeSpecification.UserDefined)
                 {
-                    input.Values = (definition.AdditionalSpecifications as TubeDefineSpecifications ?? throw new ArgumentException("Provide user-defined tube dimensions.", nameof(packet))).ToArray(); Positive(input.Values);
-                    if (2 * input.Values[0] >= Math.Min(input.Values[1], input.Values[2])) throw new ArgumentException("Tube wall thickness must leave a positive inner width/depth.", nameof(packet));
+                    input.Values = (definition.AdditionalSpecifications as TubeDefineSpecifications ?? throw new ArgumentException("Provide user-defined tube dimensions.", parameterName)).ToArray(); Positive(input.Values);
+                    if (2 * input.Values[0] >= Math.Min(input.Values[1], input.Values[2])) throw new ArgumentException("Tube wall thickness must leave a positive inner width/depth.", parameterName);
                 }
                 else throw new NotSupportedException("Tube creation supports ST or UserDefined.");
             }
             else throw new NotSupportedException("The selected profile is not a supported H/C/L/O/Box carrier.");
-            if (input.Values.Any(v => double.IsNaN(v) || double.IsInfinity(v))) throw new ArgumentException("Creation specifications must be finite.", nameof(packet));
+            if (input.Values.Any(v => double.IsNaN(v) || double.IsInfinity(v))) throw new ArgumentException("Creation specifications must be finite.", parameterName);
             return input;
         }
         private static double Spacing(SectionDefinition definition)

@@ -64,11 +64,42 @@ namespace StaadPro.Interop.Tests.Adapter
         {
             try { return method.Invoke(p, args); } catch (TargetInvocationException e) { ExceptionDispatchInfo.Capture(e.InnerException).Throw(); throw; }
         }
+        [TestCase(false)]
+        [TestCase(true)]
+        public void StandardRolledProfilesAndGlobalOffsetsUseTheCorrectNativePackets(bool concrete)
+        {
+            var native = new PropertySectionFixture.Native();
+            using (var wrapper = Wrap(native))
+            {
+                IOSProperty property = concrete ? new OSPropertyAdapter(wrapper) : wrapper.Property;
+                PropertySectionFixture.VerifyRolledProfilesAndGlobalOffset(property, native);
+            }
+        }
+
+        [Test]
+        public void RejectsInvalidCatalogAndOffsetRequestsBeforeDispatch()
+        {
+            var native = new PropertySectionFixture.Native();
+            using (var wrapper = Wrap(native))
+            {
+                var property = wrapper.Property;
+                Assert.Throws<ArgumentNullException>(() => property.CreateRolledPropertyFromTable(null));
+                Assert.Throws<ArgumentException>(() =>
+                    property.CreateRolledPropertyFromTable(new RolledSectionHShape { Country = Country.Indian, StaadName = " " }));
+                Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    property.CreateRolledPropertyFromTable(new RolledSectionCShape { Country = (Country)int.MaxValue, StaadName = "ISMC200" }));
+                Assert.Throws<ArgumentOutOfRangeException>(() => property.AssignGlobalMemberOffset(0, OffsetLocation.End, 1, 0, 0));
+                Assert.Throws<ArgumentOutOfRangeException>(() => property.AssignGlobalMemberOffset(17, (OffsetLocation)3, 1, 0, 0));
+                Assert.Throws<ArgumentOutOfRangeException>(() => property.AssignGlobalMemberOffset(17, OffsetLocation.Start, 1, 0, double.NaN));
+                Assert.That(native.Calls, Is.Empty);
+            }
+        }
+
         private static void Respond(PropertySectionFixture.Native p, string op, params object[] values) => p.Responses[op] = new Queue<object>(values);
         [Test]
         public void AddsExactlyNineteenMainAndSixNativeSignaturesOnBothSurfaces()
         {
-            Assert.That(Methods.Count(), Is.EqualTo(25)); Assert.That(typeof(IOSProperty).GetMethods().Count(m => !m.IsSpecialName), Is.EqualTo(249));
+            Assert.That(Methods.Count(), Is.EqualTo(25)); Assert.That(typeof(IOSProperty).GetMethods().Count(m => !m.IsSpecialName), Is.EqualTo(251));
             foreach (var m in Methods)
             {
                 var impl = typeof(OSPropertyAdapter).GetMethod(m.Name, m.GetParameters().Select(p => p.ParameterType).ToArray());

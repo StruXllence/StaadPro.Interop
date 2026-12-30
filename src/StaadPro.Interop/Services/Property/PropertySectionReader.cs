@@ -137,6 +137,13 @@ namespace StaadPro.Interop.Services.Property
         { Degree(nThreads); var input = sectionProperty == null ? null : Assignment(sectionProperty.Id, sectionProperty.Beams); Write(p => Assign(input, scalar)); }
         private int Create(SectionCreationInput input)
         { int id = Created(Call(q => input.Invoke(q)), "CreateSectionProperty"); input.Packet.Id = id; return id; }
+
+        internal int CreateRolledPropertyFromTable(IRolledSection section)
+        {
+            var input = SectionCreationInput.FromRolledSection(section);
+            return Integer(Call(p => input.Invoke(p)), "CreateRolledPropertyFromTable");
+        }
+
         internal void CreateSectionProperty(SectionProperty sp)
         { var input = SectionCreationInput.From(sp); Write(p => Create(input)); }
         internal void CreateSectionProperties(HashSet<SectionProperty> spSet)

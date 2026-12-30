@@ -67,9 +67,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom, visibility and selection | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261228
+## Latest preview — 1.0.0-preview.20261230
 
-Use `AddAxialThermalGradientTo` with an `ILoadCase` for a primary or reference case. Use `GetGoverningMember` to identify the physical member with the highest beam utilization. [Thermal load example](docs/Load.md#assign-temperature-to-a-typed-load-case). [Governing member example](docs/Output-Managed-Workflows.md#find-the-governing-physical-member).
+Use `CreateRolledPropertyFromTable` to create a standard property from a typed catalog profile. Use `AssignGlobalMemberOffset` to assign global XYZ offsets at one analytical member end. [Rolled section and offset examples](docs/Property-Sections.md#create-a-standard-rolled-property-and-assign-a-global-offset).
 
 ## Detached geometry diagnostics
 

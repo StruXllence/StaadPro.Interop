@@ -244,21 +244,42 @@ namespace StaadPro.Interop.Services.Property
             var ids = MemberIds(memberIds); if (ids == null) return false;
             Location(location); Finite(offsetY, nameof(offsetY)); return Offset(ids, location, offsetY, null);
         }
-        private bool Offset(object ids, int location, double y, double? endY) => Run(p =>
+        internal bool AssignGlobalMemberOffset(int memberId, OffsetLocation end, double x, double y, double z)
         {
-            dynamic native = p;
+            Positive(memberId, nameof(memberId));
+            if (end != OffsetLocation.Start && end != OffsetLocation.End)
+                throw new ArgumentOutOfRangeException(nameof(end));
+            Finite(x, nameof(x));
+            Finite(y, nameof(y));
+            Finite(z, nameof(z));
+
+            return Run(_ =>
+            {
+                int specification = CreateGlobalOffset((int)end, x, y, z);
+                return specification > 0 && AssignOffset(new[] { memberId }, specification);
+            });
+        }
+
+        private int CreateGlobalOffset(int location, double x, double y, double z) =>
+            Integer(Call(p => p.CreateMemberOffsetSpec(location, (int)OffsetAxis.Global, x, y, z)), "CreateMemberOffsetSpec");
+
+        private bool AssignOffset(object ids, int specification) =>
+            Integer(Call(p => p.AssignMemberSpecToBeam(ids, specification)), "AssignMemberSpecToBeam") == 0;
+
+        private bool Offset(object ids, int location, double y, double? endY) => Run(_ =>
+        {
             try
             {
-                int first = Integer((object)native.CreateMemberOffsetSpec(location, 0, 0.0, y, 0.0), "CreateMemberOffsetSpec");
+                int first = CreateGlobalOffset(location, 0.0, y, 0.0);
                 if (first <= 0) return false;
                 int second = 0;
                 if (endY.HasValue)
                 {
-                    second = Integer((object)native.CreateMemberOffsetSpec(1, 0, 0.0, endY.Value, 0.0), "CreateMemberOffsetSpec");
+                    second = CreateGlobalOffset(1, 0.0, endY.Value, 0.0);
                     if (second <= 0) return false;
                 }
-                if (Integer((object)native.AssignMemberSpecToBeam(ids, first), "AssignMemberSpecToBeam") != 0) return false;
-                return !endY.HasValue || Integer((object)native.AssignMemberSpecToBeam(ids, second), "AssignMemberSpecToBeam") == 0;
+                if (!AssignOffset(ids, first)) return false;
+                return !endY.HasValue || AssignOffset(ids, second);
             }
             catch (COMException) { return false; }
             catch (RuntimeBinderException) { return false; }
