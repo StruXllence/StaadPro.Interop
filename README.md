@@ -67,9 +67,9 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom, visibility and selection | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20261230
+## Latest preview — 1.0.0-preview.20261231
 
-Use `CreateRolledPropertyFromTable` to create a standard property from a typed catalog profile. Use `AssignGlobalMemberOffset` to assign global XYZ offsets at one analytical member end. [Rolled section and offset examples](docs/Property-Sections.md#create-a-standard-rolled-property-and-assign-a-global-offset).
+Use `wrapper.IdeaStatiCa.GetPlatesConnectedToMember` with an analytical member number or a `Beam` to retrieve plates whose corners include both member endpoints. [Member-to-plate connectivity examples](docs/Geometry.md#find-plates-that-contain-both-member-endpoints).
 
 ## Detached geometry diagnostics
 

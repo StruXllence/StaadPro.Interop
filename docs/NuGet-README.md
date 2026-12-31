@@ -36,7 +36,7 @@ For a pinned SDK-style project reference, use a [published version](https://www.
   <TargetFramework>net481</TargetFramework>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261230" />
+  <PackageReference Include="StaadPro.Interop" Version="1.0.0-preview.20261231" />
 </ItemGroup>
 ```
 Enable prerelease packages when searching in Visual Studio. The [installation guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md) covers runtime requirements, public and local feeds, and consumer setup.
@@ -68,9 +68,9 @@ internal static class Program
 ```
 Call OpenSTAAD on the application's established STA thread. For a specific model path or a different acquisition mode, see [connection and lifecycle guidance](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Installation.md#acquire-a-specific-model).
 
-## Version 1.0.0-preview.20261230
+## Version 1.0.0-preview.20261231
 
-Use `CreateRolledPropertyFromTable` to create a standard property from a typed catalog profile. Use `AssignGlobalMemberOffset` to assign global XYZ offsets at one analytical member end. [Rolled section and offset examples](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Property-Sections.md#create-a-standard-rolled-property-and-assign-a-global-offset).
+Use `wrapper.IdeaStatiCa.GetPlatesConnectedToMember` with an analytical member number or a `Beam` to retrieve plates whose corners include both member endpoints. [Member-to-plate connectivity examples](https://github.com/StruXllence/StaadPro.Interop/blob/main/docs/Geometry.md#find-plates-that-contain-both-member-endpoints).
 
 ## Geometry and connectivity
 
@@ -133,7 +133,7 @@ See the [root guide](https://github.com/StruXllence/StaadPro.Interop/blob/main/d
 
 ## IntelliSense and included documentation
 
-Expanded XML IntelliSense is included for **143 Geometry overloads, 173 Load overloads, 251 common Property overloads plus five optional catalog queries, 140 Output overloads, 58 Support operations, twenty Commands methods, ten Design methods, twenty-nine Table methods, twenty-one View methods, 53 common Root operations and three optional Root operation interfaces**, on both interfaces and concrete adapters. Keep `StaadPro.Interop.xml` beside the library when distributing assemblies outside normal NuGet restore.
+Expanded XML IntelliSense is included for **143 Geometry overloads, 173 Load overloads, 251 common Property overloads plus five optional catalog queries, 140 Output overloads, 59 Support operations, twenty Commands methods, ten Design methods, twenty-nine Table methods, 70 View methods, two IDEA StatiCa connectivity overloads, 53 common Root operations and three optional Root operation interfaces**, on both interfaces and concrete adapters. Keep `StaadPro.Interop.xml` beside the library when distributing assemblies outside normal NuGet restore.
 
 The archive includes Property, Geometry, Load, Output and Root guides, installation and publishing instructions, and the release history.
 

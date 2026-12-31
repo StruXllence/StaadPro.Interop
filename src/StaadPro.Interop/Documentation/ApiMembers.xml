@@ -5369,5 +5369,42 @@ bool applied = property.AssignGlobalMemberOffset(memberId: 17, end: StaadPro.Int
 System.Console.WriteLine(applied);
 ]]></code></example>
     </member>
+    <member name="IOpenStaadIdeaStatiCaAdapter.GetPlatesConnectedToMember.ByNumber">
+      <summary>Finds analytical plates that contain both endpoint node IDs of a member in the current STAAD.Pro model.</summary>
+      <param name="memberNumber">The positive analytical member number to resolve in the current model.</param>
+      <returns>A materialized, read-only list of hydrated plate objects with one result per plate ID in ascending order. An empty list indicates no matches.</returns>
+      <remarks>
+        <para>Resolves the member through Geometry, then matches its endpoint IDs against plate corners. A quadrilateral qualifies when the member spans a diagonal as well as when it follows a boundary edge. Use the operation for node incidence.</para>
+        <para>Call on the wrapper's established COM apartment and coordinate model edits with the read. Reacquire the adapter after refreshing the wrapper. The returned list keeps its membership and order. The individual plate and node objects are editable managed snapshots.</para>
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException"><paramref name="memberNumber"/> is nonpositive.</exception>
+      <exception cref="System.InvalidOperationException">The captured Geometry binding has changed or the native read fails to resolve valid member endpoints or plate incidence.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native member or node lookup raises a COM error.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Geometry receiver lacks a required lookup method.</exception>
+      <example><code><![CDATA[
+var plates = idea.GetPlatesConnectedToMember(memberNumber: 17);
+foreach (var plate in plates)
+    System.Console.WriteLine(plate.Id);
+]]></code></example>
+    </member>
+    <member name="IOpenStaadIdeaStatiCaAdapter.GetPlatesConnectedToMember.ByBeam">
+      <summary>Finds analytical plates whose corners contain both supplied beam endpoint node IDs.</summary>
+      <param name="member">A beam from the target model with a positive member ID and two distinct, positive endpoint node IDs. Keep these values stable during the call.</param>
+      <returns>A materialized, read-only list of hydrated plate objects with one result per plate ID in ascending order. An empty list indicates no matches.</returns>
+      <remarks>
+        <para>Reads plate incidence using the supplied endpoints. This overload uses the beam's captured node IDs directly. Equality is based on IDs. Quadrilateral diagonal matches qualify along with boundary-edge matches.</para>
+        <para>Call on the wrapper's established COM apartment and coordinate concurrent edits. Reacquire the adapter after wrapper refresh. The returned list keeps its membership and order. The individual plate and node objects are editable managed snapshots.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="member"/> is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">The member ID is nonpositive.</exception>
+      <exception cref="System.ArgumentException">Either endpoint is absent, has a nonpositive ID, or has the same ID as the other endpoint.</exception>
+      <exception cref="System.InvalidOperationException">The captured Geometry binding has changed or the plate incidence query fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Geometry receiver lacks a required lookup method.</exception>
+      <example><code><![CDATA[
+var beam = wrapper.Geometry.GetBeam(17);
+var plates = idea.GetPlatesConnectedToMember(member: beam);
+System.Console.WriteLine(plates.Count);
+]]></code></example>
+    </member>
 </members>
 </doc>

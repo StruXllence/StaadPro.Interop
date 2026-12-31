@@ -1,13 +1,20 @@
+using System.Collections.Generic;
+using StaadPro.Interop.Entities;
 using StaadPro.Interop.Models;
 
 namespace StaadPro.Interop.Adapters.Interfaces
 {
-    /// <summary>Reserves the wrapper's IDEA StatiCa integration binding for later implementation.</summary>
-    /// <remarks>No force transformation, verification or export operations have been ported.
-    /// Presence means the required Geometry, Load and Output bindings exist, not that integration functions are available.</remarks>
+    /// <summary>Reads analytical plate connectivity for IDEA StatiCa workflows.</summary>
+    /// <remarks>Uses the Geometry binding from the supplied OpenSTAAD wrapper.</remarks>
     public interface IOpenStaadIdeaStatiCaAdapter
     {
-        /// <summary>Gets the wrapper captured by this placeholder binding.</summary>
+        /// <summary>Gets the wrapper captured by this adapter.</summary>
         OpenStaadWrapper Wrapper { get; }
+
+        /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOpenStaadIdeaStatiCaAdapter.GetPlatesConnectedToMember.ByNumber']/*" />
+        IReadOnlyList<Plate> GetPlatesConnectedToMember(int memberNumber);
+
+        /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOpenStaadIdeaStatiCaAdapter.GetPlatesConnectedToMember.ByBeam']/*" />
+        IReadOnlyList<Plate> GetPlatesConnectedToMember(Beam member);
     }
 }

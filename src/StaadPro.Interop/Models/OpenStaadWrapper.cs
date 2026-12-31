@@ -149,8 +149,9 @@ namespace StaadPro.Interop.Models
         /// <remarks>Provides ShowFront, ShowBack and ShowLeft on the captured native View object. Other source View functions remain pending. Null when the native interface is unavailable.</remarks>
         public IOSView View { get; private set; }
 
-        /// <summary>Gets the reserved IDEA StatiCa integration binding.</summary>
-        /// <remarks>A placeholder created only when Geometry, Load and Output exist; it performs no force transformation or export.</remarks>
+        /// <summary>Gets the adapter that reads member-to-plate connectivity for IDEA StatiCa workflows.</summary>
+        /// <remarks>The wrapper supplies the adapter when Geometry, Load and Output are bound.
+        /// Reacquire it after calling <see cref="RefreshComObjects"/>.</remarks>
         public IOpenStaadIdeaStatiCaAdapter IdeaStatiCa { get; private set; }
 
         /// <summary>Gets the cached native STAAD.Pro application version.</summary>

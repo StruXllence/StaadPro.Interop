@@ -132,10 +132,16 @@ namespace StaadPro.Interop.Tests.Models
         }
 
         [Test]
-        public void PlaceholdersExposeNoUnportedDomainFunctions()
+        public void IdeaStatiCaExposesBothMemberToPlateConnectivityOverloads()
         {
-            foreach (Type type in new[] { typeof(IOpenStaadIdeaStatiCaAdapter) })
-                Assert.That(type.GetMethods().Where(m => !m.IsSpecialName), Is.Empty, type.Name);
+            var methods = typeof(IOpenStaadIdeaStatiCaAdapter).GetMethods().Where(m => !m.IsSpecialName).ToArray();
+            Assert.That(methods.Select(method => method.Name), Is.EqualTo(new[]
+            {
+                nameof(IOpenStaadIdeaStatiCaAdapter.GetPlatesConnectedToMember),
+                nameof(IOpenStaadIdeaStatiCaAdapter.GetPlatesConnectedToMember)
+            }));
+            Assert.That(methods.Select(method => method.GetParameters().Single().ParameterType),
+                Is.EquivalentTo(new[] { typeof(int), typeof(StaadPro.Interop.Entities.Beam) }));
         }
 
         [Test]

@@ -310,6 +310,34 @@ try {
         }
     }
     $outputSnippets = @()
+    $ideaSnippets = @()
+    $ideaSignatures = @{
+        'GetPlatesConnectedToMember(System.Int32)' = 'memberNumber'
+        'GetPlatesConnectedToMember(StaadPro.Interop.Entities.Beam)' = 'member'
+    }
+    if ($geometryGuide -notmatch 'GetPlatesConnectedToMember' -or $readme -notmatch 'GetPlatesConnectedToMember') {
+        throw 'Missing packaged guidance for member-to-plate connectivity.'
+    }
+    foreach ($signature in $ideaSignatures.Keys) {
+        $contract = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Interfaces.IOpenStaadIdeaStatiCaAdapter.$signature']")
+        $adapter = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Models.OpenStaadIdeaStatiCaAdapter.$signature']")
+        if ($null -eq $contract -or $null -eq $adapter -or $contract.InnerXml -cne $adapter.InnerXml) {
+            throw "Missing or mismatched IDEA StatiCa IntelliSense for $signature."
+        }
+        if ((@($contract.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne $ideaSignatures[$signature]) {
+            throw "Incorrect IDEA StatiCa parameter documentation for $signature."
+        }
+        foreach ($tag in @('summary','remarks','returns','exception','example/code')) {
+            $node = $contract.SelectSingleNode($tag)
+            if ($null -eq $node -or [string]::IsNullOrWhiteSpace($node.InnerText)) { throw "Incomplete $tag for $signature." }
+        }
+        foreach ($binding in @('IOpenStaadIdeaStatiCaAdapter idea = wrapper.IdeaStatiCa;',
+            'var idea = new StaadPro.Interop.Adapters.Models.OpenStaadIdeaStatiCaAdapter(wrapper);')) {
+            $ideaSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.IdeaStatiCaConnectivityFixture.Root())) {' +
+                [Environment]::NewLine + $binding + [Environment]::NewLine +
+                $contract.SelectSingleNode('example/code').InnerText + [Environment]::NewLine + '}'
+        }
+    }
     $advancedOutputNames = @('GetBucklingFactor', 'GetMemberSteelDesignResults', 'GetBucklingFactorCount', 'GetBucklingModeDisplacements', 'GetRelativeMemberDisplacement', 'GetAbsoluteMemberDisplacement', 'GetPhysicalMemberEndForces', 'GetMemberAxialForceExtrema', 'GetMemberForcesAtDistance', 'GetPhysicalMemberForcesAtDistance', 'GetMemberDeflectionAtDistance', 'GetMatInfluenceAreas', 'GetBasePressures', 'GetSolidNormalStresses', 'GetSolidShearStresses', 'GetSolidPrincipalStresses', 'GetNonlinearLoadStep', 'GetSteelDesignParameterBlockCount', 'GetExtractedModeCount', 'GetModeFrequency', 'GetModalNodeDisplacements', 'GetModalMassParticipationFactors', 'GetTimeHistoryIntegrationInfo', 'GetTimeHistoryResponseAtTime', 'GetTimeHistoryResponse', 'GetMultipleSteelDesignResultAvailability')
     $steelBlockOutputNames = @('GetSteelDesignParameterBlockName', 'GetMaximumMemberSteelUtilizationRatio', 'GetMinimumSteelDesignFailureRatio', 'GetMaximumSteelDesignFailureRatio')
     $steelBlockOutputGuide = Read-PackageEntry 'docs/Output-Steel-Design-Blocks.md'
@@ -1402,6 +1430,7 @@ public static class Program
         RunInspectionDocumentationExamples();
         RunExpansionDocumentationExamples();
         RunPropertyDocumentationExamples();
+        RunIdeaStatiCaDocumentationExamples();
         RunSupportDocumentationExamples();
         RunTableDocumentationExamples();
         RunViewDocumentationExamples();
@@ -1703,7 +1732,7 @@ public static class Program
             catch (ArgumentOutOfRangeException error) { Check(error.ParamName == "angleDegrees", "Native angle argument name"); }
             Check(viewNative.Calls.Count == callsBeforeInvalidAngle, "Invalid angle must not dispatch");
         }
-        Console.WriteLine("PASS: __EXAMPLE_COUNT__ packaged XML examples and Geometry/Load/Root/Output/Property/Support/Commands/Design/Table/View IntelliSense.");
+        Console.WriteLine("PASS: __EXAMPLE_COUNT__ packaged XML examples and Geometry/Load/Root/Output/Property/Support/Commands/Design/Table/View/IDEA StatiCa IntelliSense.");
     }
     private static void RunViewDocumentationExamples()
     {
@@ -1735,6 +1764,11 @@ __INSPECTION_EXAMPLES__
     private static void RunExpansionDocumentationExamples()
     {
 __EXPANSION_EXAMPLES__
+    }
+    private static void RunIdeaStatiCaDocumentationExamples()
+    {
+__IDEA_EXAMPLES__
+        PackageVerification.IdeaStatiCaConnectivityFixture.Verify();
     }
     private static void RunPropertyDocumentationExamples()
     {
@@ -1975,7 +2009,8 @@ $program = $program.Replace('__OUTPUT_EXAMPLES__', ($outputSnippets -join [Envir
 $program = $program.Replace('__INSPECTION_EXAMPLES__', ($inspectionSnippets -join [Environment]::NewLine))
 $program = $program.Replace('__EXPANSION_EXAMPLES__', ($expansionSnippets -join [Environment]::NewLine))
 $program = $program.Replace('__PROPERTY_EXAMPLES__', ($propertySnippets -join [Environment]::NewLine))
-$program = $program.Replace('__EXAMPLE_COUNT__', [string]($snippets.Count + $diagnosticSnippets.Count + $viewSnippets.Count + $tableSnippets.Count + $designSnippets.Count + $commandSnippets.Count + $supportSnippets.Count + $outputSnippets.Count + $inspectionSnippets.Count + $expansionSnippets.Count + $propertySnippets.Count))
+$program = $program.Replace('__IDEA_EXAMPLES__', ($ideaSnippets -join [Environment]::NewLine))
+$program = $program.Replace('__EXAMPLE_COUNT__', [string]($snippets.Count + $diagnosticSnippets.Count + $viewSnippets.Count + $tableSnippets.Count + $designSnippets.Count + $commandSnippets.Count + $supportSnippets.Count + $outputSnippets.Count + $inspectionSnippets.Count + $expansionSnippets.Count + $propertySnippets.Count + $ideaSnippets.Count))
 if ($hasLoadExpansion) { $program = 'using StaadPro.Interop.Models.Loads.Contracts;' + [Environment]::NewLine + 'using StaadPro.Interop.Models.Loads.Queries;' + [Environment]::NewLine + $program }
 if ($hasLoadInspection) { $program = 'using StaadPro.Interop.Enums.Loads;' + [Environment]::NewLine + $program }
 if ($hasPropertyFoundation) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/PropertyQueryFixture.cs') -Destination (Join-Path $consumerRoot 'PropertyQueryFixture.cs') }
@@ -1986,6 +2021,7 @@ if ($hasPropertyFoundation) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'F
 if ($hasPropertyFoundation) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/PropertyAttributeFixture.cs') -Destination (Join-Path $consumerRoot 'PropertyAttributeFixture.cs') }
 if ($hasPropertyFoundation) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/PropertyUptFixture.cs') -Destination (Join-Path $consumerRoot 'PropertyUptFixture.cs') }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/OutputSteelBlockFixture.cs') -Destination (Join-Path $consumerRoot 'OutputSteelBlockFixture.cs')
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/IdeaStatiCaConnectivityFixture.cs') -Destination (Join-Path $consumerRoot 'IdeaStatiCaConnectivityFixture.cs')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/GeometryDiagnosticsFixture.cs') -Destination (Join-Path $consumerRoot 'GeometryDiagnosticsFixture.cs')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/AngleMembershipFixture.cs') -Destination (Join-Path $consumerRoot 'AngleMembershipFixture.cs')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/NodeExtractionFixture.cs') -Destination (Join-Path $consumerRoot 'NodeExtractionFixture.cs')

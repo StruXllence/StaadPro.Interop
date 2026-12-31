@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20261231 - 31 December 2026
+
+Added both `GetPlatesConnectedToMember` overloads on the IDEA StatiCa adapter. Look up an analytical member number or supply a beam with populated endpoint IDs. Results contain each plate that includes both nodes once, ordered by plate ID. [Member-to-plate connectivity examples](Geometry.md#find-plates-that-contain-both-member-endpoints).
+
 ## 1.0.0-preview.20261230 - 30 December 2026
 
 Added `CreateRolledPropertyFromTable` for standard beam, channel, angle, pipe and tube profiles. The method returns the native creation result. Added `AssignGlobalMemberOffset` for the three global offset components at one analytical member end, with native creation and assignment checks. [Rolled section and offset examples](Property-Sections.md#create-a-standard-rolled-property-and-assign-a-global-offset).
