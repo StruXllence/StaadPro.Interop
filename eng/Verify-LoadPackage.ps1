@@ -314,9 +314,16 @@ try {
     $ideaSignatures = @{
         'GetPlatesConnectedToMember(System.Int32)' = 'memberNumber'
         'GetPlatesConnectedToMember(StaadPro.Interop.Entities.Beam)' = 'member'
+        'GetMemberEndForces(System.Int32,System.Int32,System.Collections.Generic.IEnumerable{System.Int32})' = 'memberNumber,targetJointNumber,loadCaseIds'
+        'GetMemberEndForces(StaadPro.Interop.Entities.Beam,StaadPro.Interop.Entities.Node,System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.ILoadCase})' = 'member,targetJoint,loadCases'
     }
     if ($geometryGuide -notmatch 'GetPlatesConnectedToMember' -or $readme -notmatch 'GetPlatesConnectedToMember') {
         throw 'Missing packaged guidance for member-to-plate connectivity.'
+    }
+    $ideaGuide = Read-PackageEntry 'docs/IdeaStatiCa-Member-End-Forces.md'
+    $ideaGuideExamples = [regex]::Matches($ideaGuide, '(?ms)^```csharp\s*\r?\n(.*?)^```\s*$')
+    if ($ideaGuideExamples.Count -ne 1 -or $readme -notmatch 'GetMemberEndForces') {
+        throw 'Missing packaged guidance for IDEA StatiCa member-end forces.'
     }
     foreach ($signature in $ideaSignatures.Keys) {
         $contract = $xml.SelectSingleNode("//member[@name='M:StaadPro.Interop.Adapters.Interfaces.IOpenStaadIdeaStatiCaAdapter.$signature']")
@@ -333,7 +340,8 @@ try {
         }
         foreach ($binding in @('IOpenStaadIdeaStatiCaAdapter idea = wrapper.IdeaStatiCa;',
             'var idea = new StaadPro.Interop.Adapters.Models.OpenStaadIdeaStatiCaAdapter(wrapper);')) {
-            $ideaSnippets += 'using (var wrapper = new OpenStaadWrapper(new PackageVerification.IdeaStatiCaConnectivityFixture.Root())) {' +
+            $fixture = if ($signature.StartsWith('GetMemberEndForces(')) { 'IdeaStatiCaMemberForcesFixture' } else { 'IdeaStatiCaConnectivityFixture' }
+            $ideaSnippets += "using (var wrapper = new OpenStaadWrapper(new PackageVerification.$fixture.Root())) {" +
                 [Environment]::NewLine + $binding + [Environment]::NewLine +
                 $contract.SelectSingleNode('example/code').InnerText + [Environment]::NewLine + '}'
         }
@@ -1769,6 +1777,12 @@ __EXPANSION_EXAMPLES__
     {
 __IDEA_EXAMPLES__
         PackageVerification.IdeaStatiCaConnectivityFixture.Verify();
+        PackageVerification.IdeaStatiCaMemberForcesFixture.VerifyMetric();
+        PackageVerification.IdeaStatiCaMemberForcesFixture.VerifyImperial();
+        using (var wrapper = new OpenStaadWrapper(new PackageVerification.IdeaStatiCaMemberForcesFixture.Root()))
+        {
+__IDEA_FORCE_GUIDE__
+        }
     }
     private static void RunPropertyDocumentationExamples()
     {
@@ -2010,6 +2024,7 @@ $program = $program.Replace('__INSPECTION_EXAMPLES__', ($inspectionSnippets -joi
 $program = $program.Replace('__EXPANSION_EXAMPLES__', ($expansionSnippets -join [Environment]::NewLine))
 $program = $program.Replace('__PROPERTY_EXAMPLES__', ($propertySnippets -join [Environment]::NewLine))
 $program = $program.Replace('__IDEA_EXAMPLES__', ($ideaSnippets -join [Environment]::NewLine))
+$program = $program.Replace('__IDEA_FORCE_GUIDE__', $ideaGuideExamples[0].Groups[1].Value)
 $program = $program.Replace('__EXAMPLE_COUNT__', [string]($snippets.Count + $diagnosticSnippets.Count + $viewSnippets.Count + $tableSnippets.Count + $designSnippets.Count + $commandSnippets.Count + $supportSnippets.Count + $outputSnippets.Count + $inspectionSnippets.Count + $expansionSnippets.Count + $propertySnippets.Count + $ideaSnippets.Count))
 if ($hasLoadExpansion) { $program = 'using StaadPro.Interop.Models.Loads.Contracts;' + [Environment]::NewLine + 'using StaadPro.Interop.Models.Loads.Queries;' + [Environment]::NewLine + $program }
 if ($hasLoadInspection) { $program = 'using StaadPro.Interop.Enums.Loads;' + [Environment]::NewLine + $program }
@@ -2022,6 +2037,7 @@ if ($hasPropertyFoundation) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'F
 if ($hasPropertyFoundation) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/PropertyUptFixture.cs') -Destination (Join-Path $consumerRoot 'PropertyUptFixture.cs') }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/OutputSteelBlockFixture.cs') -Destination (Join-Path $consumerRoot 'OutputSteelBlockFixture.cs')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/IdeaStatiCaConnectivityFixture.cs') -Destination (Join-Path $consumerRoot 'IdeaStatiCaConnectivityFixture.cs')
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/IdeaStatiCaMemberForcesFixture.cs') -Destination (Join-Path $consumerRoot 'IdeaStatiCaMemberForcesFixture.cs')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/GeometryDiagnosticsFixture.cs') -Destination (Join-Path $consumerRoot 'GeometryDiagnosticsFixture.cs')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/AngleMembershipFixture.cs') -Destination (Join-Path $consumerRoot 'AngleMembershipFixture.cs')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/NodeExtractionFixture.cs') -Destination (Join-Path $consumerRoot 'NodeExtractionFixture.cs')

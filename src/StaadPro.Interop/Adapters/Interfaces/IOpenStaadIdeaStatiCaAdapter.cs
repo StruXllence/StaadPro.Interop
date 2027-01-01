@@ -4,8 +4,8 @@ using StaadPro.Interop.Models;
 
 namespace StaadPro.Interop.Adapters.Interfaces
 {
-    /// <summary>Reads analytical plate connectivity for IDEA StatiCa workflows.</summary>
-    /// <remarks>Uses the Geometry binding from the supplied OpenSTAAD wrapper.</remarks>
+    /// <summary>Reads plate connectivity and existing analytical member results for IDEA StatiCa workflows.</summary>
+    /// <remarks>Uses the captured OpenSTAAD bindings for the current model.</remarks>
     public interface IOpenStaadIdeaStatiCaAdapter
     {
         /// <summary>Gets the wrapper captured by this adapter.</summary>
@@ -16,5 +16,13 @@ namespace StaadPro.Interop.Adapters.Interfaces
 
         /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOpenStaadIdeaStatiCaAdapter.GetPlatesConnectedToMember.ByBeam']/*" />
         IReadOnlyList<Plate> GetPlatesConnectedToMember(Beam member);
+
+        /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOpenStaadIdeaStatiCaAdapter.GetMemberEndForces.ByNumber']/*" />
+        IReadOnlyList<IdeaStatiCaMemberForcesResult> GetMemberEndForces(
+            int memberNumber, int targetJointNumber, IEnumerable<int> loadCaseIds);
+
+        /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOpenStaadIdeaStatiCaAdapter.GetMemberEndForces.ByMember']/*" />
+        IReadOnlyList<IdeaStatiCaMemberForcesResult> GetMemberEndForces(
+            Beam member, Node targetJoint, IEnumerable<ILoadCase> loadCases);
     }
 }

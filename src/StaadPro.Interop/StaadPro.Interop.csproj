@@ -12,12 +12,12 @@
     <RootNamespace>StaadPro.Interop</RootNamespace>
     <PackageId>StaadPro.Interop</PackageId>
     <Version>1.0.0</Version>
-    <ReleaseDocumentationVersion>1.0.0-preview.20261231</ReleaseDocumentationVersion>
+    <ReleaseDocumentationVersion>1.0.0-preview.20270101</ReleaseDocumentationVersion>
     <PackageVersion>$(ReleaseDocumentationVersion)</PackageVersion>
     <Authors>Srinivasa Rao Masanam</Authors>
     <Company>StruXllence</Company>
     <Copyright>Copyright (c) 2026 StruXllence</Copyright>
-    <PackageReleaseNotes>Added IDEA StatiCa member-to-plate connectivity queries by member number and Beam.</PackageReleaseNotes>
+    <PackageReleaseNotes>Added IDEA StatiCa member-end force queries by analytical IDs or model records, with native observations, offset transfer and IDEA conversion.</PackageReleaseNotes>
     <Description>C# OpenSTAAD wrapper for Bentley STAAD.Pro on Windows and .NET Framework 4.8.1. Automate geometry, load cases, member properties, supports, views and analysis results through typed APIs with XML IntelliSense.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageTags>staad;staad-pro;openstaad;openstaad-api;windows;structural-engineering;structural-analysis;engineering-automation;csharp;dotnet-framework;com-interop;geometry;loads;bentley;struxllence</PackageTags>
@@ -73,6 +73,7 @@
     <None Include="..\..\docs\Load-Expansion.md" Pack="true" PackagePath="docs\" />
     <None Include="..\..\docs\Load-Inspection-Queries.md" Pack="true" PackagePath="docs\" />
     <None Include="..\..\docs\Geometry.md" Pack="true" PackagePath="docs\" />
+    <None Include="..\..\docs\IdeaStatiCa-Member-End-Forces.md" Pack="true" PackagePath="docs\" />
     <None Include="..\..\docs\Load.md" Pack="true" PackagePath="docs\" />
     <None Include="..\..\docs\Property.md" Pack="true" PackagePath="docs\" />
     <None Include="..\..\docs\Property-Main-Ports.md" Pack="true" PackagePath="docs\" />

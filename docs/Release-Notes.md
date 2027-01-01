@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20270101 - 1 January 2027
+
+Added both IDEA StatiCa `GetMemberEndForces` overloads for numbered analytical entities or supplied member and case records. Each distinct case returns native local and global actions, global joint actions after offset transfer, and converted IDEA internal forces and Connection load effects. [Member-end force queries](IdeaStatiCa-Member-End-Forces.md).
+
 ## 1.0.0-preview.20261231 - 31 December 2026
 
 Added both `GetPlatesConnectedToMember` overloads on the IDEA StatiCa adapter. Look up an analytical member number or supply a beam with populated endpoint IDs. Results contain each plate that includes both nodes once, ordered by plate ID. [Member-to-plate connectivity examples](Geometry.md#find-plates-that-contain-both-member-endpoints).

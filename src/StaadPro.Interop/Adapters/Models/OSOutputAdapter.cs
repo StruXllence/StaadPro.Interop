@@ -38,6 +38,8 @@ namespace StaadPro.Interop.Adapters.Models
         /// <value>The acquired raw object; direct use bypasses managed validation and lifetime checks.</value>
         public dynamic ComObject { get; }
 
+        internal Beam ReadMemberGeometryForResults(int memberId) => workflows.ReadMemberGeometryForResults(memberId);
+
         /// <summary>Observes whether native analysis results are available.</summary>
         /// <returns>A successful observation containing the native availability Boolean. False is valid data, not query failure. Inspect IsSuccessful before accessing Data.</returns>
         /// <remarks>No solver is started and no result freshness or completed-analysis guarantee is inferred. Calls are synchronous on the caller's COM apartment. Serialize model access; do not move the call to Task.Run.

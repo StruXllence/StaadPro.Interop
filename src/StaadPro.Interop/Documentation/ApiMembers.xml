@@ -5406,5 +5406,37 @@ var plates = idea.GetPlatesConnectedToMember(member: beam);
 System.Console.WriteLine(plates.Count);
 ]]></code></example>
     </member>
+    <member name="IOpenStaadIdeaStatiCaAdapter.GetMemberEndForces.ByNumber">
+      <summary>Reads the analytical member-end actions at a numbered incidence joint for the selected analyzed cases.</summary>
+      <param name="memberNumber">Positive analytical member number in the connected STAAD.Pro model.</param>
+      <param name="targetJointNumber">Positive node number matching the member start or end.</param>
+      <param name="loadCaseIds">Positive primary or combination case numbers. Repeat loads use their primary case numbers. Read once and deduplicated in first-request order.</param>
+      <returns>An ordered read-only list of detached member-force rows, one per distinct case. Each row has empty plate contribution collections. An empty case selection returns an empty list.</returns>
+      <remarks><para>Resolves current member incidence and load case titles. Reference load definitions are excluded because they have no solved results.</para><para>Reads one native local and one global action at the requested face per case. Transfers the global moment to the joint using the offset cross the native force. Reconstructs the member basis from the offset endpoints, the model vertical axis and beta. The reported basis residual compares the reconstructed and direct global actions.</para><para>Results retain the native base units of kN and metres or kip and inches. The default IDEA axis, moment and end conventions produce kN and kN-m snapshots with a conversion residual. Verify the member mapping and load position before using the values in a connection.</para><para>The caller coordinates model edits during synchronous queries. Reacquire the adapter after wrapper refresh. The method reads existing analysis results and leaves the STAAD model and connection files unmodified.</para></remarks>
+      <exception cref="System.ArgumentNullException">A required argument is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">A member, joint or case ID is nonpositive.</exception>
+      <exception cref="System.ArgumentException">The incidence does not match, the selection exceeds 100,000 cases, or the supplied case or geometry is invalid.</exception>
+      <exception cref="System.InvalidOperationException">A required binding is missing or stale, or OpenSTAAD cannot provide supported units, member data or complete force results.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD reports a COM failure.</exception>
+      <example><code>var actions = idea.GetMemberEndForces(memberNumber: 17, targetJointNumber: 1, loadCaseIds: new[] { 2, 1 });
+foreach (var action in actions) Console.WriteLine(action.LoadCaseName + ": " + action.StaadMemberEndActions.Fx);</code></example>
+    </member>
+    <member name="IOpenStaadIdeaStatiCaAdapter.GetMemberEndForces.ByMember">
+      <summary>Reads the analytical member-end actions at the supplied joint for the selected analyzed cases.</summary>
+      <param name="member">Beam identifying the analytical member with its ordered start/end node IDs. Current geometry and offsets are read from STAAD.Pro.</param>
+      <param name="targetJoint">Node identifying the member start or end by ID. The coordinate fields are unused.</param>
+      <param name="loadCases">Primary, repeat or combination case records with positive IDs. The first occurrence supplies the title and position in the result order.</param>
+      <returns>An ordered read-only list of detached member-force rows, one per distinct case. Each row has empty plate contribution collections. An empty case selection returns an empty list.</returns>
+      <remarks><para>Requires the supplied endpoint IDs to match current member incidence in order. Reference load definitions are rejected. The supplied Beam and Node are left unmodified.</para><para>Reads one native local and one global action at the requested face per case. Transfers the global moment to the joint using the offset cross the native force. Reconstructs the member basis from the offset endpoints, the model vertical axis and beta. The reported basis residual compares the reconstructed and direct global actions.</para><para>Results retain the native base units of kN and metres or kip and inches. The default IDEA axis, moment and end conventions produce kN and kN-m snapshots with a conversion residual. Verify the member mapping and load position before using the values in a connection.</para><para>The caller coordinates model edits during synchronous queries. Reacquire the adapter after wrapper refresh. The method reads existing analysis results and leaves the STAAD model and connection files unmodified.</para></remarks>
+      <exception cref="System.ArgumentNullException">A required argument is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">A member, joint or case ID is nonpositive.</exception>
+      <exception cref="System.ArgumentException">The incidence does not match, the selection exceeds 100,000 cases, or the supplied case or geometry is invalid.</exception>
+      <exception cref="System.InvalidOperationException">A required binding is missing or stale, or OpenSTAAD cannot provide supported units, member data or complete force results.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD reports a COM failure.</exception>
+      <example><code>var beam = wrapper.Geometry.GetBeam(17);
+var loadCases = new StaadPro.Interop.Entities.ILoadCase[] { new StaadPro.Interop.Entities.LoadCase(1, "Dead") };
+var actions = idea.GetMemberEndForces(beam, beam.EndNode, loadCases);
+foreach (var action in actions) Console.WriteLine(action.ConnectionLoadEffects.N);</code></example>
+    </member>
 </members>
 </doc>

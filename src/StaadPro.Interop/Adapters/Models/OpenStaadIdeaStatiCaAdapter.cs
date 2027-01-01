@@ -4,13 +4,15 @@ using System.Linq;
 using StaadPro.Interop.Adapters.Interfaces;
 using StaadPro.Interop.Entities;
 using StaadPro.Interop.Models;
+using StaadPro.Interop.Services.Output;
 
 namespace StaadPro.Interop.Adapters.Models
 {
-    /// <summary>Reads plate connectivity from the captured STAAD.Pro Geometry binding.</summary>
+    /// <summary>Reads member-to-plate connectivity and analytical member-end actions from STAAD.Pro.</summary>
     public sealed class OpenStaadIdeaStatiCaAdapter : OSBaseAdapter, IOpenStaadIdeaStatiCaAdapter
     {
         private readonly IOSGeometry geometry;
+        private readonly IdeaStatiCaMemberForceReader memberForces;
 
         /// <summary>Creates the IDEA StatiCa adapter with the required native domain bindings.</summary>
         /// <param name="wrapper">A wrapper exposing Geometry, Load and Output adapters.</param>
@@ -22,6 +24,7 @@ namespace StaadPro.Interop.Adapters.Models
                 throw new ArgumentException("Geometry, Load and Output bindings are required.", nameof(wrapper));
 
             geometry = wrapper.Geometry;
+            memberForces = new IdeaStatiCaMemberForceReader(wrapper);
         }
 
         /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOpenStaadIdeaStatiCaAdapter.GetPlatesConnectedToMember.ByNumber']/*" />
@@ -55,6 +58,16 @@ namespace StaadPro.Interop.Adapters.Models
 
             return FindPlates(startId, endId);
         }
+
+        /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOpenStaadIdeaStatiCaAdapter.GetMemberEndForces.ByNumber']/*" />
+        public IReadOnlyList<IdeaStatiCaMemberForcesResult> GetMemberEndForces(
+            int memberNumber, int targetJointNumber, IEnumerable<int> loadCaseIds) =>
+            memberForces.Read(memberNumber, targetJointNumber, loadCaseIds);
+
+        /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOpenStaadIdeaStatiCaAdapter.GetMemberEndForces.ByMember']/*" />
+        public IReadOnlyList<IdeaStatiCaMemberForcesResult> GetMemberEndForces(
+            Beam member, Node targetJoint, IEnumerable<ILoadCase> loadCases) =>
+            memberForces.Read(member, targetJoint, loadCases);
 
         private IReadOnlyList<Plate> FindPlates(int startId, int endId)
         {

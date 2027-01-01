@@ -1,5 +1,6 @@
 using System;
 using System.Windows.Media.Media3D;
+using StaadPro.Interop.Enums;
 namespace StaadPro.Interop.Services.Output.Coordinates
 {
     // Shared pure basis convention; no identity, COM call, native-orientation claim or unit conversion.
@@ -38,7 +39,7 @@ namespace StaadPro.Interop.Services.Output.Coordinates
             Finite(p.Y);
             Finite(p.Z);
         }
-        internal static MemberResultFrame Create(Point3D start, Point3D end, double beta)
+        internal static MemberResultFrame Create(Point3D start, Point3D end, double beta, GlobalVerticalAxis verticalAxis = GlobalVerticalAxis.Y)
         {
             Finite(start);
             Finite(end);
@@ -48,23 +49,19 @@ namespace StaadPro.Interop.Services.Output.Coordinates
             if (double.IsInfinity(x.Length) || x.Length <= 1e-9)
                 throw new ArgumentException("A finite noncoincident member direction is required.");
             x.Normalize();
-            Vector3D y, z;
-            if (Math.Abs(x.Y) >= 1 - 1e-9)
-            {
-                var gz = new Vector3D(0, 0, 1);
-                z = gz - Vector3D.DotProduct(gz, x) * x;
-                z.Normalize();
-                y = Vector3D.CrossProduct(z, x);
-                y.Normalize();
-            }
-            else
-            {
-                var gy = new Vector3D(0, 1, 0);
-                y = gy - Vector3D.DotProduct(gy, x) * x;
-                y.Normalize();
-                z = Vector3D.CrossProduct(x, y);
-                z.Normalize();
-            }
+            var globalY = new Vector3D(0, 1, 0);
+            var globalZ = new Vector3D(0, 0, 1);
+            bool zUp = verticalAxis == GlobalVerticalAxis.Z;
+            Vector3D up = zUp ? globalZ : globalY;
+            bool verticalMember = Math.Abs(Vector3D.DotProduct(x, up)) >= 1 - 1e-9;
+            Vector3D reference = verticalMember ? (zUp ? globalY : globalZ) : up;
+            Vector3D projected = reference - Vector3D.DotProduct(reference, x) * x;
+            projected.Normalize();
+            bool referenceIsLocalY = zUp ? verticalMember : !verticalMember;
+            Vector3D y = referenceIsLocalY ? projected : Vector3D.CrossProduct(projected, x);
+            Vector3D z = referenceIsLocalY ? Vector3D.CrossProduct(x, projected) : projected;
+            y.Normalize();
+            z.Normalize();
             var rotation = Matrix3D.Identity;
             rotation.Rotate(new Quaternion(x, beta % 360));
             y = rotation.Transform(y);

@@ -420,6 +420,10 @@ namespace StaadPro.Interop.Services.Output
             if (beam.StartNode?.Id != startId || beam.EndNode?.Id != endId || Point(beam.StartNode) != points[0] || Point(beam.EndNode) != points[1])
                 throw new InvalidOperationException("Caller member geometry changed during offset extraction.");
         }
+        internal Beam ReadMemberGeometryForResults(int memberId) =>
+            Run(scope => ResolveMember(scope, memberId)
+                ?? throw new InvalidOperationException($"OpenSTAAD could not read incidence for member {memberId}."), geometry: true);
+
         private static Beam ResolveMember(Scope scope, int id)
         {
             object a = int.MinValue, b = int.MinValue;

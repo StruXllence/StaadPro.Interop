@@ -132,16 +132,17 @@ namespace StaadPro.Interop.Tests.Models
         }
 
         [Test]
-        public void IdeaStatiCaExposesBothMemberToPlateConnectivityOverloads()
+        public void IdeaStatiCaExposesTheFourMemberQueryContracts()
         {
             var methods = typeof(IOpenStaadIdeaStatiCaAdapter).GetMethods().Where(m => !m.IsSpecialName).ToArray();
-            Assert.That(methods.Select(method => method.Name), Is.EqualTo(new[]
-            {
-                nameof(IOpenStaadIdeaStatiCaAdapter.GetPlatesConnectedToMember),
-                nameof(IOpenStaadIdeaStatiCaAdapter.GetPlatesConnectedToMember)
-            }));
-            Assert.That(methods.Select(method => method.GetParameters().Single().ParameterType),
+            var connectivity = methods.Where(method => method.Name == nameof(IOpenStaadIdeaStatiCaAdapter.GetPlatesConnectedToMember));
+            Assert.That(connectivity.Select(method => method.GetParameters().Single().ParameterType),
                 Is.EquivalentTo(new[] { typeof(int), typeof(StaadPro.Interop.Entities.Beam) }));
+            var forces = methods.Where(method => method.Name == nameof(IOpenStaadIdeaStatiCaAdapter.GetMemberEndForces)).ToArray();
+            Assert.That(forces.Select(method => method.GetParameters()[0].ParameterType),
+                Is.EquivalentTo(new[] { typeof(int), typeof(StaadPro.Interop.Entities.Beam) }));
+            Assert.That(forces.All(method => method.ReturnType == typeof(IReadOnlyList<IdeaStatiCaMemberForcesResult>)), Is.True);
+            Assert.That(methods, Has.Length.EqualTo(4));
         }
 
         [Test]
