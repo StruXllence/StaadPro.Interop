@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using StaadPro.Interop.Adapters.Interfaces;
 using StaadPro.Interop.Entities;
 using StaadPro.Interop.Models;
@@ -33,14 +32,14 @@ namespace StaadPro.Interop.Adapters.Models
             if (memberNumber <= 0)
                 throw new ArgumentOutOfRangeException(nameof(memberNumber), "Supply a positive analytical member number.");
 
-            CheckGeometryBinding();
+            memberForces.CheckGeometryBinding();
             Beam resolved = geometry.GetBeam(memberNumber);
             int startId = resolved?.StartNode?.Id ?? 0;
             int endId = resolved?.EndNode?.Id ?? 0;
             if (startId <= 0 || endId <= 0 || startId == endId)
                 throw new InvalidOperationException($"OpenSTAAD did not resolve distinct endpoints for member {memberNumber}.");
 
-            return FindPlates(startId, endId);
+            return memberForces.FindPlates(startId, endId);
         }
 
         /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOpenStaadIdeaStatiCaAdapter.GetPlatesConnectedToMember.ByBeam']/*" />
@@ -56,7 +55,7 @@ namespace StaadPro.Interop.Adapters.Models
             if (startId <= 0 || endId <= 0 || startId == endId)
                 throw new ArgumentException("The member must have distinct positive endpoint node IDs.", nameof(member));
 
-            return FindPlates(startId, endId);
+            return memberForces.FindPlates(startId, endId);
         }
 
         /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOpenStaadIdeaStatiCaAdapter.GetMemberEndForces.ByNumber']/*" />
@@ -69,26 +68,14 @@ namespace StaadPro.Interop.Adapters.Models
             Beam member, Node targetJoint, IEnumerable<ILoadCase> loadCases) =>
             memberForces.Read(member, targetJoint, loadCases);
 
-        private IReadOnlyList<Plate> FindPlates(int startId, int endId)
-        {
-            CheckGeometryBinding();
-            var plates = geometry.GetPlatesConnectedAtNode(startId)
-                .Where(plate => plate != null && HasCorner(plate, startId) && HasCorner(plate, endId))
-                .GroupBy(plate => plate.Id)
-                .OrderBy(group => group.Key)
-                .Select(group => group.First())
-                .ToList();
-            CheckGeometryBinding();
-            return plates.AsReadOnly();
-        }
+        /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOpenStaadIdeaStatiCaAdapter.GetMemberEndForcesWithConnectedPlateForces.ByNumber']/*" />
+        public IReadOnlyList<IdeaStatiCaMemberForcesResult> GetMemberEndForcesWithConnectedPlateForces(
+            int memberNumber, int targetJointNumber, IEnumerable<int> loadCaseIds) =>
+            memberForces.Read(memberNumber, targetJointNumber, loadCaseIds, includePlates: true);
 
-        private static bool HasCorner(Plate plate, int nodeId) =>
-            plate.A?.Id == nodeId || plate.B?.Id == nodeId || plate.C?.Id == nodeId || plate.D?.Id == nodeId;
-
-        private void CheckGeometryBinding()
-        {
-            if (!ReferenceEquals(Wrapper.Geometry, geometry))
-                throw new InvalidOperationException("The Geometry binding is no longer current. Reacquire wrapper.IdeaStatiCa.");
-        }
+        /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOpenStaadIdeaStatiCaAdapter.GetMemberEndForcesWithConnectedPlateForces.ByMember']/*" />
+        public IReadOnlyList<IdeaStatiCaMemberForcesResult> GetMemberEndForcesWithConnectedPlateForces(
+            Beam member, Node targetJoint, IEnumerable<ILoadCase> loadCases) =>
+            memberForces.Read(member, targetJoint, loadCases, includePlates: true);
     }
 }

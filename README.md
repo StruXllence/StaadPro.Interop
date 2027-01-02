@@ -67,7 +67,11 @@ Call OpenSTAAD on the application's established STA thread. For a specific model
 | Report tables and formatting | [Table](docs/Table-Report-Foundations.md) |
 | Graphical orientation, zoom, visibility and selection | [View](docs/View-Entity-Visibility.md) |
 
-## Latest preview — 1.0.0-preview.20270101
+## Latest preview — 1.0.0-preview.20270102
+
+Use `wrapper.IdeaStatiCa.GetMemberEndForcesWithConnectedPlateForces` to include the connected plates' corner actions at the requested joint. The result shows each plate's contribution, the combined joint action, and the transferred and converted member-face action. [Connected plate force examples](docs/IdeaStatiCa-Member-End-Forces.md#include-connected-plate-corner-forces).
+
+## 1.0.0-preview.20270101
 
 Use `wrapper.IdeaStatiCa.GetMemberEndForces` to read local and global end actions for an analytical member, an incidence joint and solved load cases. The result includes the joint moment transfer and converted IDEA StatiCa force components. [Member-end force examples](docs/IdeaStatiCa-Member-End-Forces.md).
 

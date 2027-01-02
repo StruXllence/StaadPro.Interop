@@ -1,5 +1,9 @@
 # StaadPro.Interop release notes
 
+## 1.0.0-preview.20270102 - 2 January 2027
+
+Added both `GetMemberEndForcesWithConnectedPlateForces` overloads. The queries preserve the native member observations, add each selected plate's global corner action at the target joint, and report the combined action at the joint and member face with IDEA force conversion. [Connected plate force examples](IdeaStatiCa-Member-End-Forces.md#include-connected-plate-corner-forces).
+
 ## 1.0.0-preview.20270101 - 1 January 2027
 
 Added both IDEA StatiCa `GetMemberEndForces` overloads for numbered analytical entities or supplied member and case records. Each distinct case returns native local and global actions, global joint actions after offset transfer, and converted IDEA internal forces and Connection load effects. [Member-end force queries](IdeaStatiCa-Member-End-Forces.md).

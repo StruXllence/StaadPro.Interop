@@ -21,11 +21,40 @@ namespace PackageVerification
             public int GetBaseUnit() => BaseUnits;
         }
 
+        internal static Root WithConnectedPlates()
+        {
+            var root = new Root();
+            root.Geometry.PlateIds = new[] { 42, 23, 19, 42, 11 };
+            return root;
+        }
+
         public sealed class GeometryNative
         {
             public bool ZUp { get; set; }
             public int MemberReads { get; private set; }
+            public int[] PlateIds { get; set; } = Array.Empty<int>();
+            public int PlateInventoryReads { get; private set; }
             public bool IsZUp() => ZUp;
+
+            public int GetPlateCount()
+            {
+                PlateInventoryReads++;
+                return PlateIds.Length;
+            }
+
+            public void GetPlateList(ref object ids) => ids = (int[])PlateIds.Clone();
+
+            public int GetPlateIncidence(int plate, ref object a, ref object b, ref object c, ref object d)
+            {
+                switch (plate)
+                {
+                    case 19: a = 1; b = 4; c = 2; d = 5; return 0;
+                    case 42: a = 1; b = 2; c = 3; d = 0; return 0;
+                    case 23: a = 1; b = 3; c = 4; d = 0; return 0;
+                    case 11: a = 2; b = 4; c = 5; d = 0; return 0;
+                    default: return -4001;
+                }
+            }
 
             public int GetMemberIncidence(int member, ref object start, ref object end)
             {
@@ -38,8 +67,8 @@ namespace PackageVerification
 
             public void GetNodeCoordinates(int node, ref object x, ref object y, ref object z)
             {
-                x = node == 1 ? 0.0 : 4.0;
-                y = 0.0;
+                x = node == 1 || node == 4 ? 0.0 : 4.0;
+                y = node == 3 || node == 4 ? 3.0 : node == 5 ? -3.0 : 0.0;
                 z = 0.0;
             }
         }
@@ -81,6 +110,19 @@ namespace PackageVerification
             public readonly List<string> Calls = new List<string>();
             public bool RejectGlobal { get; set; }
             public bool RotateGlobal { get; set; }
+            public int RejectedPlate { get; set; }
+
+            public bool GetPlateCornerForces(int plate, int joint, int loadCase, ref object values)
+            {
+                if ((plate != 19 && plate != 42) || joint < 1 || joint > 2 || loadCase < 1 || loadCase > 2 ||
+                    !(values is double[] buffer) || buffer.Length != 6 || !buffer.All(double.IsNaN))
+                    throw new InvalidOperationException("Unexpected connected plate-corner dispatch.");
+                Calls.Add("plate:" + plate + ":" + joint + ":" + loadCase);
+                values = plate == 19
+                    ? new[] { 2d, 7d, 5d, 1d, 2d, 3d }
+                    : new[] { -1d, 3d, -2d, 4d, -5d, 6d };
+                return plate != RejectedPlate;
+            }
 
             public bool GetMemberEndForces(int member, int end, int loadCase, ref object values, int axes)
             {
@@ -121,6 +163,46 @@ namespace PackageVerification
                 row.StaadMemberEndActionsGlobal.Mz = 99;
                 if (row.CombinedStaadMemberEndActionsAtMemberEndGlobal.Mz != 6)
                     throw new InvalidOperationException("The result's force vectors share mutable storage.");
+            }
+        }
+
+        internal static void VerifyConnectedPlates()
+        {
+            var native = WithConnectedPlates();
+            using (var wrapper = new OpenStaadWrapper(native))
+            {
+                var rows = wrapper.IdeaStatiCa.GetMemberEndForcesWithConnectedPlateForces(17, 1, new[] { 2, 1, 2 });
+                string[] calls = { "0:2:0", "0:2:1", "plate:19:1:2", "plate:42:1:2",
+                    "0:1:0", "0:1:1", "plate:19:1:1", "plate:42:1:1" };
+                if (!rows.Select(row => row.LoadCaseId).SequenceEqual(new[] { 2, 1 }) ||
+                    !native.Output.Calls.SequenceEqual(calls) || native.Geometry.PlateInventoryReads != 1)
+                    throw new InvalidOperationException("The plate inventory or case/corner dispatch changed.");
+
+                var result = rows[1];
+                if (!result.ConnectedPlateIds.SequenceEqual(new[] { 19, 42 }) ||
+                    result.ContributionKind != IdeaStatiCaJointForceContributionKind.MemberEndWithSharedEdgePlates ||
+                    result.PlateContributions.Any(item => item.AssignedMemberId != 17 || item.AllocationFactor != 1) ||
+                    result.StaadMemberEndActionsAtJointGlobal.Mx != 10 ||
+                    result.PlateCornerActionsAtJointGlobal.Fy != 10 || result.PlateCornerActionsAtJointGlobal.Mz != 9 ||
+                    result.CombinedStaadMemberEndActionsGlobal.MomentVector != new Vector3D(15, 2, 13) ||
+                    result.CombinedStaadMemberEndActionsAtMemberEndGlobal.MomentVector != new Vector3D(3, 2, 17) ||
+                    result.CombinedStaadMemberEndActions.ForceVector != new Vector3D(2, 12, 6) ||
+                    result.ConnectionLoadEffects.N != -2 || result.ConnectionLoadEffects.My != 17 ||
+                    result.IdeaExportRoundTripResidualMemberLocal.MomentVector.Length != 0)
+                    throw new InvalidOperationException("The full plate contribution or offset transfer changed.");
+
+                var plate = result.PlateContributions[0];
+                plate.RawGlobalActionsAtJoint.Fx = 99;
+                if (plate.AllocatedGlobalActionsAtJoint.Fx != 2 || result.PlateCornerActionsAtJointGlobal.Fx != 1)
+                    throw new InvalidOperationException("The plate result records share mutable storage.");
+
+                var beam = new Beam(17, new Node(1, 0, 0, 0), new Node(2, 4, 0, 0));
+                native.Output.Calls.Clear();
+                var supplied = wrapper.IdeaStatiCa.GetMemberEndForcesWithConnectedPlateForces(beam, beam.EndNode,
+                    new[] { new LoadCase(1, "Repeat", LoadCaseType.RepeatLoad) }).Single();
+                if (supplied.LoadCaseName != "Repeat" || supplied.MemberEnd != MemberEnd.End ||
+                    !native.Output.Calls.SequenceEqual(new[] { "1:1:0", "1:1:1", "plate:19:2:1", "plate:42:2:1" }))
+                    throw new InvalidOperationException("The typed overload did not use the selected endpoint.");
             }
         }
 

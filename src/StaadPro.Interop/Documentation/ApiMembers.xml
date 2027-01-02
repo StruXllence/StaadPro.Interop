@@ -5438,5 +5438,39 @@ var loadCases = new StaadPro.Interop.Entities.ILoadCase[] { new StaadPro.Interop
 var actions = idea.GetMemberEndForces(beam, beam.EndNode, loadCases);
 foreach (var action in actions) Console.WriteLine(action.ConnectionLoadEffects.N);</code></example>
     </member>
+    <member name="IOpenStaadIdeaStatiCaAdapter.GetMemberEndForcesWithConnectedPlateForces.ByNumber">
+      <summary>Reads a numbered member end and includes connected plate corner actions at its incidence joint.</summary>
+      <param name="memberNumber">Positive analytical member number.</param>
+      <param name="targetJointNumber">Positive start or end node number of the member.</param>
+      <param name="loadCaseIds">Positive primary or combination case numbers with existing results. Repeats use the first occurrence; reference load definitions have no solved results.</param>
+      <returns>Detached rows in first-request case order, with member-only and combined actions and a per-plate contribution list. An empty case selection returns an empty list.</returns>
+      <remarks><para>Uses the same native local and global member observations, base units, beta and offset geometry as <c>GetMemberEndForces</c>. Selects each plate once by ascending plate ID when both analytical member endpoint IDs occur among its corners. Diagonal matches are included. At the requested joint, allocates each selected plate's six global corner components with factor +1 and stores its raw, assigned global and projected member-local actions.</para><para>Combines actions at the joint, transfers the summed moments to the offset member face and projects the combined action into the member basis for the IDEA conversion. For a model with no matching plates, returns the member-only action. Check ownership of corner actions before aggregating rows from several members. These synchronous queries read existing analysis results and leave the model unchanged.</para></remarks>
+      <exception cref="System.ArgumentNullException">A required argument is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">A member, joint or case ID is nonpositive.</exception>
+      <exception cref="System.ArgumentException">The requested incidence or case is invalid, a plate snapshot or its geometry is invalid, or the case selection exceeds 100,000 items.</exception>
+      <exception cref="System.InvalidOperationException">A required binding or unit system is unavailable or stale, or OpenSTAAD cannot supply complete member or plate results. The batch does not return partial rows.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD reports a native transport failure.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required OpenSTAAD entry point is unavailable.</exception>
+      <example><code>var rows = idea.GetMemberEndForcesWithConnectedPlateForces(17, 1, new[] { 2, 1 });
+foreach (var row in rows) Console.WriteLine(row.CombinedStaadMemberEndActionsGlobal.Mz);</code></example>
+    </member>
+    <member name="IOpenStaadIdeaStatiCaAdapter.GetMemberEndForcesWithConnectedPlateForces.ByMember">
+      <summary>Reads a supplied member end and includes connected plate corner actions at its incidence joint.</summary>
+      <param name="member">Beam with a positive analytical ID and ordered endpoint IDs matching current STAAD incidence.</param>
+      <param name="targetJoint">Node selecting the member start or end by ID.</param>
+      <param name="loadCases">Analyzed primary, repeat or combination records with positive IDs. Keeps the title and order of the first occurrence of each ID.</param>
+      <returns>Detached rows in first-request case order, with member-only and combined actions and a per-plate contribution list. An empty case selection returns an empty list.</returns>
+      <remarks><para>Uses the same native local and global member observations, base units, beta and offset geometry as <c>GetMemberEndForces</c>. Selects each plate once by ascending plate ID when both analytical member endpoint IDs occur among its corners. Diagonal matches are included. At the requested joint, allocates each selected plate's six global corner components with factor +1 and stores its raw, assigned global and projected member-local actions.</para><para>Combines actions at the joint, transfers the summed moments to the offset member face and projects the combined action into the member basis for the IDEA conversion. For a model with no matching plates, returns the member-only action. Check ownership of corner actions before aggregating rows from several members. These synchronous queries read existing analysis results and leave the model unchanged.</para></remarks>
+      <exception cref="System.ArgumentNullException">A required argument is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">A member, joint or case ID is nonpositive.</exception>
+      <exception cref="System.ArgumentException">The requested incidence or case is invalid, a plate snapshot or its geometry is invalid, or the case selection exceeds 100,000 items.</exception>
+      <exception cref="System.InvalidOperationException">A required binding or unit system is unavailable or stale, or OpenSTAAD cannot supply complete member or plate results. The batch does not return partial rows.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD reports a native transport failure.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required OpenSTAAD entry point is unavailable.</exception>
+      <example><code>var beam = wrapper.Geometry.GetBeam(17);
+var cases = new StaadPro.Interop.Entities.ILoadCase[] { new StaadPro.Interop.Entities.LoadCase(1, "Dead") };
+var rows = idea.GetMemberEndForcesWithConnectedPlateForces(beam, beam.EndNode, cases);
+foreach (var row in rows) Console.WriteLine(row.PlateContributions.Count);</code></example>
+    </member>
 </members>
 </doc>

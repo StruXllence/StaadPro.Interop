@@ -19,6 +19,41 @@ namespace StaadPro.Interop.Tests.Adapter
             IdeaStatiCaMemberForcesFixture.VerifyImperial();
 
         [Test]
+        public void TransfersAndAuditsConnectedPlateActionsForBothOverloads() =>
+            IdeaStatiCaMemberForcesFixture.VerifyConnectedPlates();
+
+        [Test]
+        public void PreservesTheMemberOnlyResultWhenNoPlateMatches()
+        {
+            var native = new IdeaStatiCaMemberForcesFixture.Root();
+            using (var wrapper = new OpenStaadWrapper(native))
+            {
+                var row = wrapper.IdeaStatiCa.GetMemberEndForcesWithConnectedPlateForces(17, 1, new[] { 1 })[0];
+                Assert.That(row.ConnectedPlateIds, Is.Empty);
+                Assert.That(row.PlateContributions, Is.Empty);
+                Assert.That(row.ContributionKind, Is.EqualTo(IdeaStatiCaJointForceContributionKind.MemberEnd));
+                Assert.That(row.CombinedStaadMemberEndActions.Mz, Is.EqualTo(row.StaadMemberEndActions.Mz));
+                Assert.That(native.Output.Calls, Is.EqualTo(new[] { "0:1:0", "0:1:1" }));
+            }
+        }
+
+        [Test]
+        public void RejectsTheBatchIfAnyConnectedPlateCornerReadFails()
+        {
+            var native = IdeaStatiCaMemberForcesFixture.WithConnectedPlates();
+            native.Output.RejectedPlate = 42;
+            using (var wrapper = new OpenStaadWrapper(native))
+            {
+                Assert.That(wrapper.IdeaStatiCa.GetMemberEndForcesWithConnectedPlateForces(17, 1, Array.Empty<int>()), Is.Empty);
+                Assert.That(native.Geometry.PlateInventoryReads, Is.Zero);
+                var failure = Assert.Throws<InvalidOperationException>(() =>
+                    wrapper.IdeaStatiCa.GetMemberEndForcesWithConnectedPlateForces(17, 1, new[] { 1, 2 }));
+                Assert.That(failure.Message, Does.Contain("plate 42").And.Contain("case 1"));
+                Assert.That(native.Output.Calls, Is.EqualTo(new[] { "0:1:0", "0:1:1", "plate:19:1:1", "plate:42:1:1" }));
+            }
+        }
+
+        [Test]
         public void RejectsNonincidentJointsAndUnsolvedOrMissingCases()
         {
             var native = new IdeaStatiCaMemberForcesFixture.Root();

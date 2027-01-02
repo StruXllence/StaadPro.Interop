@@ -34,7 +34,7 @@ namespace StaadPro.Interop.Models
         /// <summary>Actions from one analytical member end.</summary>
         MemberEnd = 0,
 
-        /// <summary>Member end and allocated shared-edge plate actions.</summary>
+        /// <summary>Member end and allocated corner actions from the connected-plate selection.</summary>
         MemberEndWithSharedEdgePlates = 1,
 
         /// <summary>Plate actions assigned to a nearby member.</summary>

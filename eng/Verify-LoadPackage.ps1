@@ -316,13 +316,15 @@ try {
         'GetPlatesConnectedToMember(StaadPro.Interop.Entities.Beam)' = 'member'
         'GetMemberEndForces(System.Int32,System.Int32,System.Collections.Generic.IEnumerable{System.Int32})' = 'memberNumber,targetJointNumber,loadCaseIds'
         'GetMemberEndForces(StaadPro.Interop.Entities.Beam,StaadPro.Interop.Entities.Node,System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.ILoadCase})' = 'member,targetJoint,loadCases'
+        'GetMemberEndForcesWithConnectedPlateForces(System.Int32,System.Int32,System.Collections.Generic.IEnumerable{System.Int32})' = 'memberNumber,targetJointNumber,loadCaseIds'
+        'GetMemberEndForcesWithConnectedPlateForces(StaadPro.Interop.Entities.Beam,StaadPro.Interop.Entities.Node,System.Collections.Generic.IEnumerable{StaadPro.Interop.Entities.ILoadCase})' = 'member,targetJoint,loadCases'
     }
     if ($geometryGuide -notmatch 'GetPlatesConnectedToMember' -or $readme -notmatch 'GetPlatesConnectedToMember') {
         throw 'Missing packaged guidance for member-to-plate connectivity.'
     }
     $ideaGuide = Read-PackageEntry 'docs/IdeaStatiCa-Member-End-Forces.md'
     $ideaGuideExamples = [regex]::Matches($ideaGuide, '(?ms)^```csharp\s*\r?\n(.*?)^```\s*$')
-    if ($ideaGuideExamples.Count -ne 1 -or $readme -notmatch 'GetMemberEndForces') {
+    if ($ideaGuideExamples.Count -ne 2 -or $readme -notmatch 'GetMemberEndForcesWithConnectedPlateForces') {
         throw 'Missing packaged guidance for IDEA StatiCa member-end forces.'
     }
     foreach ($signature in $ideaSignatures.Keys) {
@@ -340,8 +342,12 @@ try {
         }
         foreach ($binding in @('IOpenStaadIdeaStatiCaAdapter idea = wrapper.IdeaStatiCa;',
             'var idea = new StaadPro.Interop.Adapters.Models.OpenStaadIdeaStatiCaAdapter(wrapper);')) {
-            $fixture = if ($signature.StartsWith('GetMemberEndForces(')) { 'IdeaStatiCaMemberForcesFixture' } else { 'IdeaStatiCaConnectivityFixture' }
-            $ideaSnippets += "using (var wrapper = new OpenStaadWrapper(new PackageVerification.$fixture.Root())) {" +
+            $fixtureRoot = switch -Wildcard ($signature) {
+                'GetMemberEndForcesWithConnectedPlateForces(*' { 'PackageVerification.IdeaStatiCaMemberForcesFixture.WithConnectedPlates()' }
+                'GetMemberEndForces(*' { 'new PackageVerification.IdeaStatiCaMemberForcesFixture.Root()' }
+                default { 'new PackageVerification.IdeaStatiCaConnectivityFixture.Root()' }
+            }
+            $ideaSnippets += "using (var wrapper = new OpenStaadWrapper($fixtureRoot)) {" +
                 [Environment]::NewLine + $binding + [Environment]::NewLine +
                 $contract.SelectSingleNode('example/code').InnerText + [Environment]::NewLine + '}'
         }
@@ -1779,10 +1785,8 @@ __IDEA_EXAMPLES__
         PackageVerification.IdeaStatiCaConnectivityFixture.Verify();
         PackageVerification.IdeaStatiCaMemberForcesFixture.VerifyMetric();
         PackageVerification.IdeaStatiCaMemberForcesFixture.VerifyImperial();
-        using (var wrapper = new OpenStaadWrapper(new PackageVerification.IdeaStatiCaMemberForcesFixture.Root()))
-        {
+        PackageVerification.IdeaStatiCaMemberForcesFixture.VerifyConnectedPlates();
 __IDEA_FORCE_GUIDE__
-        }
     }
     private static void RunPropertyDocumentationExamples()
     {
@@ -2024,7 +2028,11 @@ $program = $program.Replace('__INSPECTION_EXAMPLES__', ($inspectionSnippets -joi
 $program = $program.Replace('__EXPANSION_EXAMPLES__', ($expansionSnippets -join [Environment]::NewLine))
 $program = $program.Replace('__PROPERTY_EXAMPLES__', ($propertySnippets -join [Environment]::NewLine))
 $program = $program.Replace('__IDEA_EXAMPLES__', ($ideaSnippets -join [Environment]::NewLine))
-$program = $program.Replace('__IDEA_FORCE_GUIDE__', $ideaGuideExamples[0].Groups[1].Value)
+$ideaGuideSnippets = foreach ($example in $ideaGuideExamples) {
+    'using (var wrapper = new OpenStaadWrapper(PackageVerification.IdeaStatiCaMemberForcesFixture.WithConnectedPlates())) {' +
+        [Environment]::NewLine + $example.Groups[1].Value + [Environment]::NewLine + '}'
+}
+$program = $program.Replace('__IDEA_FORCE_GUIDE__', ($ideaGuideSnippets -join [Environment]::NewLine))
 $program = $program.Replace('__EXAMPLE_COUNT__', [string]($snippets.Count + $diagnosticSnippets.Count + $viewSnippets.Count + $tableSnippets.Count + $designSnippets.Count + $commandSnippets.Count + $supportSnippets.Count + $outputSnippets.Count + $inspectionSnippets.Count + $expansionSnippets.Count + $propertySnippets.Count + $ideaSnippets.Count))
 if ($hasLoadExpansion) { $program = 'using StaadPro.Interop.Models.Loads.Contracts;' + [Environment]::NewLine + 'using StaadPro.Interop.Models.Loads.Queries;' + [Environment]::NewLine + $program }
 if ($hasLoadInspection) { $program = 'using StaadPro.Interop.Enums.Loads;' + [Environment]::NewLine + $program }

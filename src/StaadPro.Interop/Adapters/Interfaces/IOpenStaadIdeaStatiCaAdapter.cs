@@ -24,5 +24,13 @@ namespace StaadPro.Interop.Adapters.Interfaces
         /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOpenStaadIdeaStatiCaAdapter.GetMemberEndForces.ByMember']/*" />
         IReadOnlyList<IdeaStatiCaMemberForcesResult> GetMemberEndForces(
             Beam member, Node targetJoint, IEnumerable<ILoadCase> loadCases);
+
+        /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOpenStaadIdeaStatiCaAdapter.GetMemberEndForcesWithConnectedPlateForces.ByNumber']/*" />
+        IReadOnlyList<IdeaStatiCaMemberForcesResult> GetMemberEndForcesWithConnectedPlateForces(
+            int memberNumber, int targetJointNumber, IEnumerable<int> loadCaseIds);
+
+        /// <include file="../../Documentation/ApiMembers.xml" path="doc/members/member[@name='IOpenStaadIdeaStatiCaAdapter.GetMemberEndForcesWithConnectedPlateForces.ByMember']/*" />
+        IReadOnlyList<IdeaStatiCaMemberForcesResult> GetMemberEndForcesWithConnectedPlateForces(
+            Beam member, Node targetJoint, IEnumerable<ILoadCase> loadCases);
     }
 }

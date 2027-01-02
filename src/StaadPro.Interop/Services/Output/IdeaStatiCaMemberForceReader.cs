@@ -39,7 +39,7 @@ namespace StaadPro.Interop.Services.Output
         }
 
         internal IReadOnlyList<IdeaStatiCaMemberForcesResult> Read(
-            int memberNumber, int targetJointNumber, IEnumerable<int> loadCaseIds)
+            int memberNumber, int targetJointNumber, IEnumerable<int> loadCaseIds, bool includePlates = false)
         {
             Positive(memberNumber, nameof(memberNumber));
             Positive(targetJointNumber, nameof(targetJointNumber));
@@ -52,11 +52,11 @@ namespace StaadPro.Interop.Services.Output
 
             Beam resolved = output.ReadMemberGeometryForResults(memberNumber);
             MemberEnd end = FindEnd(resolved, targetJointNumber, nameof(targetJointNumber));
-            return ReadCases(resolved, targetJointNumber, end, ResolveCases(ids));
+            return ReadCases(resolved, targetJointNumber, end, ResolveCases(ids), includePlates);
         }
 
         internal IReadOnlyList<IdeaStatiCaMemberForcesResult> Read(
-            Beam member, Node targetJoint, IEnumerable<ILoadCase> loadCases)
+            Beam member, Node targetJoint, IEnumerable<ILoadCase> loadCases, bool includePlates = false)
         {
             if (member == null) throw new ArgumentNullException(nameof(member));
             if (targetJoint == null) throw new ArgumentNullException(nameof(targetJoint));
@@ -70,7 +70,7 @@ namespace StaadPro.Interop.Services.Output
             if (jointId != startId && jointId != endId)
                 throw new ArgumentException("The target joint must be a member endpoint.", nameof(targetJoint));
 
-            var captured = new List<CaseIdentity>();
+            var captured = new List<LoadCase>();
             var seen = new HashSet<int>();
             foreach (ILoadCase loadCase in Capture(loadCases, nameof(loadCases)))
             {
@@ -79,7 +79,7 @@ namespace StaadPro.Interop.Services.Output
                 if (family != LoadCaseType.PrimaryLoad && family != LoadCaseType.LoadCombination && family != LoadCaseType.RepeatLoad)
                     throw new ArgumentException("Supply analyzed primary, repeat or combination cases.", nameof(loadCases));
 
-                var item = new CaseIdentity(loadCase.Id, loadCase.Title);
+                var item = CaptureCase(loadCase.Id, loadCase.Title, family);
                 Positive(item.Id, nameof(loadCases));
                 if (seen.Add(item.Id))
                     captured.Add(item);
@@ -93,11 +93,11 @@ namespace StaadPro.Interop.Services.Output
             if (resolved.StartNode.Id != startId || resolved.EndNode.Id != endId)
                 throw new ArgumentException("The supplied endpoints do not match the current analytical incidence in order.", nameof(member));
 
-            return ReadCases(resolved, jointId, FindEnd(resolved, jointId, nameof(targetJoint)), captured);
+            return ReadCases(resolved, jointId, FindEnd(resolved, jointId, nameof(targetJoint)), captured, includePlates);
         }
 
         private IReadOnlyList<IdeaStatiCaMemberForcesResult> ReadCases(
-            Beam member, int jointId, MemberEnd end, IReadOnlyList<CaseIdentity> cases)
+            Beam member, int jointId, MemberEnd end, IReadOnlyList<LoadCase> cases, bool includePlates)
         {
             CheckBindings();
             BaseUnitSystem units = wrapper.BaseUnitSystem;
@@ -117,33 +117,55 @@ namespace StaadPro.Interop.Services.Output
             var basis = new MemberCoordinateSystem(member.Id, start, frame.X, frame.Y, frame.Z, frame.Beta);
             Vector3D jointOffset = end == MemberEnd.Start ? startOffset : endOffset;
 
+            IReadOnlyList<Plate> plates = includePlates
+                ? FindPlates(member.StartNode.Id, member.EndNode.Id)
+                : Array.Empty<Plate>();
             var results = new List<IdeaStatiCaMemberForcesResult>(cases.Count);
-            foreach (CaseIdentity item in cases)
+            foreach (LoadCase item in cases)
             {
                 CheckBindings();
                 ForceComponents local = ReadComponents(member.Id, end, item.Id, ResultCoordinateSystem.Local);
                 ForceComponents global = ReadComponents(member.Id, end, item.Id, ResultCoordinateSystem.Global);
-                results.Add(CreateResult(member.Id, jointId, end, item, jointOffset, basis, units, local, global));
+                var contributions = ReadPlateContributions(member.Id, jointId, item, plates, basis);
+                results.Add(CreateResult(member.Id, jointId, end, item, jointOffset, basis, units, local, global, contributions));
             }
             CheckBindings();
             return results.AsReadOnly();
         }
 
         private static IdeaStatiCaMemberForcesResult CreateResult(
-            int memberId, int jointId, MemberEnd end, CaseIdentity loadCase, Vector3D offset,
-            MemberCoordinateSystem basis, BaseUnitSystem units, ForceComponents local, ForceComponents global)
+            int memberId, int jointId, MemberEnd end, LoadCase loadCase, Vector3D offset,
+            MemberCoordinateSystem basis, BaseUnitSystem units, ForceComponents local, ForceComponents global,
+            IReadOnlyList<IdeaStatiCaPlateForceContribution> contributions)
         {
             Vector3D rotatedForce = basis.ToGlobal(local.ForceVector);
             Vector3D rotatedMoment = basis.ToGlobal(local.MomentVector);
             Vector3D jointMoment = global.MomentVector + Vector3D.CrossProduct(offset, global.ForceVector);
             Forces jointActions = MakeForces(global.ForceVector, jointMoment);
 
+            var plateForce = new Vector3D();
+            var plateMoment = new Vector3D();
+            foreach (IdeaStatiCaPlateForceContribution contribution in contributions)
+            {
+                Forces action = contribution.AllocatedGlobalActionsAtJoint;
+                plateForce += action.ForceVector;
+                plateMoment += action.MomentVector;
+            }
+
+            Vector3D combinedForce = global.ForceVector + plateForce;
+            Vector3D combinedJointMoment = jointMoment + plateMoment;
+            // Transfer the plate increment back to the member face while retaining the native member action.
+            Vector3D combinedFaceMoment = global.MomentVector + (plateMoment - Vector3D.CrossProduct(offset, plateForce));
+            bool hasPlateActions = contributions.Count != 0;
+            Vector3D combinedLocalForce = hasPlateActions ? basis.ToLocal(combinedForce) : local.ForceVector;
+            Vector3D combinedLocalMoment = hasPlateActions ? basis.ToLocal(combinedFaceMoment) : local.MomentVector;
+
             bool imperial = units == BaseUnitSystem.Imperial;
             double forceScale = imperial ? KipToKilonewton : 1;
             double momentScale = imperial ? KipToKilonewton * InchToMetre : 1;
             double cutFace = end == MemberEnd.Start ? -1.0 : 1.0;
-            Vector3D force = forceScale * local.ForceVector;
-            Vector3D moment = momentScale * local.MomentVector;
+            Vector3D force = forceScale * combinedLocalForce;
+            Vector3D moment = momentScale * combinedLocalMoment;
             MemberResultFrame.Finite(force);
             MemberResultFrame.Finite(moment);
             var internalForces = new IdeaStatiCaInternalForces(
@@ -154,7 +176,6 @@ namespace StaadPro.Interop.Services.Output
             var restoredForce = cutFace * new Vector3D(reconstructed.N, -reconstructed.Vz, reconstructed.Vy);
             var restoredMoment = cutFace * new Vector3D(reconstructed.Mx, reconstructed.Mz, reconstructed.My);
 
-            // Without plate actions, the original face actions already are the combined face actions.
             return new IdeaStatiCaMemberForcesResult
             {
                 JointId = jointId,
@@ -163,18 +184,20 @@ namespace StaadPro.Interop.Services.Output
                 MemberId = memberId,
                 IdeaMemberName = "M" + memberId.ToString(CultureInfo.InvariantCulture),
                 MemberEnd = end,
-                ContributionKind = IdeaStatiCaJointForceContributionKind.MemberEnd,
-                AllocationReason = "Analytical member end",
+                ContributionKind = hasPlateActions
+                    ? IdeaStatiCaJointForceContributionKind.MemberEndWithSharedEdgePlates
+                    : IdeaStatiCaJointForceContributionKind.MemberEnd,
+                AllocationReason = hasPlateActions ? "Full corner actions from plates containing both endpoints" : "Analytical member end",
                 StaadMemberEndActions = local.ToForces(),
                 StaadMemberEndActionsGlobal = global.ToForces(),
                 StaadMemberEndActionsGlobalFromLocal = MakeForces(rotatedForce, rotatedMoment),
                 MemberLocalToGlobalResidual = MakeForces(rotatedForce - global.ForceVector, rotatedMoment - global.MomentVector),
                 StaadMemberEndActionsAtJointGlobal = jointActions,
-                PlateCornerActionsAtJointGlobal = new Forces(),
-                CombinedStaadMemberEndActions = local.ToForces(),
-                CombinedStaadMemberEndActionsAtMemberEndGlobal = global.ToForces(),
-                CombinedStaadMemberEndActionsGlobal = MakeForces(global.ForceVector, jointMoment),
-                RawCombinedStaadMemberEndActionsGlobal = MakeForces(global.ForceVector, jointMoment),
+                PlateCornerActionsAtJointGlobal = MakeForces(plateForce, plateMoment),
+                CombinedStaadMemberEndActions = MakeForces(combinedLocalForce, combinedLocalMoment),
+                CombinedStaadMemberEndActionsAtMemberEndGlobal = MakeForces(combinedForce, combinedFaceMoment),
+                CombinedStaadMemberEndActionsGlobal = MakeForces(combinedForce, combinedJointMoment),
+                RawCombinedStaadMemberEndActionsGlobal = MakeForces(combinedForce, combinedJointMoment),
                 EquilibriumClosureActionsAtJointGlobal = new Forces(),
                 MemberLocalXInGlobal = basis.XAxis,
                 MemberLocalYInGlobal = basis.YAxis,
@@ -185,7 +208,9 @@ namespace StaadPro.Interop.Services.Output
                 SourceLengthUnit = imperial ? "in" : "m",
                 InternalForces = internalForces,
                 ConnectionLoadEffects = effects,
-                IdeaExportRoundTripResidualMemberLocal = MakeForces(restoredForce - force, restoredMoment - moment)
+                IdeaExportRoundTripResidualMemberLocal = MakeForces(restoredForce - force, restoredMoment - moment),
+                ConnectedPlateIds = Array.AsReadOnly(contributions.Select(item => item.PlateId).ToArray()),
+                PlateContributions = contributions
             };
         }
 
@@ -222,16 +247,69 @@ namespace StaadPro.Interop.Services.Output
             return result.Data;
         }
 
-        private IReadOnlyList<CaseIdentity> ResolveCases(int[] ids)
+        private IReadOnlyList<IdeaStatiCaPlateForceContribution> ReadPlateContributions(
+            int memberId, int jointId, LoadCase loadCase, IReadOnlyList<Plate> plates, MemberCoordinateSystem basis)
+        {
+            if (plates.Count == 0)
+                return Array.Empty<IdeaStatiCaPlateForceContribution>();
+
+            var contributions = new List<IdeaStatiCaPlateForceContribution>(plates.Count);
+            foreach (Plate plate in plates)
+            {
+                Node corner = new[] { plate.A, plate.B, plate.C, plate.D }.First(node => node?.Id == jointId);
+                CheckBindings();
+                var result = output.GetPlateCornerForcesInGlobalCoordinates(loadCase, plate, corner);
+                CheckBindings();
+                if (!result.IsSuccessful)
+                    throw new InvalidOperationException(
+                        $"OpenSTAAD could not read plate {plate.Id} at joint {jointId}, case {loadCase.Id}: {result.Status}.");
+
+                ForceComponents actions = result.Data.Components;
+                contributions.Add(new IdeaStatiCaPlateForceContribution
+                {
+                    PlateId = plate.Id,
+                    AssignedMemberId = memberId,
+                    AllocationFactor = 1,
+                    RawGlobalActionsAtJoint = actions.ToForces(),
+                    AllocatedGlobalActionsAtJoint = actions.ToForces(),
+                    AllocatedMemberLocalActionsAtJoint = MakeForces(
+                        basis.ToLocal(actions.ForceVector), basis.ToLocal(actions.MomentVector))
+                });
+            }
+            return contributions.AsReadOnly();
+        }
+
+        internal IReadOnlyList<Plate> FindPlates(int startId, int endId)
+        {
+            CheckGeometryBinding();
+            var plates = geometry.GetPlatesConnectedAtNode(startId)
+                .Where(plate => plate != null && HasCorner(plate, startId) && HasCorner(plate, endId))
+                .GroupBy(plate => plate.Id)
+                .OrderBy(group => group.Key)
+                .Select(group => group.First())
+                .ToList();
+            CheckGeometryBinding();
+            return plates.AsReadOnly();
+        }
+
+        private static bool HasCorner(Plate plate, int nodeId) =>
+            plate.A?.Id == nodeId || plate.B?.Id == nodeId || plate.C?.Id == nodeId || plate.D?.Id == nodeId;
+
+        internal void CheckGeometryBinding()
+        {
+            if (!ReferenceEquals(wrapper.Geometry, geometry))
+                throw new InvalidOperationException("The Geometry binding is no longer current. Reacquire wrapper.IdeaStatiCa.");
+        }
+        private IReadOnlyList<LoadCase> ResolveCases(int[] ids)
         {
             var remaining = new HashSet<int>(ids);
-            var found = new Dictionary<int, CaseIdentity>();
+            var found = new Dictionary<int, LoadCase>();
             foreach (LoadCaseType family in CaseSearchOrder)
             {
                 CheckBindings();
                 foreach (ILoadCase loadCase in load.GetAllLoadCasesOfType(family))
                     if (remaining.Remove(loadCase.Id))
-                        found.Add(loadCase.Id, new CaseIdentity(loadCase.Id, loadCase.Title));
+                        found.Add(loadCase.Id, CaptureCase(loadCase.Id, loadCase.Title, family));
                 if (remaining.Count == 0)
                     return ids.Select(id => found[id]).ToArray();
             }
@@ -271,16 +349,8 @@ namespace StaadPro.Interop.Services.Output
             return selection;
         }
 
-        private sealed class CaseIdentity
-        {
-            internal CaseIdentity(int id, string title)
-            {
-                Id = id;
-                Title = string.IsNullOrWhiteSpace(title) ? "LC" + id.ToString(CultureInfo.InvariantCulture) : title;
-            }
-
-            internal int Id { get; }
-            internal string Title { get; }
-        }
+        private static LoadCase CaptureCase(int id, string title, LoadCaseType family) =>
+            new LoadCase(id, string.IsNullOrWhiteSpace(title) ? "LC" + id.ToString(CultureInfo.InvariantCulture) : title,
+                family == LoadCaseType.RepeatLoad ? LoadCaseType.PrimaryLoad : family);
     }
 }

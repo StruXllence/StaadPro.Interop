@@ -11,6 +11,19 @@ foreach (var row in rows)
 
 The second overload takes an existing `Beam`, `Node` and sequence of `ILoadCase` records. The supplied endpoint IDs must match the live incidence in order. The query resolves actual coordinates, offsets and beta from the current model. For supplied cases, the first title for an ID is retained. Blank titles use the fallback label `LC` followed by the number. The result list is read-only and its row objects are detached and editable.
 
+## Include connected plate corner forces
+
+Call `GetMemberEndForcesWithConnectedPlateForces` to add the global corner action of each selected plate to the member's joint action. The selection includes plates with both member endpoint IDs among their corners. It includes diagonal matches and counts each plate ID once. The query uses the corner at the requested member end and records its full action with allocation factor +1.
+
+```csharp
+var rows = wrapper.IdeaStatiCa.GetMemberEndForcesWithConnectedPlateForces(
+    memberNumber: 17, targetJointNumber: 1, loadCaseIds: new[] { 2, 1 });
+foreach (var row in rows)
+    Console.WriteLine(row.LoadCaseName + ": " + row.PlateContributions.Count);
+```
+
+`PlateContributions` contains the raw and allocated global action and its projection into the member basis at the joint. The combined result sums the member and plate actions at the joint, then transfers them back to the offset member face for conversion to IDEA forces. Check ownership of plate corners before summing rows across several members, since the same corner can occur in more than one member's query. If a plate corner read fails, the call raises an exception for the batch. With an empty plate selection, the result contains the member action and empty plate contribution lists.
+
 ## Read the native and transferred actions
 
 - `StaadMemberEndActions` and `StaadMemberEndActionsGlobal` contain the two direct readings at the member face. They use the STAAD base system, kN and metres for metric or kip and inches for imperial.
